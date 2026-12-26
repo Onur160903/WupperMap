@@ -2,6 +2,39 @@
 
 The checker can run outside the renderer. It accepts actual measurements from a physics engine or a map builder. Only the host knows which collision surface is drivable and which deck belongs to a lane.
 
+## Headless driving tests
+
+Run the browser's fixed-step simulation locally with Node.js 20 or later from the repository root. No browser, GPU or network is required. Standard output is a single UTF-8 recording. On Windows PowerShell 5.1, pipe to `Set-Content -Encoding utf8 run.json` to avoid its default UTF-16 redirection.
+
+```sh
+node drive-check.mjs
+node drive-check.mjs --wet --gap
+node drive-check.mjs --way 717470328 --segment
+node drive-check.mjs --from 39065676 --way 241105910 --part 1
+node drive-check.mjs --draft wuppermap-strasse.geojson
+```
+
+- Exit 0 means the selected course finished without wheel warnings. Exit 1 means a warning or a simulated time limit of 600 seconds. Exit 2 indicates invalid input, an unavailable section or an unsupported course.
+- With no way or draft, the course is the Westkotter reference. **--segment** selects an isolated OSM way instead of following unambiguous same-name joins. **--part** uses a zero-based section index. The UI displays section numbers starting at one. **--wet** lowers the grip and automatic speed target. **--gap** removes the right half of selected faces near the beginning of the course.
+- The reference dry run completes 11 gates without contact warnings. In the injected dry case the front right wheel loses contact at about 70.34 m. The same event also includes the rear right wheel. The vehicle centre is still before the cut because the axle is 1.32 m ahead.
+- For a reproducible browser check, add `review=1` to a drive URL. This runs the automatic test before opening the first event or the summary. Use `auto=1` instead to watch the test as it runs. The section must be at least 2.65 m long. Each course is evaluated independently.
+
+### Recording and model limits
+
+The `wuppermap/drive/1` format is for the driving replay. The static three-track comparison uses the separate `wuppermap/run/1` format. Load driving JSON with **Pause → Fahrt laden** before starting a new drive on the same course. It never writes a personal best. Imported events are supplied annotations. A fresh quick check independently computes wheel contact.
+
+| Field | Meaning |
+| --- | --- |
+| `origin`, `route` | EPSG:25832 easting and northing origin, then route rows of local east, local north, absolute NHN height and section distance in metres. This frame differs from the Y-up OBJ. |
+| `start`, `section`, `width` | Section offset along the whole route, one-based section number, model width in metres. |
+| `samples` | A 10 Hz trace plus the final sample. Columns are time in seconds, section distance, forward speed in m/s, lateral offset to the right in metres, relative yaw in radians, steering input, brake state and grip loss. |
+| `events` | First detection time, station, speed, offset, first wheel measurements, affected wheels and final affected station/time of each continuous warning. VL/VR refer to front left/right, HL/HR to rear left/right. MARK is a user annotation. |
+| `faultSeconds`, `splits` | Time during which any wheel has a warning, with overlapping warnings counted once, and elapsed time at each gate. |
+
+The car uses a 2.64 m wheelbase, 1.60 m track width and simplified steering assistance. Each 1/90 s tick tests rigid wheel positions vertically against the highest hit on the generated strip. A wheel without a hit is classified as outside the road (OUT) or missing contact (MISS). A height deviation above 0.35 m is flagged as STEP against the profile at the approximate longitudinal wheel station. Wheels beyond the start or end have no reference and are ignored. Rendering adds an approach apron and a small visual lift. These do not change the collision mesh.
+
+The bend lab measures the whole draft for static geometry. Its dynamic pass uses the entire road up to 500 m and a local window of up to 200 m in each direction on longer drafts. It uses a fresh dry automatic start for each shape. Width edits affect the full draft. Local rounding leaves the route endpoints unchanged. Different alignments have different reference points, so compare summary counts and inspect the resulting geometry. Reserve strict same-plan comparisons for builds that share an unchanged reference.
+
 ## Compare a mesh or two builds
 
 Open the [workshop](https://onur160903.github.io/WupperMap/werkstatt.html). Under **Export**, save the OBJ, plan, model report and editable GeoJSON in the same directory. The report includes the plan, measured wheel heights and geometric hints. Run from the repository root with Node.js 20 or later.

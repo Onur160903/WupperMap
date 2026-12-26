@@ -13,6 +13,12 @@
 <body>
 <main>
 <canvas id="atlas" tabindex="0" aria-label="Stadtkarte. Mit Pfeiltasten verschieben oder Straße suchen."></canvas>
+<div id="spots" aria-label="Sichtbare Prüfstellen"></div>
+<section id="layers" aria-label="Prüfstellen auf der Karte">
+  <button data-layer="height" aria-pressed="true" title="Höhenabweichungen anzeigen">Höhen</button>
+  <button data-layer="bend" aria-pressed="false" title="Umgeklappte Dreiecke anzeigen">Kurven</button>
+  <button data-layer="none" aria-pressed="false" title="Prüfstellen ausblenden">Aus</button>
+</section>
 <header><a href="./" id="home"><img src="icon.svg" width="36" height="36" alt="">WupperMap</a>
 <button id="flag">Prüfbericht</button></header>
 <section class="finder">
@@ -26,7 +32,7 @@
 <h1 id="street">Wuppertal</h1>
 <p id="summary">Straßennetz wird geladen …</p>
 <button id="import">Eigene Straße oder Messung prüfen</button>
-<div id="actions" hidden><button id="start">Als Start</button><a id="open" class="git">In 3D öffnen ↗</a></div>
+<div id="actions" hidden><button id="start">Als Start</button><a id="open" class="git">3D-Karte</a><a id="drive" class="git" href="fahren.html">Fahren ↗</a></div>
 <a id="build" href="werkstatt.html"><svg viewBox="0 0 24 24"><path d="m4 16 12-12 4 4-12 12-5 1ZM13 7l4 4"/></svg><span>Straßenwerkstatt öffnen</span></a>
 </section>
 <footer><span id="scale"></span><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap-Mitwirkende</a> · <a href="https://github.com/Onur160903/WupperMap/tree/main/city">ODbL · Daten</a></footer>

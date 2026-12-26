@@ -169,7 +169,14 @@ function start(data,relief) {
       if(data.mode)u.searchParams.set('sky',['dusk','night','rain'][data.mode])
       else u.searchParams.delete('sky')
       if(a)a.href=u.href
-      else history.replaceState(null,'',u)
+      else {
+        history.replaceState(null,'',u)
+        const run=new URL('fahren.html',location.href)
+        for(const k of ['way','from','segment','part','sky','eco','at'])if(u.searchParams.has(k))run.searchParams.set(k,u.searchParams.get(k))
+        $('drive').href=run.href
+        run.searchParams.set('review','1')
+        $('instant').href=run.href
+      }
     }
   }
   $('weather').onclick=()=>{
@@ -564,6 +571,7 @@ function start(data,relief) {
     $('simulate').textContent=broken?'Wiederherstellen':'Boden entfernen'
     $('simulate').setAttribute('aria-pressed',broken)
     $('play').disabled=broken
+    $('instant').hidden=broken
     reset()
     if((cut||anomaly) && three) flight=.98
     select(cut?(cut[0][3]+cut[1][3])/2:anomaly?.s||0)

@@ -3,6 +3,7 @@ import {blank,dist,geo,obj,fromGeo,fromWay,inspectDraft,surroundings,credit} fro
 import {editorMap} from './editor-map.mjs'
 import {compareRuns,samePlan} from './tracks.mjs'
 import {probeObj} from './mesh.mjs'
+import {runLab} from './lab.mjs'
 
 const $=id=>document.getElementById(id)
 const num=(n,k=0)=>n.toLocaleString('de-DE',{maximumFractionDigits:k})
@@ -174,7 +175,7 @@ function boot(net){
     }
     $('name').value=draft.name
     $('width').value=draft.width;$('widthValue').textContent=num(draft.width,1)+' m'
-    $('preview').disabled=$('export').disabled=!analysis
+    $('variants').disabled=$('drive').disabled=$('preview').disabled=$('export').disabled=!analysis
     $('undo').disabled=!before.length;$('redo').disabled=!after.length
     $('scrub').max=(analysis?.route.length||1)-1
     $('scrub').disabled=!analysis
@@ -229,6 +230,16 @@ function boot(net){
     persist();refresh();view.tool(draft.points.length?'pan':'pen')
   }
   $('undo').onclick=()=>undo(before,after)
+  $('variants').onclick=()=>runLab(net,context,draft,selection,(next,i)=>{
+    commit(next,i);panel(true)
+    if(analysis&&draft===next){
+      view.focus(draft.points[selection],3)
+      $('showOld').setAttribute('aria-pressed','true')
+      $('showOld').textContent='Vorher ausblenden'
+      view.queue()
+      tell('Entwurf aktualisiert · Rückgängig mit dem Pfeil')
+    }
+  })
   $('redo').onclick=()=>undo(after,before)
   $('checkTab').onclick=()=>panel(false)
   $('editTab').onclick=()=>{panel(true);view.tool('pan')}
@@ -290,12 +301,12 @@ function boot(net){
     }else if(e.key==='Delete'&&editing)$('remove').click()
     else if(e.key==='Escape')view.tool('pan')
   })
-  $('preview').onclick=()=>{
+  $('drive').onclick=$('preview').onclick=e=>{
     try{
       sessionStorage.setItem('line',JSON.stringify(geo(draft)))
       sessionStorage.removeItem('wm-workshop/-1/')
       const at=editing?0:analysis.route[focus][3]
-      location.href='./?way=-1&car=1&at='+at.toFixed(4)
+      location.href=(e.currentTarget.id==='drive'?'fahren.html?way=-1&at=':'./?way=-1&car=1&at=')+at.toFixed(4)
     }catch{tell('Tab-Speicher nicht verfügbar. Entwurf als GeoJSON sichern.')}
   }
   $('export').onclick=()=>{
@@ -369,13 +380,19 @@ function boot(net){
   panel(editing);refresh()
   const at=Number(params.get('at'))
   if(analysis&&params.has('at')&&at>=0){
-    const index=analysis.route.findIndex(p=>p[3]>=at-1e-4)
+    let index=analysis.route.findIndex(p=>p[3]>=at-1e-4)
+    if(params.has('trace')){
+      if(index<0)index=analysis.route.length-1
+      if(index>0&&Math.abs(analysis.route[index-1][3]-at)<Math.abs(analysis.route[index][3]-at))index--
+      tell('Fahrt bei '+num(at,1)+' m · nächster Messpunkt bei '+num(analysis.route[index][3],1)+' m')
+    }
     if(index>=0){
       const lane=params.get('lane')
       locate(index,true,analysis.issues.find(p=>p.index===index&&p.lane===lane&&p.code==='CLEARANCE'))
     }
   }
   if(!draft.points.length)view.tool('pen')
+  if(params.has('lab')&&analysis)$('variants').click()
   if(problem)tell(problem)
 }
 $('compare').disabled=true
