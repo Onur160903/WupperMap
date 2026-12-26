@@ -7,11 +7,11 @@ const places=[['Elberfeld',10767,11923],['Barmen',14439,13612],['Vohwinkel',5042
   ['Langerfeld',18077,13969],['Uellendahl',11267,15137],['Sonnborn',7099,10459],['Oberbarmen',15979,13797]]
 const fmt=n=>n.toLocaleString('de-DE')
 try{
-  const [net,report]=await Promise.all([loadCity(),fetch('city/report.json').then(r=>r.json())])
-  init(net,report)
+  const [net,report,tracks]=await Promise.all([loadCity(),fetch('city/report.json').then(r=>r.json()),fetch('city/tracks.json').then(r=>r.json())])
+  init(net,report,tracks)
 }catch(e){console.error(e);$('summary').textContent='Fehler beim Laden. Bitte Seite neu laden.'}
 
-function init(net,report){
+function init(net,report,tracks){
   const paths=Array.from({length:8},()=>new Path2D())
   function trace(p,a){
     p.moveTo(a[0],a[1])
@@ -109,6 +109,8 @@ function init(net,report){
     $('street').textContent='Wuppertal';$('kind').textContent='Stadtkarte · '+fmt(names.length)+' Straßennamen'
     $('summary').textContent='Straße suchen oder direkt auf der Karte antippen.'
     $('actions').hidden=true
+    $('build').href='werkstatt.html'
+    $('build').querySelector('span').textContent='Straßenwerkstatt öffnen'
     history.replaceState(null,'','atlas.html')
     queue()
   }
@@ -125,6 +127,8 @@ function init(net,report){
     $('actions').hidden=false
     $('start').textContent=from?'Neuer Start':'Als Start'
     $('open').hidden=!d;$('open').href='./?'+params
+    $('build').href=d?'werkstatt.html?'+params:'werkstatt.html'
+    $('build').querySelector('span').textContent=d?'Strecke bearbeiten':'Straßenwerkstatt öffnen'
     highlight=null
     if(d){
       highlight=new Path2D()
@@ -165,6 +169,8 @@ function init(net,report){
     from=active;highlight=null;ids=null
     $('kind').textContent='Start festgelegt';$('street').textContent=from[0]||'OSM '+from[2]
     $('summary').textContent='Jetzt eine zweite Straße als Ziel wählen.'
+    $('build').href='werkstatt.html?way='+from[2]
+    $('build').querySelector('span').textContent='Startstraße bearbeiten'
     $('actions').hidden=true;x=11800;y=10200;z=fit();queue()
   }
   function zoom(k,a=W/2,b=H*.46){
@@ -215,9 +221,30 @@ function init(net,report){
     if(selected)choose(selected)
     else zoom(1.8,e.offsetX,e.offsetY)
   }
-  $('flag').textContent=fmt(report.flags.length)+' Prüfstelle'+(report.flags.length===1?'':'n')
+  $('flag').textContent=fmt(tracks.flags.length)+' Prüfstelle'+(tracks.flags.length===1?'':'n')
   $('flag').onclick=()=>$('stats').showModal()
-  $('numbers').textContent=fmt(report.ways)+' Abschnitte · '+fmt(report.metres/1000)+' km · '+fmt(report.probes)+' Messpunkte. '+fmt(report.structures)+' Abschnitte sind als Brücke oder Tunnel markiert.'
+  $('numbers').textContent=fmt(tracks.ways)+' Abschnitte · '+fmt(Math.round(report.metres/1000))+' km · '+fmt(tracks.probes)+' Messungen. Auf '+fmt(tracks.counts.CLEARANCE||0)+' Abschnitten weicht die gemessene Höhe um mehr als 35 cm ab.'
+  $('middle').textContent=fmt(report.probes)+' Messungen · '+fmt(report.flags.length)+(report.flags.length===1?' auffälliger Abschnitt. ':' auffällige Abschnitte. ')+fmt(report.structures)+' Abschnitte sind als Brücke oder Tunnel markiert.'
+  const lanes={left:'Links',center:'Mitte',right:'Rechts'}
+  function reviewLink(row){
+    const a=document.createElement('a'),title=document.createElement('b'),info=document.createElement('small')
+    a.href='werkstatt.html?'+new URLSearchParams({way:row.way,segment:1,at:row.s,lane:row.lane||''})
+    title.textContent=row.name||'OSM '+row.way
+    info.textContent=fmt(Math.round(row.s*10)/10)+' m'
+    if(row.lane)info.textContent+=' · '+lanes[row.lane]+' · '+(row.delta===null?'kein Boden':fmt(Math.round(row.delta*1000)/10)+' cm')
+    a.append(title,info)
+    return a
+  }
+  $('review').replaceChildren(...tracks.flags.map(reviewLink))
+  $('foldTitle').textContent=fmt(tracks.folds.length)+' Abschnitte mit umgekippten Dreiecken'
+  function filterFolds(){
+    const key=clean($('foldSearch').value)
+    const rows=tracks.folds.filter(row=>clean(row.name+' '+row.way).includes(key))
+    $('foldList').replaceChildren(...rows.map(reviewLink))
+    if(!rows.length)$('foldList').textContent='Kein Treffer'
+  }
+  $('foldSearch').oninput=filterFolds
+  filterFolds()
   for(const issue of report.flags){
     const b=document.createElement('button')
     b.textContent='OSM '+issue.way+' · '+issue.code+' bei '+issue.s+' m'
@@ -229,4 +256,5 @@ function init(net,report){
   from=ways.find(w=>w[2]===Number(params.get('from')))
   const w=ways.find(w=>w[2]===Number(params.get('way')))
   if(w)choose(w)
+  if(params.has('review'))$('flag').click()
 }

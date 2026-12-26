@@ -183,11 +183,133 @@ def check(browser, url, width, height):
     print(f"PASS {width} x {height}")
 
 
+def check_workshop(browser, url, width, height):
+    import json
+    errors = []
+    phone = width <= 760
+    p = browser.new_page(viewport=dict(width=width, height=height), is_mobile=phone,
+                         has_touch=phone, locale="de-DE")
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    p.on("response", lambda r: errors.append((r.status, r.url)) if r.status >= 400 else None)
+    el = p.locator
+    p.set_default_timeout(16000)
+    def click(name):
+        target = el("#"+name)
+        target.tap() if phone else target.click()
+
+    def save(name):
+        with p.expect_download() as downloaded:
+            click(name)
+        return downloaded.value.path().read_bytes()
+
+    def upload(name, filename, data):
+        el("#"+name).set_input_files(dict(name=filename, mimeType="application/octet-stream", buffer=data))
+
+    def snap(name):
+        if os.getenv("WUPPER_SHOTS"):
+            p.screenshot(path=str(Path(os.environ["WUPPER_SHOTS"])/f"{name}-{width}.png"))
+
+    p.goto(url+"atlas.html?way=717470328")
+    expect(el("#build")).to_have_attribute("href", "werkstatt.html?way=717470328", timeout=35000)
+    click("build")
+    expect(el("#preview")).to_be_enabled(timeout=35000)
+    assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    expect(el("#issuesCount")).to_have_text("16")
+    click("seeAll")
+    el("#list .issue").filter(has_text="Rechte Radspur · 0,96 m").first.click()
+    expect(el("#station")).to_contain_text("41 m")
+    click("preview")
+    expect(el("#height")).to_contain_text("Fahrbahn", timeout=35000)
+    if os.getenv("WUPPER_REQUIRE_GL"):
+        expect(el("#world")).to_be_visible()
+    assert el("#position").input_value() == "41"
+    snap("mesh-road")
+    click("studio")
+    expect(el("#station")).to_contain_text("41 m", timeout=35000)
+    click("compare")
+    click("example")
+    expect(el("#delta")).to_contain_text("1 neu")
+    diff = json.loads(save("saveDiff"))
+    assert diff["simulation"] and diff["added"][0]["lane"] == "right"
+    el("#changes button").first.click()
+    expect(el("#compareDialog")).not_to_be_visible()
+    click("editTab")
+    el("#width").press("Home")
+    el("#width").press("ArrowRight")
+    el("#width").press("ArrowRight")
+    expect(el("#issuesCount")).to_have_text("6")
+    expect(el("#effect")).to_contain_text("Spurfehler")
+    click("showOld")
+    expect(el("#showOld")).to_have_attribute("aria-pressed", "true")
+    click("undo")
+    expect(el("#width")).to_have_value("3.5")
+    click("redo")
+    expect(el("#width")).to_have_value("4")
+    click("new")
+    click("snap")
+    canvas = el("#surface")
+    box = canvas.bounding_box()
+    for x, y in [(.22,.41),(.49,.53),(.71,.34)]:
+        pos = {"x": box["width"]*x, "y": box["height"]*y}
+        canvas.tap(position=pos) if phone else canvas.click(position=pos)
+    expect(el("#pointTitle")).to_have_text("Punkt 3 / 3")
+    el("#lift").fill("1.5")
+    el("#lift").press("Tab")
+    el("#name").fill("Kurventest")
+    el("#name").press("Tab")
+    click("export")
+    line = save("geojson")
+    mesh = save("mesh")
+    plan = json.loads(save("plan"))
+    report = save("report")
+    assert json.loads(line)["properties"]["wuppermap"]["offsets"] == [0,0,1.5]
+    assert len(plan["stations"])*2 == mesh.count(b"\nv ")
+    assert json.loads(report)["plan"]["stations"] == plan["stations"]
+    p.keyboard.press("Escape")
+    click("compare")
+    el("#objArea summary").click()
+    upload("objFile", "road.obj", mesh)
+    expect(el("#delta")).to_contain_text("0 neu")
+    obj = save("saveRun")
+    assert json.loads(obj)["source"] == "obj"
+    upload("oldRun", "a.json", report)
+    upload("newRun", "b.json", obj)
+    click("diff")
+    expect(el("#delta")).to_contain_text("0 neu")
+    p.keyboard.press("Escape")
+    click("new")
+    upload("file", "road.geojson", line)
+    expect(el("#name")).to_have_value("Kurventest")
+    click("export")
+    assert json.loads(save("report")) == json.loads(report)
+    p.keyboard.press("Escape")
+    p.reload()
+    expect(el("#name")).to_have_value("Kurventest", timeout=35000)
+    snap("custom")
+    p.goto(url+"atlas.html?review=1")
+    expect(el("#stats")).to_be_visible(timeout=35000)
+    expect(el("#review a")).to_have_count(5)
+    snap("review")
+    click("foldTitle")
+    el("#foldSearch").fill("Bremkamp")
+    expect(el("#foldList a").first).to_contain_text("Bremkamp")
+    el("#review a").first.click()
+    expect(el("#findings button").first).to_contain_text("Rechte Radspur · 0,96 m", timeout=35000)
+    snap("triage")
+    click("editTab")
+    click("restore")
+    expect(el("#issuesCount")).to_have_text("16")
+    assert not errors, errors
+    p.close()
+    print(f"PASS workshop {width} x {height}", flush=True)
+
+
 def main():
     with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
         import shutil
         shutil.copytree(Path(__file__).with_name("city"), Path(folder)/"city")
         for name in ("index.html", "atlas.html", "atlas.mjs","sky.mjs","drive.mjs","audio.mjs","cinema.css","import.mjs","atlas.css","network.mjs", "style.css", "icon.svg", "map.mjs", "route.mjs", "data.json", "westkotter.xyz",
+                     "werkstatt.html","werkstatt.mjs","werkstatt.css","editor-map.mjs","draft.mjs","tracks.mjs","mesh.mjs",
                      "relief.json", "scene.mjs", "buildings.mjs", "surface.mjs", "road-check.mjs", "probe.mjs"):
             (Path(folder) / name).write_bytes(Path(__file__).with_name(name).read_bytes())
         handler = functools.partial(Handler, directory=folder)
@@ -199,7 +321,11 @@ def main():
                 for w, h in [(1440, 900), (412, 884), (320, 640), (768, 1024), (1366, 768)]:
                     if os.getenv("WUPPER_ONLY") and str(w) not in os.getenv("WUPPER_ONLY").split(","):
                         continue
-                    check(browser, f"http://127.0.0.1:{server.server_port}/", w, h)
+                    url = f"http://127.0.0.1:{server.server_port}/"
+                    if not os.getenv("WUPPER_STUDIO_ONLY"):
+                        check(browser, url, w, h)
+                    if w in (1440, 412, 320) and not os.getenv("WUPPER_VIEW_ONLY"):
+                        check_workshop(browser, url, w, h)
             finally:
                 browser.close()
                 server.shutdown()

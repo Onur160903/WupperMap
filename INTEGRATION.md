@@ -2,6 +2,49 @@
 
 The checker can run outside the renderer. It accepts actual measurements from a physics engine or a map builder. Only the host knows which collision surface is drivable and which deck belongs to a lane.
 
+## Compare a mesh or two builds
+
+Open the [workshop](https://onur160903.github.io/WupperMap/werkstatt.html). Under **Export**, save the OBJ, plan, model report and editable GeoJSON in the same directory. The report includes the plan, measured wheel heights and geometric hints. Run from the repository root with Node.js 20 or later.
+
+```sh
+node compare.mjs wuppermap-modell.json wuppermap-fahrbahn.obj
+node compare.mjs wuppermap-modell.json wuppermap-obj-messung.json
+```
+
+The first command measures the mesh against its original plan. Try removing several faces across both sides of the strip, keeping all vertex numbers intact, then run it again. The second command compares two saved measurements, such as a reference and the file downloaded with **OBJ-Messung speichern**. The same CLI works with two engine recordings.
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | No new findings and no larger deviations. Existing issues can remain. |
+| 1 | At least one new or worsened finding. |
+| 2 | Invalid input, mismatched plans or an unsupported mesh. |
+
+Each matched issue uses lane, code and station index. The result has `added`, `resolved`, `persistent` and `worsened` lists. The last is a subset of persistent issues with absolute deviation increased by more than 0.000001 m. The checker recomputes findings from hits, ignoring any stored issue labels. Use the same reference plan for two builds. Changing width, geometry or expected heights requires a new baseline. Older single-track arrays carry no XY identity, so verify their track identity yourself before comparing equal stations and intended heights.
+
+### Frames and formats
+
+- **GeoJSON** uses longitude and latitude. The `properties.wuppermap` object records name, width in metres and one vertical offset from ground per control point. Offsets in the range −40 to +40 m interpolate linearly. This is the editable file. The draft stays local to the tab and is separate from the OSM road graph.
+- **OBJ** uses one unit per metre and local **X east, Y up, Z south**. Vertices alternate left and right with one UV tile every five metres. There is no render-only overlay lift in the export. Keep the origin, scale and orientation fixed when editing. Export only the road as triangles. The local reader ignores materials, never loads referenced files and tests double-sided faces for the highest hit. It allows up to 16 MB, 150,000 vertices and 100,000 triangles, with a work limit on overlapping faces. A 0.02 mm tolerance covers text rounding at triangle boundaries.
+- **Plan** (`wuppermap/plan/1`) uses the same local axes. `origin` is the first centre point in EPSG:25832 easting, northing and NHN height. To convert a local point, add X to easting, subtract Z from northing and add Y to height. `spawn` sits on the surface. Add vehicle clearance before spawning. Checkpoints include the start, the first station at or beyond each 100 m interval and the end. Bearing is clockwise in degrees from grid north. `s` is cumulative horizontal distance. The plan covers the entire route across preview sections.
+- **Run** (`wuppermap/run/1`) includes the plan and an ordered `hits` array. Every row must have `left`, `center` and `right` as measured local Y in metres or JSON `null`. Record a missing hit explicitly. Zero is a valid height.
+
+### Use the adapter
+
+The following example performs real downward queries against the exported triangles. Run with `node --input-type=module` or save as an ES module in the project directory.
+
+```js
+import {readFileSync} from 'node:fs'
+import {probeObj} from './mesh.mjs'
+import {analyseRun} from './tracks.mjs'
+
+const plan = JSON.parse(readFileSync('wuppermap-plan.json', 'utf8'))
+const mesh = readFileSync('wuppermap-fahrbahn.obj', 'utf8')
+const result = analyseRun(probeObj(plan, mesh))
+console.log(result.checked, result.issues)
+```
+
+For engine integration, pass a synchronous collision function to `runPlan(plan, hitAt)` in [tracks.mjs](./tracks.mjs). Each call receives `{x, roadY, z, s, lane, index}`. Transform the point into the game's coordinate system, cast down through the intended deck and return the hit transformed back to local Y, or null. Use the physics collision layer. A render mesh comparison cannot confirm which colliders the game loads. A native or asynchronous host can create the same run JSON directly.
+
 ## Start with one track
 
 1. Choose one lane and one direction. Mark its start as station zero. Generate stations in metres along the intended **road surface** at regular intervals. Include both sides of tile seams and bridge joints.

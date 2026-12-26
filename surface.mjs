@@ -1,10 +1,10 @@
-// Local metres, east/north/up. This is a generated QA strip with a fixed
-// width, not a survey of carriageway edges or a third-party collision mesh.
+// Local metres, east/north/up. Width is a modelling choice in metres.
 import {probeRoad} from './probe.mjs'
-const halfWidth = 3
 const epsilon = 1e-9
 
-function strip(route, broken) {
+export function borders(route,width=6) {
+  if(!Number.isFinite(width)||width<1||width>30)throw RangeError('Invalid road width')
+  const halfWidth=width/2
   const normals = []
   for (let i = 0; i < route.length; i++) {
     const p = route[i]
@@ -22,7 +22,7 @@ function strip(route, broken) {
     normals.push([-dy / length, dx / length])
   }
 
-  const edges = route.map(([x, y, z], i) => {
+  return route.map(([x, y, z], i) => {
     const a = normals[i - 1] ?? normals[0]
     const b = normals[i] ?? a
     const nx = a[0] + b[0]
@@ -34,6 +34,9 @@ function strip(route, broken) {
     return [[x + dx, y + dy, z], [x - dx, y - dy, z]]
   })
 
+}
+
+export function faces(route,edges,broken=false) {
   const triangles = []
   for (let i = 1; i < edges.length; i++) {
     const middle = (route[i - 1][3] + route[i][3]) / 2
@@ -49,7 +52,7 @@ function strip(route, broken) {
 
 // Project a downward vertical ray into XY. Barycentric coordinates give
 // height even on sloped triangles. Accept shared boundaries from either side.
-function intersect(x, y, [a, b, c]) {
+export function intersect(x, y, [a, b, c], margin=0) {
   const bx = b[0] - a[0]
   const by = b[1] - a[1]
   const cx = c[0] - a[0]
@@ -60,14 +63,19 @@ function intersect(x, y, [a, b, c]) {
   const dy = y - a[1]
   const u = (dx * cy - dy * cx) / det
   const v = (bx * dy - by * dx) / det
-  if (u < -epsilon || v < -epsilon || u + v > 1 + epsilon) return null
+  if(margin){
+    // OBJ text coordinates can round a boundary probe a few micrometres outside.
+    const pad=margin/Math.abs(det)
+    if(u< -pad*Math.hypot(cx,cy)||v< -pad*Math.hypot(bx,by)||
+      u+v>1+pad*Math.hypot(bx-cx,by-cy))return null
+  }else if (u < -epsilon || v < -epsilon || u + v > 1 + epsilon) return null
   return a[2] + u * (b[2] - a[2]) + v * (c[2] - a[2])
 }
 
-export function sampleRoad(route, broken = false) {
+export function sampleRoad(route, broken = false, width=6) {
   if (!Array.isArray(route) || route.length < 2) throw new TypeError('Expected at least two points')
   if (typeof broken !== 'boolean') throw new TypeError('broken must be a boolean')
-  const triangles = strip(route, broken)
+  const triangles = faces(route,borders(route,width),broken)
   const stations = route.map(([x,y,roadZ,s]) => ({x,y,roadZ,s}))
   const result = probeRoad(stations, ({x, y}) => {
     let hitZ = null

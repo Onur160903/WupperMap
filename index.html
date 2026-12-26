@@ -37,6 +37,7 @@
     </section>
     <div id="effects" role="status" hidden></div>
     <nav aria-label="Kartenansicht">
+      <a id="studio" href="werkstatt.html" aria-label="Straßenwerkstatt öffnen" title="Straßenwerkstatt öffnen"><svg viewBox="0 0 24 24"><path d="m4 16 12-12 4 4-12 12-5 1ZM13 7l4 4"/></svg></a>
       <button id="follow" aria-label="Fahrzeugansicht" aria-pressed="false" title="Fahrzeugansicht">
         <svg viewBox="0 0 24 24"><path d="M5 10 7 5h10l2 5m-15 0h16l1 3v5H3v-5zM5 18v2m14-2v2M6 14h2m8 0h2"/></svg></button>
       <button id="dimension" title="Ansicht wechseln">2D</button>
@@ -82,6 +83,7 @@
   <dialog id="about" aria-labelledby="heading">
     <form method="dialog"><button aria-label="Schließen">×</button></form>
     <h2 id="heading">Daten &amp; Methode</h2>
+    <a class="download" href="werkstatt.html" id="studioDetails">Strecke in der Werkstatt bearbeiten</a>
     <p>Über die Stadtkarte kannst du Straßen im gesamten Stadtgebiet auswählen und zwei Straßen zu einer Teststrecke verbinden. Die Startansicht zeigt die Westkotter Straße in Barmen. Der Weg folgt gemeinsamen OSM-Knoten, unabhängig von Fahrtrichtung oder Abbiegegeboten. Die Karte dient der Analyse und ist keine Navigation.</p>
     <h3>Wie verläuft die Strecke?</h3>
     <button id="nodes" aria-pressed="false">OSM-Knoten einblenden</button>

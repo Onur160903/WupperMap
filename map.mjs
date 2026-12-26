@@ -93,6 +93,19 @@ function disc(ctx, [x, y], radius, color, outline, weight = 1) {
 function start(data,relief) {
   const {route} = data
   const params=new URLSearchParams(location.search)
+  const editor=new URL('werkstatt.html',location.href)
+  editor.searchParams.set('way',params.get('way')||'241095951')
+  if(params.has('from'))editor.searchParams.set('from',params.get('from'))
+  if(params.get('segment')==='1')editor.searchParams.set('segment','1')
+  for(const id of ['studio','studioDetails']){
+    const link=$(id)
+    link.href=editor.href
+    if(data.width)link.onclick=()=>{
+      editor.searchParams.set('at',(point[3]+data.offset).toFixed(4))
+      link.href=editor.href
+    }
+  }
+  if(!data.title)$('studioDetails').textContent='Westkotter Straße im Stadtdatensatz bearbeiten'
   data.mode=Math.max(0,['dusk','night','rain'].indexOf(params.get('sky')))
   let follow=params.has('car')
   const drawMini=mini($('mini'),route)
@@ -115,6 +128,7 @@ function start(data,relief) {
     $('original').hidden=true
     $('buildings').textContent=fmt(data.buildings.length)+' Gebäude im Ausschnitt. Die Höhen stammen aus OSM oder sind geschätzt. Gelände im 20-Meter-Raster. Die Straßenbreite ist schematisch.'
     $('browse').href='atlas.html?'+params
+    if(data.width)$('buildings').textContent=fmt(data.buildings.length)+' Gebäude im Ausschnitt. Die Entwurfsbreite beträgt '+fmt(data.width,1)+' m. Die Darstellung hebt die Fahrbahn leicht an. Messungen verwenden die Entwurfshöhen.'
     if(data.count>1){
       $('parts').hidden=false
       $('part').textContent='Abschnitt '+(data.part+1)+' / '+data.count
@@ -122,6 +136,7 @@ function start(data,relief) {
         const url=new URL(location.href)
         url.searchParams.set('part',p)
         url.searchParams.delete('ride')
+        url.searchParams.delete('at')
         $(id).href=url.href
       }
     }
@@ -180,6 +195,7 @@ function start(data,relief) {
   $('detail').textContent = check.raw.length + ' Knoten bilden die Strecke. Der größte Abstand beträgt ' +
     fmt(check.longest,1) + ' m. Auch auf geraden Straßen dürfen Knoten weit auseinanderliegen.'
   $('sampling').textContent = 'Das Geländeprofil hat ' + route.length + ' Punkte mit höchstens fünf Metern horizontalem Abstand.'
+  if(data.width)$('sampling').textContent='Das Fahrbahnprofil enthält '+route.length+' Punkte mit den Höhenkorrekturen aus der Werkstatt.'
   slider.max = total
   slider.step = '1'
   function flatMap() {
@@ -206,6 +222,7 @@ function start(data,relief) {
     stroke(city.major, '#101f25', 16)
     stroke(city.roads, '#394b54', 5.5)
     stroke(city.major, '#52656c', 10)
+    if(data.width)stroke(layer([route]),'#258c87',data.width)
     ctx.save()
     ctx.translate(2,-3)
     ctx.fillStyle = '#0f1d23'
@@ -388,9 +405,9 @@ function start(data,relief) {
       audio.update(Math.min(1,point[3]/30,(total-point[3])/32),slope)
     }
     slider.value=Math.round(point[3])
-    $('height').textContent='Gelände '+fmt(point[2],1)+' m'
+    $('height').textContent=(data.width?'Fahrbahn ':'Gelände ')+fmt(point[2],1)+' m'
     $('station').textContent=fmt(point[3])+' / '+fmt(total)+' m'
-    slider.setAttribute('aria-valuetext',$('station').textContent+', Gelände '+$('height').textContent)
+    slider.setAttribute('aria-valuetext',$('station').textContent+', '+$('height').textContent)
     if(three) drawBase()
     else drawRoute()
     drawChart()
@@ -522,7 +539,7 @@ function start(data,relief) {
 
   function test(broken){
     stop()
-    const inspection=sampleRoad(route,broken)
+    const inspection=sampleRoad(route,broken,data.width??6)
     samples=inspection.samples
     report=inspection.report
     audio.effect(report.ok?'check':'warn')
@@ -630,7 +647,9 @@ function start(data,relief) {
   resize.observe(chart)
   reset()
   if(three) flight=follow?1:data.title ? .94 : .82
-  select(0)
+  const station=Number(params.get('at'))
+  select(data.width&&Number.isFinite(station)?Math.max(0,station-data.offset):0)
+  if(point[3]>0)stop()
   if(params.has("ride"))play()
   else if(params.has("check"))$('audit').click()
 }

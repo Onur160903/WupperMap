@@ -43,7 +43,7 @@ export function elevation(grid,x,y){
 }
 export function lineFor(net,way){
   const ids=[...way[4]],used=new Set([way[2]])
-  if(!way[0])return ids
+  if(!way[0]||way[2]===-1)return ids
   const group=net.roads.filter(w=>road(w)&&w[0]===way[0])
   for(let turn=0;turn<2;turn++){
     while(ids[0]!==ids.at(-1)){
@@ -107,16 +107,16 @@ export function resolve(net,params){
   if(!way)throw Error('Straße im Datensatz nicht gefunden')
   const start=net.roads.find(w=>w[2]===Number(params.get('from'))&&road(w))
   const mid=w=>w[4][Math.floor(w[4].length/2)]
-  const ids=start?connect(net,mid(start),mid(way)):lineFor(net,way)
+  const ids=start?connect(net,mid(start),mid(way)):params.get('segment')==='1'?way[4]:lineFor(net,way)
   const title=w=>w[0]||'OSM '+w[2]
   return {ids,title:start?title(start)+' → '+title(way):title(way)}
 }
 
-export function sample(net,ids){
+export function sample(net,ids,offsets){
   const points=[]
   let s=0
-  const add=(x,y,id)=>points.push([x,y,elevation(net.ground,x,y),s,id])
-  add(...xy(net,ids[0]),ids[0]+1)
+  const add=(x,y,id,lift)=>points.push([x,y,elevation(net.ground,x,y)+lift,s,id])
+  add(...xy(net,ids[0]),ids[0]+1,offsets?.[0]??0)
   for(let i=1;i<ids.length;i++){
     const [x,y]=xy(net,ids[i-1]),[u,v]=xy(net,ids[i])
     const d=Math.hypot(x-u,y-v)
@@ -124,7 +124,8 @@ export function sample(net,ids){
     const n=Math.max(Math.ceil(d/5),ids.length===2?6:1),before=s
     for(let j=1;j<=n;j++){
       s=before+d*j/n
-      add(j===n?u:x+(u-x)*j/n,j===n?v:y+(v-y)*j/n,j===n?ids[i]+1:null)
+      const lift=offsets?offsets[i-1]+(offsets[i]-offsets[i-1])*j/n:0
+      add(j===n?u:x+(u-x)*j/n,j===n?v:y+(v-y)*j/n,j===n?ids[i]+1:null,lift)
     }
   }
   return points
@@ -143,13 +144,15 @@ export function split(points){
 
 export function model(net,params){
   const {ids,title}=resolve(net,params)
-  const all=sample(net,ids), sections=split(all)
+  const all=sample(net,ids,net.draft?.offsets), sections=split(all)
   if(!sections.length)throw Error('Keine Verbindung')
-  const part=Math.min(sections.length-1,Math.max(0,parseInt(params.get('part'))||0))
+  const at=Number(params.get('at'))
+  const target=net.draft&&Number.isFinite(at)&&at>0?sections.findIndex(a=>a.at(-1)[3]>=at-1e-4):-1
+  const part=target>=0?target:Math.min(sections.length-1,Math.max(0,parseInt(params.get('part'))||0))
   const points=sections[part],mid=points[Math.floor(points.length/2)]
   const [cx,cy]=mid.slice(0,2).map(x=>10+20*Math.round((x-10)/20))
   const route=points.map(([x,y,z,s,id],i)=>[x-cx,y-cy,z,s-points[0][3],id??((!i||i===points.length-1)?net.meta.nodes+1+i:null)])
-  const data={title,part,count:sections.length,full:all.at(-1)[3],origin:[360000+cx,5668000+cy],
+  const data={title,part,offset:points[0][3],width:net.draft?.width,count:sections.length,full:all.at(-1)[3],origin:[360000+cx,5668000+cy],
     timestamp:net.meta.sources.streets,route,parks:[],water:[],rail:[],roads:[],major:[],buildings:[]}
   const radius=params.has('eco')?720:1040,r=radius/20
   const relief={step:20,cols:r*2+1,rows:r*2+1,terrain:[],heights:[]}
@@ -169,7 +172,7 @@ export function model(net,params){
   for(const k of ['parks','water','rail'])for(const a of net[k]){
     for(let i=0;i<a.length;i+=2)if(inside(a[i],a[i+1])){data[k].push(local(a));break}
   }
-  for(const w of net.roads)if(road(w)&&w[4].some(i=>inside(...xy(net,i)))){
+  for(const w of net.roads)if(w[2]!==-1&&road(w)&&w[4].some(i=>inside(...xy(net,i)))){
     data[major(w)?'major':'roads'].push(w[4].map(i=>{
       const [x,y]=xy(net,i);return [x-cx,y-cy]
     }))

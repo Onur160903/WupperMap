@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0c131d">
+  <title>WupperMap · Straßenwerkstatt</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="werkstatt.css">
+  <script type="module" src="werkstatt.mjs"></script>
+</head>
+<body>
+<header>
+  <a id="brand" href="./"><img src="icon.svg" alt="" width="34" height="34"><b>WupperMap</b></a>
+  <span class="divider"></span><strong>Werkstatt</strong>
+  <a href="atlas.html" id="atlasLink" title="Straße in der Stadtkarte wählen" aria-label="Stadtkarte"><svg viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></svg><span>Stadtkarte</span></a>
+  <button id="compare" title="Zwei Testläufe vergleichen" aria-label="Testläufe vergleichen"><svg viewBox="0 0 24 24"><path d="M5 8h15l-4-4M19 16H4l4 4"/></svg><span>Vergleichen</span></button>
+  <button id="export" disabled><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Export</button>
+  <button id="preview" class="primary" disabled><svg viewBox="0 0 24 24"><path d="m7 4 12 8-12 8Z" fill="currentColor"/></svg><span>3D<span class="wide">-Testfahrt</span></span></button>
+</header>
+<main>
+<section id="stage" aria-label="Karteneditor">
+  <canvas id="surface" tabindex="0" aria-label="Karte verschieben, Punkte setzen oder ziehen. Pfeiltasten zum Verschieben."></canvas>
+  <div id="tools" class="glass">
+    <button id="pan" aria-pressed="true" title="Auswählen und verschieben" aria-label="Auswählen"><svg viewBox="0 0 24 24"><path d="m5 3 15 10-7 1-4 6Z"/></svg></button>
+    <button id="pen" aria-pressed="false" title="Punkt anhängen" aria-label="Punkt anhängen"><svg viewBox="0 0 24 24"><path d="m4 16 12-12 4 4-12 12-5 1ZM13 7l4 4"/></svg></button>
+    <button id="insert" aria-pressed="false" title="Zwischenpunkt auf der Strecke einfügen" aria-label="Zwischenpunkt einfügen"><svg viewBox="0 0 24 24"><path d="M3 19 9 13M15 7l6-6M9 10h6m-3-3v6"/><circle cx="4" cy="18" r="2"/><circle cx="19" cy="3" r="2"/></svg></button>
+    <button id="snap" aria-pressed="true" title="An nahen Straßenknoten einrasten" aria-label="An Straßenknoten einrasten"><svg viewBox="0 0 24 24"><path d="M4 4h5v9a3 3 0 1 0 6 0V4h5v9a8 8 0 1 1-16 0ZM4 8h5m6 0h5"/></svg></button>
+    <i></i>
+    <button id="undo" aria-label="Rückgängig" title="Rückgängig (Strg+Z)" disabled><svg viewBox="0 0 24 24"><path d="m9 5-6 5 6 5M3 10h11a6 6 0 0 1 0 12h-2"/></svg></button>
+    <button id="redo" aria-label="Wiederholen" title="Wiederholen (Strg+Y)" disabled><svg viewBox="0 0 24 24"><path d="m15 5 6 5-6 5m6-5H10a6 6 0 0 0 0 12h2"/></svg></button>
+  </div>
+  <div id="view" class="glass">
+    <button id="fit" title="Strecke einpassen" aria-label="Strecke einpassen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <button id="plus" aria-label="Vergrößern">+</button>
+    <button id="minus" aria-label="Verkleinern">−</button>
+  </div>
+  <div id="mapKey" class="glass"><span class="track">Fahrbahn</span><span class="gate">Checkpoint</span><span class="warn">Prüfstelle</span></div>
+  <div id="notice" role="status">Stadtdaten werden geladen …</div>
+  <div id="altitude" class="glass">
+    <div class="row"><strong>Höhenprofil</strong><output id="station"></output><output id="meters"></output></div>
+    <div id="graph"><canvas id="profile"></canvas><input id="scrub" type="range" min="0" max="1" value="0" aria-label="Messpunkt wählen"></div>
+  </div>
+  <div id="attribution"><span id="scale"></span><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap-Mitwirkende</a> · <a href="https://www.govdata.de/dl-de/zero-2-0">Geobasis NRW</a></div>
+</section>
+<aside aria-label="Strecke bearbeiten">
+  <div class="row head"><span class="kicker">Streckenentwurf</span><span id="saved">Lokal im Tab</span>
+    <button id="help" class="mini" aria-label="Hilfe">?</button></div>
+  <div id="nameRow"><input type="text" id="name" maxlength="80" aria-label="Streckenname" value="Strecke" disabled>
+    <svg viewBox="0 0 24 24"><path d="m4 16 12-12 4 4-12 12-5 1ZM13 7l4 4"/></svg></div>
+  <div id="metrics"><div><b id="distance">–</b>Länge</div><div><b id="count">–</b>Messungen</div><div><b id="gates">–</b>Checkpoints</div></div>
+  <div class="row tabs">
+    <button id="checkTab" aria-pressed="true">Prüfung <span id="issuesCount">0</span></button>
+    <button id="editTab" aria-pressed="false">Bearbeiten</button>
+  </div>
+  <section id="checkPanel">
+    <div class="row"><strong id="headline">Streckenprüfung</strong><button class="text" id="seeAll">Alle anzeigen</button></div>
+    <p id="description"></p><div id="findings"></div>
+  </section>
+  <section id="editPanel" hidden>
+    <div id="changeBox" hidden><div class="row"><strong>Letzte Änderung</strong><button class="text" id="showOld" aria-pressed="false">Vorher einblenden</button></div><div id="effect"></div></div>
+    <div class="row"><label for="width">Fahrbahnbreite</label><output id="widthValue"></output></div>
+    <input id="width" type="range" min="3" max="14" step=".5">
+    <div class="row" id="selection"><button id="back" class="mini" aria-label="Voriger Punkt">‹</button><span id="pointTitle"></span><button id="forward" class="mini" aria-label="Nächster Punkt">›</button>
+    <button id="remove" class="text">Löschen</button></div>
+    <div class="row offset"><label for="lift">Über Gelände (m)</label><input id="lift" type="number" step=".1" min="-40" max="40" value="0"></div>
+    <p id="hint"></p>
+    <button id="reverse">Richtung umkehren</button>
+    <button id="restore" class="text" hidden>Original aus der Stadtkarte laden</button>
+  </section>
+  <div id="files"><button id="new">+ Neue Straße</button><button id="load">GeoJSON laden</button>
+  <input type="file" id="file" accept=".json,.geojson" hidden></div>
+</aside>
+</main>
+<dialog id="downloads"><form method="dialog"><button class="mini" aria-label="Schließen">×</button></form>
+<span class="kicker">Übergabe</span><h2>Strecke exportieren</h2><p id="exportNote"></p>
+<button id="geojson" class="card">GeoJSON <small>Linie, Breite und Höhenkorrekturen</small></button>
+<button id="mesh" class="card">3D-Fahrbahn · OBJ <small>Dreiecke und UVs in lokalen Metern</small></button>
+<button id="plan" class="card">Prüfplan · JSON <small>Start, Checkpoints und drei Spuren für die Engine</small></button>
+<button id="report" class="card">Prüfbericht · JSON <small>Geometriehinweise und gemessene Höhen am Modell</small></button>
+<p>OBJ und Prüfplan haben denselben Ursprung. X zeigt nach Osten, Y nach oben, Z nach Süden. <a href="https://github.com/Onur160903/WupperMap/blob/main/INTEGRATION.md">Anleitung zur Integration</a></p>
+</dialog>
+<dialog id="compareDialog"><form method="dialog"><button class="mini" aria-label="Schließen">×</button></form>
+<span class="kicker">Regressionstest</span><h2>Testläufe vergleichen</h2>
+<p>Wähle zwei Messungen mit demselben Prüfplan oder teste eine bearbeitete 3D-Fahrbahn. Dateien bleiben auf deinem Gerät.</p>
+<label>Vorher<input type="file" id="oldRun" accept=".json"></label>
+<label>Nachher<input type="file" id="newRun" accept=".json"></label>
+<div class="row"><button id="diff" class="primary">Vergleichen</button><button id="example">Radlücke simulieren</button></div>
+<details id="objArea"><summary>OBJ gegen den aktuellen Entwurf prüfen</summary>
+<p>Nur die triangulierte Fahrbahn, Y nach oben, unveränderter Ursprung, Meter. Gemessen wird jeweils der höchste Treffer.</p>
+<label>Fahrbahn wählen<input type="file" id="objFile" accept=".obj"></label></details>
+<div id="delta" role="status"></div><div id="changes"></div>
+<button id="saveRun" hidden>OBJ-Messung speichern</button>
+<button id="saveDiff" hidden>Vergleich speichern</button>
+</dialog>
+<dialog id="allDialog"><form method="dialog"><button class="mini" aria-label="Schließen">×</button></form>
+<span class="kicker">Modellprüfung</span><h2>Alle Prüfstellen</h2>
+<p>Prüfstrahlen in der Mitte und auf beiden Radspuren mit 1,60 m Abstand. Die weiteren Hinweise betreffen Form, Steigung und Gebäudegrundrisse.</p>
+<div id="list"></div></dialog>
+<dialog id="guide"><form method="dialog"><button class="mini" aria-label="Schließen">×</button></form>
+<span class="kicker">Werkstatt</span><h2>So baust du eine Straße</h2>
+<p>Wähle eine Strecke in der Stadtkarte oder beginne mit „Neue Straße“. Mit dem Stift setzt du Punkte, mit dem Plus auf der Linie fügst du einen Zwischenpunkt ein. Ziehe einen Punkt, um die Straße zu verschieben. Der Magnet rastet an nahen Straßenknoten ein.</p>
+<p>Im Reiter „Bearbeiten“ kannst du die Straße verbreitern oder einen Punkt anheben. Zwischen den Punkten verläuft die Höhenkorrektur linear. Die grafische Vorschau schneidet keine Tunnel ins Gelände.</p>
+<p>Prüfstelle antippen. „Bearbeiten“ wählt dann den nächstgelegenen Kontrollpunkt im Verlauf. „3D“ springt beim Prüfen zur aktuellen Position und startet beim Bearbeiten am Anfang.</p>
+<p>Steigungen über 14 %, Knicke über 65° und Überschneidungen mit Gebäudeumrissen sind Hinweise. Die Prüfung kennt keine echten Brückenhöhen oder Spielkollisionen.</p>
+<p>Der letzte bearbeitete Entwurf bleibt in diesem Tab. Sichere ihn als GeoJSON, bevor du den Tab schließt. Die Exporte verwenden OSM-Daten unter <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>.</p>
+</dialog>
+</body></html>
