@@ -16,6 +16,7 @@ uniform vec3 eye, right, up, forward;
 uniform vec2 lens;
 uniform float lights;
 varying vec4 color;
+varying mediump vec4 surface;
 #ifdef CIRCUIT
 varying highp vec3 xyz;
 varying highp float material;
@@ -30,25 +31,37 @@ void main(){
   gl_Position = vec4(dot(v,right)*lens.x,dot(v,up)*lens.y,d*1.001-3.0015,d);
   bool dusk=mode<.5;
   bool rain=mode>1.5;
-  float haze = smoothstep(25.,rain?750.:1440.,d);
-  vec3 fog=dusk?vec3(.31,.31,.49):rain?vec3(.16,.27,.36):vec3(.10,.17,.31);
+  float haze = smoothstep(35.,rain?860.:1680.,d);
+  vec3 fog=dusk?vec3(.315,.305,.485):rain?vec3(.135,.255,.34):vec3(.098,.164,.292);
   float edge=smoothstep(.70,1.,max(abs(p.x)/1200.,abs(p.y)/1060.));
-  vec3 tint=dusk?vec3(1.05,.95,1.15):rain?vec3(.68,.87,.96):vec3(.61,.78,1.04);
+  vec3 tint=dusk?vec3(1.07,.94,1.14):rain?vec3(.66,.88,.97):vec3(.65,.82,1.03);
   vec3 base=rgb.xyz;
   if(rgb.a<.9)base*=tint;
+  surface=vec4(0.);
+  float tag=floor(rgb.a*255.+.5);
+  if(tag>=96.&&tag<=107.){
+    float corner=mod(tag,4.);
+    surface=vec4(mod(corner,2.),floor(corner*.5),1.-smoothstep(33.,96.,d),step(104.,tag));
+    if(tag>=104.)base=rgb.xyz;
+  }
 #ifdef CIRCUIT
   if(rgb.a>.83)base=rgb.xyz;
+  if(tag==84.){
+    surface.xy=rgb.rg;
+    base=vec3(.195,.215,.265)*tint;
+  }
 #endif
   if(rgb.a>.45&&rgb.a<.8)base+=rain?vec3(.09,.17,.21):vec3(.07,.04,.025);
   color=vec4(mix(base,fog,max(haze,edge)),1.-edge);
   if(lights>0.) {
-    gl_PointSize=clamp(17.*lights/max(2.,d),2.,80.);
-    color=vec4(rgb.xyz*(1.-max(haze*.67,edge)),1.);
+    gl_PointSize=clamp(15.*lights/max(2.,d),2.,78.);
+    color=vec4(rgb.xyz*(1.-max(haze*.77,edge)),1.);
   }
 }`
 const fragment = `
 precision mediump float;
 varying vec4 color;
+varying mediump vec4 surface;
 uniform highp float lights;
 #ifdef CIRCUIT
 varying highp vec3 xyz;
@@ -65,57 +78,92 @@ highp float grain(highp vec2 p){
 void main(){
   if(lights>0.) {
     float r=length(gl_PointCoord-.5)*2.;
-    float power=exp(-r*r*120.)+.255*exp(-r*r*6.);
-    gl_FragColor=vec4(color.xyz*power,1.);
+    float glow=.255*exp(-r*r*6.);
+    float core=exp(-r*r*108.);
+    float peak=max(color.r,max(color.g,color.b));
+    gl_FragColor=vec4(color.xyz*glow+mix(color.xyz,vec3(peak),.27)*core,1.);
   } else {
     gl_FragColor=color;
+#ifndef ECO
+    // UVs live in the material byte, avoiding another vertex buffer.
+    if(surface.z>.001){
+      vec2 frame=abs(surface.xy-.5);
+      float border=smoothstep(.376,.48,max(frame.x,frame.y));
+      float bar=(1.-smoothstep(.012,.036,frame.x))*.68;
+      float shade=1.-.83*max(border,bar);
+      float blind=smoothstep(.72,.79,surface.y);
+      vec3 glass=color.rgb*(.64+.5*surface.y)+vec3(.048,.107,.166)*surface.y;
+      vec3 lamp=color.rgb*(1.08-.32*surface.y-.17*blind)+vec3(.075,.049,.018);
+      vec3 pane=mix(glass,lamp,surface.w)*shade;
+      gl_FragColor.rgb=mix(color.rgb,pane,surface.z);
+    }
+#endif
 #ifdef CIRCUIT
-    vec2 d=xyz.xy-pilot.xy;
+    highp vec2 d=xyz.xy-pilot.xy;
     float along=dot(d,pilot.zw);
-    float across=abs(dot(d,vec2(pilot.w,-pilot.z)));
-    if(abs(material-.196)<.014){
+    float side=dot(d,vec2(pilot.w,-pilot.z));
+    float across=abs(side);
+    if(abs(material-.196)<.014 || (material>.37 && material<.425)){
       // Avoid drawing foreground facades across the chase camera.
       if(along<.2 && length(xyz-eye)<length(pilot.xy-eye.xy)+2.4 && across<5.)discard;
     }
     if(abs(material-.878)<.008){
       float sheen=smoothstep(.57,1.08,abs(across));
       float sunset=1.-step(.5,mode);
-      float glass=step(color.r,color.b)*step(color.r,.31);
+      float glass=step(color.r,color.b)*step(color.r,.31)*smoothstep(.1,.26,color.b);
       float roof=smoothstep(-1.6,-.18,along)*(1.-smoothstep(.2,.8,along));
-      vec3 tint=color.rgb*(.82+.17*sunset+.2*sheen);
-      tint+=glass*vec3(.11,.18,.26)*(roof+.2);
+      vec3 tint=color.rgb*(.9+.08*sunset+.19*sheen);
+      tint+=glass*vec3(.08,.15,.235)*(roof+.2);
       tint+=vec3(.3,.24,.14)*smoothstep(.88,1.,sheen)*sunset*.5;
-      tint+=vec3(.07,.12,.19)*exp(-abs(across-.34-along*.23)*18.)*(.45+roof);
+      float streak=abs(side-.32-along*.31);
+      tint+=vec3(.12,.20,.27)*exp(-streak*11.)*(.28+roof);
+      tint+=vec3(.19,.084,.026)*exp(-abs(side+.57+along*.14)*12.)*sunset*roof;
+      float stop=1.-smoothstep(-2.31,-1.7,along);
+      tint+=vec3(.33,.041,.016)*stop*braking*exp(-abs(across-.57)*5.);
       gl_FragColor=vec4(tint,1.);
     }
     if(abs(material-.329)<.01){
       float wet=step(1.5,mode);
-      float r=grain(floor(xyz.xy*94.));
       float detail=1.-smoothstep(8.,70.,abs(along));
-      float seam=grain(floor(xyz.xy*vec2(4.,12.)));
-      vec3 tint=color.rgb*(.88+.12*seam)+(r-.5)*.045*detail;
+      float track=surface.x*2.-1.;
+      float pool=surface.y;
+      float seam=.5;
+      vec3 tint=color.rgb;
+#ifndef ECO
+      float r=grain(floor(xyz.xy*94.));
+      seam=grain(floor(xyz.xy*vec2(13.,24.)));
+      tint+=((r-.5)*.041+(seam-.5)*.028)*detail;
+#endif
+      // Signed road coordinates stay fixed on curves and through braking.
+      vec3 street=mix(vec3(.33,.68,.92),vec3(1.,.61,.26),smoothstep(-.55,.55,track));
+      float spill=.06+.115*smoothstep(.08,.85,abs(track));
+      tint+=street*pool*spill*(.8+.48*wet);
+      tint*=1.-.19*smoothstep(.92,1.,abs(track));
+      float wheelPath=1.-smoothstep(.025,.16,abs(abs(track)-.32));
+      tint*=1.-.076*wheelPath*detail;
       float beam=smoothstep(.6,3.,along)*(1.-smoothstep(6.,34.,along));
       beam*=1.-smoothstep(1.,2.+.17*max(0.,along),across);
-      tint+=vec3(.31,.41,.53)*beam*(.35+.2*min(mode,1.)+wet*.2);
+      tint+=vec3(.29,.40,.52)*beam*(.31+.17*min(mode,1.)+wet*.14);
       float glow=exp(-abs(across-.65)*2.5)*smoothstep(1.6,2.4,-along)*exp(-max(0.,-along-2.)*(.92-wet*.55));
-      tint+=vec3(.89,.056,.031)*glow*(.21+braking*.63+wet*.31)*(.6+seam*.6);
+      tint+=vec3(.97,.062,.032)*glow*(.32+braking*.6+wet*.29)*(.64+seam*.6);
       float contact=length(vec2(across,along*.445));
       tint*=.24+.76*smoothstep(.75,1.56,contact);
-      float ripple=grain(floor(xyz.xy*vec2(19.,34.)));
-      tint+=wet*vec3(.09,.16,.23)*(.25+.75*ripple)*smoothstep(1.2,4.5,contact);
-      tint+=vec3(.20,.13,.06)*smoothstep(2.,2.85,across)*(.33+.48*wet)*detail;
-      tint+=vec3(.09,.15,.18)*wet*pow(max(0.,1.-abs(across-1.6)*.52),3.)*seam;
+      if(wet>.5){
+        float ripple=abs(abs(track)-.69+(seam-.5)*.093);
+        tint+=vec3(.064,.12,.18)*(.25+.75*seam)*smoothstep(1.2,4.5,contact);
+        tint+=street*(.09+.28*pool)*exp(-ripple*8.)*(.42+.85*seam);
+      }
       gl_FragColor=vec4(tint,1.);
     }
 #endif
   }
 }`
 
-function program(gl,driving) {
+function program(gl,driving,eco) {
   const result = gl.createProgram()
   for (const [type, source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]) {
     const shader = gl.createShader(type)
-    gl.shaderSource(shader,(driving?'#define CIRCUIT\n':'')+source)
+    gl.shaderSource(shader,(driving?'#define CIRCUIT\n':'')+(eco?'#define ECO\n':'')+source)
     gl.compileShader(shader)
     if (!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
     gl.attachShader(result,shader)
@@ -178,14 +226,14 @@ function geometry(data,relief) {
     tarmac:[55,60,74],paint:[215,225,230],kerb:[242,140,68],slate:[43,54,75],
     beacon:[255,130,48],reflect:[190,222,255],aqua:[67,255,214],fault:[14,8,21],caution:[255,60,47],
     draftRoad:[42,103,109], guide:[110,248,214],
-    earth:[20,33,49], roof:[74,96,132], wall:[55,69,101], ridge:[148,159,189],
-    window:[12,23,42], lit:[255,181,96], blue:[143,214,255], roads:[34,44,64], major:[48,61,82],
-    pole:[87,102,125], leaves:[22,75,72], stripe:[176,178,187],
-    rail:[65,78,94], centre:[164,153,131], water:[23,60,85], parks:[23,57,57]
+    earth:[18,33,48], roof:[74,102,136], wall:[62,80,113], ridge:[146,171,193],
+    window:[12,23,42], lit:[255,188,109], blue:[162,222,247], roads:[36,48,68], major:[50,66,87],
+    pole:[87,105,125], leaves:[23,87,77], stripe:[188,192,201],
+    rail:[65,78,94], centre:[137,151,154], water:[22,81,104], parks:[20,63,59]
   }
   let raw = new ArrayBuffer(16 * 1024 * 1024)
   let floats = new Float32Array(raw), bytes = new Uint8Array(raw), offset = 0
-  function emit(a,b,c,material,shade=1) {
+  function emit(a,b,c,material,shade=1,details) {
     if (offset+12 > floats.length) {
       raw = new ArrayBuffer(raw.byteLength*2)
       const next = new Uint8Array(raw)
@@ -194,21 +242,31 @@ function geometry(data,relief) {
       bytes = next
     }
     const light=material==='lit'
-    const rgb=light&&Math.sin(a[0]*2+a[1]*3+a[2])>.79?palette.blue:palette[material]
+    const cool=light&&Math.sin(a[0]*2+a[1]*3+a[2])>(details ? .93 : .79)
+    const rgb=cool?palette.blue:palette[material]
     const bottom=material==='wall'?min(a[2],b[2],c[2]):0
     const type=light?255:material==='major'||material==='roads'?150:material==='tarmac'?84:
       data.course&&['wall','ridge','window','roof','leaves','bark'].includes(material)?50:
       ['aqua','reflect','beacon','caution'].includes(material)?255:['slate','fault','kerb','paint'].includes(material)?190:0
+    let index=0
     for (const point of b ? [a,b,c] : [a]) {
       floats[offset++] = point[0]
       floats[offset++] = point[1]
       floats[offset++] = point[2]
       const k = offset++*4
-      const amount=material==='wall'&&point[2]===bottom?.52*shade:shade
-      bytes[k+3]=type
-      bytes[k] = min(255, rgb[0]*amount)
-      bytes[k+1] = min(255, rgb[1]*amount)
-      bytes[k+2] = min(255, rgb[2]*amount)
+      const amount=material==='wall'&&point[2]===bottom?.43*shade:shade
+      const corner=details?.[index++]
+      if(material==='tarmac'){
+        bytes[k]=Math.round(255*(corner?.[0]??.5))
+        bytes[k+1]=Math.round(255*(corner?.[1]??0))
+        bytes[k+2]=0
+        bytes[k+3]=type
+      }else{
+        bytes[k+3]=corner===undefined?type:(light?104:96)+corner
+        bytes[k] = min(255, rgb[0]*amount)
+        bytes[k+1] = min(255, rgb[1]*amount)
+        bytes[k+2] = min(255, rgb[2]*amount)
+      }
     }
   }
   const {cols, rows, step, terrain} = relief
@@ -275,11 +333,13 @@ function geometry(data,relief) {
     }
   }
   for(const key of ['roads','major','rail']) for (const line of data[key]) {
+    let distance=0
     for(let i=1;i<line.length;i++) {
       const [x,y]=line[i-1], dx=line[i][0]-x, dy=line[i][1]-y
       const length=Math.hypot(dx,dy)
       if(length<.1) continue
-      const steps=Math.ceil(length/6)
+      const steps=Math.ceil(length/(data.eco?9:6))
+      const period=key==='major'?31:49
       const band=(half,rise,tone,offset=0)=>{
         const nx=-dy/length*half, ny=dx/length*half
         let a,b
@@ -288,7 +348,8 @@ function geometry(data,relief) {
           const c=[u+nx,v+ny,lower(u+nx,v+ny)+rise]
           const d=[u-nx,v-ny,lower(u-nx,v-ny)+rise]
           if(k) {
-            const shade=tone==='roads'||tone==='major'?.95+.18*cos((u+v)*.19):1
+            const s=distance+length*(k-.5)/steps
+            const shade=tone==='roads'||tone==='major'?1+.21*cos((s-12)*Math.PI*2/period):1
             if(tone!=='stripe'||k%2){
               emit(a,b,c,tone,shade)
               emit(b,c,d,tone,shade)
@@ -307,6 +368,7 @@ function geometry(data,relief) {
         }
         if(key==='major')band(.10,.54,'stripe')
       }
+      distance+=length
     }
   }
   if(data.width&&!data.course){
@@ -403,8 +465,8 @@ export function camera(route, s, w, h, flight=0, angle=0, zoom=1, shift=[0,0],dy
 export function createScene(canvas, data, relief) {
   const gl=canvas.getContext('webgl',{alpha:false, antialias:!data.eco, preserveDrawingBuffer:false})
   if (!gl) return null
-  const sky=makeSky(gl)
-  const prog=program(gl,!!data.course)
+  const sky=makeSky(gl,!!data.eco)
+  const prog=program(gl,!!data.course,!!data.eco)
   const uniforms=Object.fromEntries(['eye','forward','right','up','lens','lights','mode','pilot','braking'].map(k=>[k,gl.getUniformLocation(prog,k)]))
   const carBuffer=data.course?gl.createBuffer():null
   const vehicle=data.course?vehicleBuffer():null
@@ -412,14 +474,16 @@ export function createScene(canvas, data, relief) {
   gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
   const mesh=geometry(data,relief)
   gl.bufferData(gl.ARRAY_BUFFER,mesh.bytes,gl.STATIC_DRAW)
+  const pos=gl.getAttribLocation(prog,'p'),rgb=gl.getAttribLocation(prog,'rgb')
+  const lampCount=mesh.bytes.byteLength/16-mesh.count
+  const count=mesh.count
   function bind(source=buffer){
-  gl.useProgram(prog)
-  gl.bindBuffer(gl.ARRAY_BUFFER,source)
-  for(const [name,type,norm,offset] of [['p',gl.FLOAT,false,0],['rgb',gl.UNSIGNED_BYTE,true,12]]) {
-    const index=gl.getAttribLocation(prog,name)
-    gl.enableVertexAttribArray(index)
-    gl.vertexAttribPointer(index,offset?4:3,type,norm,16,offset)
-  }
+    gl.useProgram(prog)
+    gl.bindBuffer(gl.ARRAY_BUFFER,source)
+    gl.enableVertexAttribArray(pos)
+    gl.enableVertexAttribArray(rgb)
+    gl.vertexAttribPointer(pos,3,gl.FLOAT,false,16,0)
+    gl.vertexAttribPointer(rgb,4,gl.UNSIGNED_BYTE,true,16,12)
   }
   gl.enable(gl.DEPTH_TEST)
   gl.clearColor(.064,.102,.164,1)
@@ -444,12 +508,12 @@ export function createScene(canvas, data, relief) {
     gl.uniform1f(uniforms.lights,0)
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
-    gl.drawArrays(gl.TRIANGLES,0,mesh.count)
+    gl.drawArrays(gl.TRIANGLES,0,count)
     gl.uniform1f(uniforms.lights,height*view.lens[1]*.5)
     gl.depthMask(false)
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.ONE,gl.ONE)
-    gl.drawArrays(gl.POINTS,mesh.count,mesh.bytes.byteLength/16-mesh.count)
+    gl.drawArrays(gl.POINTS,count,lampCount)
     gl.disable(gl.BLEND)
     gl.depthMask(true)
     if(car&&vehicle){

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WupperMap · Prüfstand</title>
+<meta name="theme-color" content="#0b121e">
+<link rel="icon" href="icon.svg">
+<link rel="preload" href="manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="identity.css">
+<link rel="stylesheet" href="pruefen.css">
+<link rel="stylesheet" href="queue.css">
+<script type="module" src="pruefen.mjs"></script>
+</head>
+<body class="review">
+<header>
+  <a class="brand" href="./"><img src="icon.svg" width="36" height="36" alt="">WupperMap</a>
+  <nav aria-label="Ansicht">
+    <a href="./">Überflug</a><a href="atlas.html">Stadtkarte</a>
+    <a href="pruefen.html" aria-current="page">Prüfstand</a>
+    <a href="werkstatt.html" id="editor">Werkstatt</a><a href="fahren.html" id="drive">Testfahrt</a>
+  </nav>
+  <div class="tools">
+    <button id="list" disabled><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/></svg><span>Prüfliste</span><em id="total"></em></button>
+    <button id="sound" class="icon" aria-label="Ton einschalten" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="off" d="m16 10 5 5m0-5-5 5"/><path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+    <button id="help" class="icon" aria-label="Was wird geprüft?"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-4v.4"/></svg></button>
+  </div>
+</header>
+<main id="lab" hidden>
+  <section id="map" aria-label="Streckenmodell">
+    <canvas id="model" aria-hidden="true"></canvas>
+    <canvas id="overlay" aria-label="Straße antippen oder ziehen zum Drehen. Für genaue Positionen den Regler unter der Karte nutzen."></canvas>
+    <div id="heading">
+      <button id="locate"><svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg> Wuppertal <span id="scope"></span></button>
+      <h1 id="street"></h1>
+      <div id="meta"></div>
+    </div>
+    <div id="perspective">
+      <button id="angle" aria-label="Zur Draufsicht wechseln" aria-pressed="false">2D</button>
+      <button id="in" aria-label="Vergrößern"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></button>
+      <button id="out" aria-label="Verkleinern"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button>
+      <button id="reset" aria-label="Ansicht zurücksetzen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/><circle cx="12" cy="12" r="3"/></svg></button>
+    </div>
+    <div id="dock">
+      <div id="preview" hidden>
+        <button id="original" aria-pressed="true">Original</button><button id="split" aria-pressed="false">Geteilt</button>
+      </div>
+      <div id="timeline">
+        <button class="icon" id="play" aria-label="Messpunkte abspielen" aria-pressed="false"><svg viewBox="0 0 24 24"><path class="off" d="M7 4v16l13-8Z"/><path class="on" d="M8 5v14m8-14v14"/></svg></button>
+        <div id="profile">
+          <div class="line"><strong id="distance"></strong><span id="elevation"></span></div>
+          <div id="chart"><canvas id="plot" aria-hidden="true"></canvas><input id="seek" type="range" min="0" step="0.01" aria-label="Messposition in Metern"></div>
+        </div>
+      </div>
+    </div>
+    <a class="credits" href="https://www.openstreetmap.org/copyright">© OpenStreetMap · Geobasis NRW</a>
+  </section>
+  <aside>
+    <div class="line title"><h2>Prüfbericht</h2>
+      <button id="share" class="light" title="Link zum Befund kopieren"><svg viewBox="0 0 24 24"><path d="M9 15l6-6m-5-2 2-2a5 5 0 0 1 7 7l-2 2m-3 3-2 2a5 5 0 0 1-7-7l2-2"/></svg>Link</button>
+    </div>
+    <div id="result">
+      <div class="line"><strong id="verdict"></strong><span id="counter"></span></div>
+      <div id="strip"></div><p id="reason"></p>
+      <button id="try" class="action"></button>
+    </div>
+    <section id="observations">
+      <div class="line"><h3>Befunde</h3><span id="summary"></span></div>
+      <div id="findings"></div>
+    </section>
+    <div id="transfer">
+      <div id="targets" hidden><span>Zum Öffnen</span><button id="partA">Teil A</button><button id="partB">Teil B</button></div>
+      <div class="line"><button id="edit" class="light"><svg viewBox="0 0 24 24"><path d="M4 16 16 4l4 4L8 20H4zM13 7l4 4"/></svg>Bearbeiten</button>
+      <button id="run" class="light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 10h18M12 21v-8l-3-3m3 3 3-3"/></svg>Testfahrt</button></div>
+      <button id="save"><svg viewBox="0 0 24 24"><path d="M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5"/></svg>Prüfpaket laden <span>ZIP</span></button>
+      <small id="contents"></small>
+    </div>
+  </aside>
+</main>
+<div id="loading" role="status">Prüfstand lädt die Karte …</div>
+<dialog id="queue"></dialog>
+<dialog id="explain">
+  <form method="dialog"><button class="icon" aria-label="Schließen">×</button></form>
+  <h2>Was wird geprüft?</h2>
+  <p>WupperMap erzeugt aus offenen Kartendaten eine sechs Meter breite Modellfahrbahn. Entlang der Strecke prüfen drei Spuren den Bodenkontakt. Bei einer scharfen Kurve können sich die Dreiecke am Innenrand überlappen.</p>
+  <h3>Eine Straße, zwei Richtungen</h3>
+  <p>Auf der Bachstraße bildet das Modell aus zwei Einbahnabschnitten eine enge Kehre. Teste die Teilung und vergleiche die Befunde. Die Messung läuft für beide Teile neu. Der gemeinsame Knoten braucht eine eigene Prüfung im Zielspiel.</p>
+  <button id="example" class="action">Bachstraße öffnen</button>
+  <h3>Was bleibt offen?</h3>
+  <p>Die Stadtauswertung prüft einzelne OSM-Wege und zählt verbundene Referenzstrecken separat. Geländehöhen ersetzen keine vermessenen Brücken oder Tunnel. Die Ergebnisse beziehen sich auf WupperMap. Die Spielphysik kann andere Ergebnisse liefern.</p>
+  <a href="https://github.com/Onur160903/WupperMap/blob/main/INTEGRATION.md">Datenquellen, Integrationsanleitung und Prüfregeln ↗</a>
+</dialog>
+<div id="notice" role="status" hidden></div>
+</body></html>

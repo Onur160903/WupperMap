@@ -1,0 +1,99 @@
+#queue{
+  --q-amber:#ffb05b;--q-text:#eef4fa;--q-sub:#a3b5c8;--q-line:#28394c;
+  color-scheme:dark;box-sizing:border-box;position:fixed;inset:0;margin:auto;padding:0;
+  width:min(1130px,96vw);height:min(774px,94dvh);max-width:100vw;max-height:100dvh;
+  background:#101a26;color:var(--q-text);border:1px solid #35485e;border-radius:22px;
+  box-shadow:0 22px 110px #000b;font:500 14px/1.35 Manrope,sans-serif;overflow:hidden;
+  text-align:left;font-variant-numeric:tabular-nums
+}
+#queue[open]{display:flex;flex-direction:column}
+#queue::backdrop{background:#020811cc;backdrop-filter:blur(5px)}
+#queue *{box-sizing:border-box;min-width:0}
+#queue :is(button,input){
+  appearance:none;font:inherit;color:inherit;margin:0;box-shadow:none;
+  background:none;border:0;border-radius:0;text-transform:none;letter-spacing:normal
+}
+#queue button{
+  cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;
+  min-height:40px;padding:0 11px;border-radius:10px;border:1px solid var(--q-line);
+  font-weight:700;touch-action:manipulation;transition:background .12s,border-color .12s
+}
+#queue button:hover:not(:disabled){background-color:#213347;border-color:#51667c}
+#queue button:disabled{opacity:.35;cursor:default}
+#queue button:focus-visible,#queue .qSearch:focus-within{outline:2px solid var(--q-amber);outline-offset:-2px}
+#queue svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#queue .qHead,#queue .qFoot,#queue .qCaption{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#queue .qHead{padding:21px 24px 16px;height:auto;background:none;border:none}
+#queue #qTitle{font:800 24px/1.2 Manrope,sans-serif;margin:0;letter-spacing:-.7px}
+#queue #qTitle span{color:var(--q-sub);font-weight:500}
+#queue p{font-size:13px;color:var(--q-sub);margin:5px 0 0}
+#queue #qClose{width:42px;height:42px;flex:none;border-radius:50%}
+#queue .qFilters{display:flex;flex-wrap:wrap;gap:7px;padding:0 24px 18px;font-size:13px}
+#queue [data-filter]{--tone:var(--q-amber);color:var(--q-sub)}
+#queue :is([data-filter=fail],[data-status=fail]){--tone:#ff786b}
+#queue :is([data-filter=warn],[data-status=warn]){--tone:#ffb05b}
+#queue :is([data-filter=pass],[data-status=pass]){--tone:#64edcf}
+#queue [data-filter] b{color:var(--tone);font-weight:800}
+#queue .qFilters [aria-pressed=true]{color:var(--q-text);border-color:var(--tone);background:color-mix(in srgb,var(--tone) 12%,transparent)}
+#queue .qBody{flex:1;min-height:0;display:grid;grid-template-columns:1.35fr 1fr;border-top:1px solid var(--q-line)}
+#queue .qGeo{display:flex;flex-direction:column;min-height:0;background:#091320}
+#queue .qFrame{
+  position:relative;min-height:0;flex:1;overflow:hidden;
+  background:radial-gradient(ellipse at center,#1a2e42a1,transparent 74%),radial-gradient(#253547 1px,transparent 1px) 0 0/24px 24px
+}
+#queue #qMap{display:block;position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:manipulation}
+#queue #qSpot{pointer-events:none;position:absolute;width:18px;height:18px;transform:translate(-50%,-50%);border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 5px #fff3,0 0 12px #020913}
+#queue .qCaption{font-size:12px;padding:12px 18px;border-top:1px solid var(--q-line);color:var(--q-sub)}
+#queue #qTip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--q-text)}
+#queue .qCaption small{font-size:11px;white-space:nowrap}
+#queue .qPanel{min-height:0;display:flex;flex-direction:column;border-left:1px solid var(--q-line);padding:16px 16px 0}
+#queue .qSearch{display:flex;align-items:center;gap:10px;padding:0 12px;border:1px solid #344962;border-radius:11px;background:#0b1521;color:var(--q-sub);margin-bottom:8px}
+#queue #qSearch{width:100%;padding:0;height:43px;outline:none;color:var(--q-text);font-size:16px}
+#queue #qSearch::placeholder{color:var(--q-sub)}
+#queue #qList{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#40556b transparent}
+#queue #qList p{padding:25px 10px;text-align:center}
+#queue #qList button{
+  width:100%;text-align:left;padding:9px 5px 9px 10px;justify-content:flex-start;
+  gap:12px;min-height:58px;border:0;border-bottom:1px solid #213145;border-radius:0
+}
+#queue #qList i{background:var(--tone);width:8px;height:8px;flex:none;border-radius:50%;box-shadow:0 0 0 4px color-mix(in srgb,var(--tone) 12%,transparent)}
+#queue #qList span{flex:1}
+#queue #qList strong,#queue #qList small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#queue #qList strong{font-size:14px;font-weight:750}
+#queue #qList small{font-size:11px;color:var(--q-sub);font-weight:500;margin-top:3px}
+#queue #qList b{white-space:nowrap;font-size:12px}
+#queue #qList svg{width:15px;color:var(--q-sub)}
+#queue .qFoot{border-top:1px solid var(--q-line);padding:11px 0;color:var(--q-sub);font-size:12px}
+#queue .qFoot button{width:40px;flex:none;padding:0;color:var(--q-text)}
+#queue #qCount{margin-right:auto}
+#queue #qPage{color:var(--q-text);text-align:center;min-width:60px}
+@media(max-width:850px){
+  #queue .qHead{padding:14px 14px 12px}
+  #queue .qFilters{padding:0 14px 12px;gap:5px}
+  #queue .qFilters button{font-size:12px;padding:0 7px;gap:5px;min-height:36px}
+  #queue .qBody{grid-template-columns:1fr 1fr}
+}
+@media(max-width:700px){
+  #queue{width:100vw;height:100dvh;border:0;border-radius:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+  #queue #qTitle{font-size:19px}
+  #queue .qHead p{font-size:11px}
+  #queue .qBody{grid-template-columns:1fr;grid-template-rows:min(28dvh,235px) 1fr}
+  #queue .qPanel{border-left:0;padding:9px 11px 0}
+  #queue .qCaption{padding:4px 12px;font-size:10px}
+  #queue .qCaption small{font-size:10px}
+  #queue .qFoot{padding:7px 0;gap:6px}
+  #queue #qList button{padding:8px;gap:9px;min-height:53px}
+  #queue .qFilters{padding:0 10px 10px}
+  #queue .qFilters button{flex:auto;font-size:11px}
+}
+@media(max-width:355px){
+  #queue .qFilters button{padding:0 4px;gap:3px}
+  #queue .qHead{padding:9px 10px}
+  #queue .qBody{grid-template-rows:24dvh 1fr}
+}
+@media(max-height:500px){
+  #queue{overflow-y:auto}
+  #queue .qBody{min-height:300px}
+  #queue .qHead{padding-block:8px}
+  #queue .qFilters{padding-bottom:8px}
+}

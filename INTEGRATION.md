@@ -2,6 +2,29 @@
 
 The checker can run outside the renderer. It accepts actual measurements from a physics engine or a map builder. Only the host knows which collision surface is drivable and which deck belongs to a lane.
 
+## Citywide release check
+
+The [inspection queue](https://onur160903.github.io/WupperMap/pruefen.html?liste=1) reads the same compressed baseline used by the automated test. It counts individual OSM ways once and keeps three connected reference routes separate. Run from the repository root with Node.js 20 or later.
+
+```sh
+node release.mjs
+node release.mjs --check city/release.json.gz
+node release.mjs --write candidate.json.gz
+node release.mjs --compare city/release.json.gz candidate.json.gz
+```
+
+The first command scans the map. The second compares that scan with the accepted snapshot. The final two commands store a candidate elsewhere and compare two saved scans. Use `--json` on its own for expanded per-way results. The [test suite](./handoff.test.mjs) runs the full check in CI. To review a baseline change itself, compare with the baseline from the base branch before accepting the new one. Keep the candidate separate until review is complete.
+
+Exit 0 means no new blocking changes. Exit 1 flags newly critical or worsened measurements, previously measured roads that lost coverage, or removed IDs. An OSM split can change IDs even when the real road remains. Exit 2 indicates bad input or execution failure. Results include additions, repairs and warning changes. Known failures remain visible even on a passing comparison.
+
+The scanner samples a six-metre strip, checking the center and two wheel tracks. Folded triangles, missing surface, excessive clearance, height steps, sampling gaps, invalid mesh output and broken reference connections are critical. Grade, turn, footprint and structure warnings need review. A ground raster alone cannot supply bridge decks, tunnel floors or lane connectivity. The [rules](./release-core.mjs) and [model checks](./road-check.mjs) define the thresholds.
+
+### Reproduce a folded surface
+
+Open [Bachstraße](https://onur160903.github.io/WupperMap/pruefen.html?way=477145551&ref=1). Click a finding or scrub the height profile, then select **Teilung testen**. The inspector splits at the nearby bend only when each result has a valid independent surface. This keeps every original centerline vertex. The end station is measured in each part, so the 177 original probes become 180 separate checks. Offsets and orientation for placement are in the [example ZIP](https://onur160903.github.io/WupperMap/bachstrasse.zip).
+
+**Prüfpaket laden** exports the original GeoJSON, per-part GeoJSON and runs, a Markdown summary, a reproducible link and a machine-readable review. Cases with blocking findings omit GLBs. For a split, each GLB has its own origin and open-end padding. Select **Teil A** or **Teil B** for separate testing. The joined intersection, traffic direction and transitions remain host integration work. Neither preview nor export edits the source map or promotes the candidate to a baseline.
+
 ## Game export
 
 Start with [Westkotter Straße](https://onur160903.github.io/WupperMap/westkotter.glb) or open the [workshop](https://onur160903.github.io/WupperMap/werkstatt.html?way=241095951) and choose **Export → Spiel-Export · GLB**. A folded surface disables that option and identifies the turn to fix. Use OBJ to inspect such a turn.

@@ -1,6 +1,12 @@
 import {length} from './network.mjs'
 import {checkRoad} from './road-check.mjs'
 
+// Keep review parts independent of a user's imported GeoJSON in the same tab.
+export function lineSlot(params){
+  const id=params.get('piece')
+  return params.get('way')==='-1'&&/^[1-9]\d{0,14}-[12]$/.test(id)?'line/'+id:'line'
+}
+
 // WGS84 approximated as ETRS89, same local TM series as terrain.utm32.
 export function project(point,exact=false){
   if(!Array.isArray(point)||!Number.isFinite(point[0])||!Number.isFinite(point[1]))throw Error('Ungültige Koordinaten')

@@ -2,7 +2,7 @@ import {course,simulate,interpolate,reasons,timeLabel,autoRun,recording,openReco
 import {display} from './trial-view.mjs'
 import {createAudio} from './audio.mjs'
 import {loadCity,model,elevation} from './network.mjs'
-import {importLine} from './import.mjs'
+import {importLine,lineSlot} from './import.mjs'
 import {credit,geo,roundPoint} from './draft.mjs'
 
 const $=id=>document.getElementById(id)
@@ -11,7 +11,7 @@ const fmt=(n,d=0)=>n.toLocaleString('de-DE',{maximumFractionDigits:d})
 const params=new URLSearchParams(location.search)
 const audio=createAudio($('sound'),$('volume'))
 const exit=new URL('./',location.href)
-for(const key of ['way','from','part','sky','eco','segment','at'])if(params.has(key))
+for(const key of ['way','from','part','sky','eco','segment','at','piece'])if(params.has(key))
   exit.searchParams.set(key,params.get(key))
 $('exit').href=$('overview').href=exit.href
 const sky=Math.max(0,['dusk','night','rain'].indexOf(params.get('sky')))
@@ -38,7 +38,7 @@ async function start(){
     return Promise.all([load('data.json'),load('relief.json')])
   }
   net=await loadCity(true)
-  if(isDraft)net=importLine(net,JSON.parse(sessionStorage.getItem('line')))
+  if(isDraft)net=importLine(net,JSON.parse(sessionStorage.getItem(lineSlot(params))))
   return model(net,params)
 }
 
@@ -163,7 +163,8 @@ function boot(data,relief){
     phase='run';automatic=auto
     document.body.classList.remove('idle')
     $('intro').hidden=true;$('flag').disabled=false
-    audio.effect('lift');audio.travel(true,sky===2)
+    if(sim.car.t===0)audio.effect('start')
+    audio.travel(true,sky===2)
     if(auto)show('Testlauf · zum Übernehmen Gas geben')
     previous=0;raf=requestAnimationFrame(loop)
   }
@@ -171,9 +172,10 @@ function boot(data,relief){
     const dt=previous?Math.min(.2,(now-previous)/1000):0
     previous=now
     const gate=sim.car.gate
-    sim.advance(dt,controls())
+    const input=controls()
+    sim.advance(dt,input)
     const c=sim.car
-    audio.drive(c.v,c.brake,c.slip)
+    audio.drive(c.v,c.brake,c.slip,input.auto?null:input.gas)
     if(c.gate>gate&&!sim.done){
       const split=sim.splits.at(-1)
       if(best&&!automatic){
@@ -186,7 +188,7 @@ function boot(data,relief){
     if(sim.events.length>badges){
       const e=sim.events.at(-1);badges=sim.events.length
       show(reasons[e.code]+' · '+fmt(e.s,1)+' m',e.code!=='MARK')
-      audio.effect(e.code==='MARK'?'click':'warn')
+      audio.effect(e.code==='MARK'?'mark':'warn')
     }
     paint(c)
     if(sim.done){
@@ -244,7 +246,9 @@ function boot(data,relief){
   }
   function replayAt(t){
     position=Math.min(t,sim.car.t)
-    paint(interpolate(samples,position),true)
+    const car=interpolate(samples,position)
+    if(playing)audio.drive(car.v,car.brake,car.slip)
+    paint(car,true)
     const event=sim.events.find(e=>e.time-.05<=position&&position<=Math.max(e.until||0,e.time+.24))
     if(event)text('replayNote',reasons[event.code]+' · '+fmt(event.s,1)+' m')
   }
@@ -284,6 +288,7 @@ function boot(data,relief){
     if(playing)return stopReplay()
     if(position>=sim.car.t-.005)position=0
     text('replayPlay','Pause');playing=true
+    audio.travel(true,sky===2)
     previous=0;raf=requestAnimationFrame(replayLoop)
   }
   $('seek').oninput=e=>{stopReplay();replayAt(+e.target.value)}
@@ -330,7 +335,7 @@ function boot(data,relief){
         sessionStorage.removeItem('wm-workshop/-1/')
         u.searchParams.set('way','-1')
       }else{
-        for(const k of ['way','from','segment'])if(params.has(k))u.searchParams.set(k,params.get(k))
+        for(const k of ['way','from','segment','piece'])if(params.has(k))u.searchParams.set(k,params.get(k))
       }
       u.searchParams.set('at',(s+(data.offset||0)).toFixed(4))
       u.searchParams.set('trace','1')

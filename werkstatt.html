@@ -7,12 +7,14 @@
   <title>WupperMap · Straßenwerkstatt</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="werkstatt.css">
+  <link rel="stylesheet" href="identity.css">
   <script type="module" src="werkstatt.mjs"></script>
 </head>
-<body>
+<body class="workshop">
 <header>
   <a id="brand" href="./"><img src="icon.svg" alt="" width="34" height="34"><b>WupperMap</b></a>
   <span class="divider"></span><strong>Werkstatt</strong>
+  <a id="headQA" href="pruefen.html" title="Prüfstand öffnen" aria-label="Prüfstand öffnen"><svg viewBox="0 0 24 24"><path d="M3 12h5l3-7 3 14 3-7h4"/><path d="M5 5a10 10 0 0 1 14 0M5 19a10 10 0 0 0 14 0"/></svg><span>Prüfstand</span></a>
   <a href="atlas.html" id="atlasLink" title="Straße in der Stadtkarte wählen" aria-label="Stadtkarte"><svg viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></svg><span>Stadtkarte</span></a>
   <button id="compare" title="Zwei Testläufe vergleichen" aria-label="Testläufe vergleichen"><svg viewBox="0 0 24 24"><path d="M5 8h15l-4-4M19 16H4l4 4"/></svg><span>Vergleichen</span></button>
   <button id="export" disabled><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Export</button>

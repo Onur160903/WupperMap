@@ -8,9 +8,10 @@
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="atlas.css">
+<link rel="stylesheet" href="identity.css">
 <script type="module" src="atlas.mjs"></script>
 </head>
-<body>
+<body class="atlas-view">
 <main>
 <canvas id="atlas" tabindex="0" aria-label="Stadtkarte. Mit Pfeiltasten verschieben oder Straße suchen."></canvas>
 <div id="spots" aria-label="Sichtbare Prüfstellen"></div>
@@ -20,6 +21,7 @@
   <button data-layer="none" aria-pressed="false" title="Prüfstellen ausblenden">Aus</button>
 </section>
 <header><a href="./" id="home"><img src="icon.svg" width="36" height="36" alt="">WupperMap</a>
+<a id="headQA" href="pruefen.html" title="Prüfstand öffnen" aria-label="Prüfstand öffnen"><svg viewBox="0 0 24 24"><path d="M3 12h5l3-7 3 14 3-7h4"/><path d="M5 5a10 10 0 0 1 14 0M5 19a10 10 0 0 0 14 0"/></svg><span>Prüfstand</span></a>
 <button id="flag">Prüfbericht</button></header>
 <section class="finder">
 <label><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m16 16 6 6"/></svg>

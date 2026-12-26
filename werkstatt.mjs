@@ -4,6 +4,7 @@ import {editorMap} from './editor-map.mjs'
 import {compareRuns,samePlan} from './tracks.mjs'
 import {probeObj} from './mesh.mjs'
 import {roadGLB} from './road-glb.mjs'
+import {lineSlot} from './import.mjs'
 import {runLab} from './lab.mjs'
 
 const $=id=>document.getElementById(id)
@@ -82,13 +83,15 @@ function boot(net){
   const params=new URLSearchParams(location.search)
   const source=params.get('way')
   const segment=params.get('segment')==='1'&&source!=='-1'
-  const key='wm-workshop/'+(source||'default')+'/'+(params.get('from')||'')+(segment?'/segment':'')
+  const lineKey=lineSlot(params)
+  const piece=lineKey==='line'?'':'&piece='+params.get('piece')
+  const key='wm-workshop/'+(source||'default')+'/'+(params.get('from')||'')+(segment?'/segment':'')+piece
   const saved=()=>{try{return JSON.parse(sessionStorage.getItem(key))}catch{return null}}
   const original=()=>fromWay(net,source?params:new URLSearchParams('way=240916399'))
   function first(){
     const old=saved()
     if(source==='-1'){
-      const line=sessionStorage.getItem('line')
+      const line=sessionStorage.getItem(lineKey)
       return old?.line===line?old.draft:fromGeo(net,JSON.parse(line))
     }
     if(old?.points&&Array.isArray(old.points)&&old.points.length<=5000)return old
@@ -106,7 +109,7 @@ function boot(net){
   })
   function persist(){
     try{
-      sessionStorage.setItem(key,JSON.stringify(source==='-1'?{line:sessionStorage.getItem('line'),draft}:draft))
+      sessionStorage.setItem(key,JSON.stringify(source==='-1'?{line:sessionStorage.getItem(lineKey),draft}:draft))
       $('saved').textContent='Im Tab gespeichert'
     }catch{$('saved').textContent='Nur im Speicher'}
   }
@@ -305,10 +308,11 @@ function boot(net){
   })
   $('drive').onclick=$('preview').onclick=e=>{
     try{
-      sessionStorage.setItem('line',JSON.stringify(geo(draft)))
-      sessionStorage.removeItem('wm-workshop/-1/')
+      sessionStorage.setItem(lineKey,JSON.stringify(geo(draft)))
+      if(!piece)sessionStorage.removeItem('wm-workshop/-1/')
+      else persist()
       const at=editing?0:analysis.route[focus][3]
-      location.href=(e.currentTarget.id==='drive'?'fahren.html?way=-1&at=':'./?way=-1&car=1&at=')+at.toFixed(4)
+      location.href=(e.currentTarget.id==='drive'?'fahren.html?way=-1&at=':'./?way=-1&car=1&at=')+at.toFixed(4)+piece
     }catch{tell('Tab-Speicher nicht verfügbar. Entwurf als GeoJSON sichern.')}
   }
   $('export').onclick=()=>{
