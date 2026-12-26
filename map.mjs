@@ -1,3 +1,5 @@
+import {createAudio} from './audio.mjs'
+import {marker,rain,mini} from './drive.mjs'
 import {loadCity,model} from './network.mjs'
 import {inspect} from './route.mjs'
 import {sampleRoad} from './surface.mjs'
@@ -15,6 +17,21 @@ const map = $('overlay')
 const chart = $('chart')
 const slider = $('position')
 
+const audio=createAudio($('sound'),$('volume'))
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+let notification
+function message(label){
+  clearTimeout(notification)
+  $('effects').hidden=false
+  $('effects').textContent=label
+  notification=setTimeout(()=>$('effects').hidden=true,1450)
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button,a')
+  if(!b||['simulate','audit','bench','play','sound'].includes(b.id))return
+  audio.effect('click')
+})
+$('sound').addEventListener('click',()=>setTimeout(()=>message($('sound').getAttribute('aria-pressed')==='true'?'Ton an':'Ton aus'),60))
 $('info').onclick = () => $('about').showModal()
 try {
   const params=new URLSearchParams(location.search)
@@ -76,6 +93,9 @@ function disc(ctx, [x, y], radius, color, outline, weight = 1) {
 function start(data,relief) {
   const {route} = data
   const params=new URLSearchParams(location.search)
+  data.mode=Math.max(0,['dusk','night','rain'].indexOf(params.get('sky')))
+  let follow=params.has('car')
+  const drawMini=mini($('mini'),route)
   data.eco=params.has('eco')
   const other=new URL(location.href)
   if(data.eco)other.searchParams.delete('eco')
@@ -117,6 +137,40 @@ function start(data,relief) {
   catch (error) { console.error(error) }
   let three=Boolean(render)
   let screen
+  const skies=['Abend','Nacht','Regen']
+  const icons=['M2 17h20M6 20h12M4 13H2m20 0h-2M5 5l2 2m10 0 2-2M12 2v3M6 14a6 6 0 1 1 12 0',
+    'M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11ZM17 3v6m-3-3h6',
+    'M6 14a4 4 0 1 1 1-8 6 6 0 0 1 11 2 3 3 0 0 1 0 6H6M7 17l-2 4m8-4-2 4m8-4-2 4']
+  function settings(){
+    $('weather').querySelector('path').setAttribute('d',icons[data.mode])
+    $('weather').querySelector('span').textContent=skies[data.mode]
+    $('weather').setAttribute('aria-label',skies[data.mode]+' · Wetter wechseln')
+    $('follow').setAttribute('aria-pressed',String(follow))
+    for(const a of [null,$('next'),$('prev'),$('alternate'),$('eco')]){
+      if(a&&!a.hasAttribute('href'))continue
+      const u=new URL(a?a.href:location.href)
+      if(follow)u.searchParams.set('car','1')
+      else u.searchParams.delete('car')
+      if(data.mode)u.searchParams.set('sky',['dusk','night','rain'][data.mode])
+      else u.searchParams.delete('sky')
+      if(a)a.href=u.href
+      else history.replaceState(null,'',u)
+    }
+  }
+  $('weather').onclick=()=>{
+    data.mode=(data.mode+1)%3
+    settings();message(skies[data.mode])
+    audio.travel(!!raf,data.mode===2)
+    drawBase()
+  }
+  $('follow').onclick=()=>{
+    follow=!follow
+    angle=0;flight=1;zoom=1
+    settings();message(follow?'Fahrzeugansicht':'Flugansicht')
+    drawBase()
+    if(!raf)stop()
+  }
+  settings()
   const delta = last[2] - first[2]
   const low = Math.floor(Math.min(...route.map(p => p[2])) / 5) * 5
   const high = Math.max(low+5,Math.ceil(Math.max(...route.map(p => p[2])) / 5) * 5)
@@ -192,13 +246,14 @@ function start(data,relief) {
     H=map.clientHeight
     $('world').hidden=!three
     $('city').hidden=three
+    $('follow').hidden=$('weather').hidden=!three
     $('dimension').hidden=!render
     $('dimension').textContent=three?'2D':'3D'
     $('viewNote').textContent=render?'':'2D-Ansicht · WebGL nicht verfügbar'
     $('minus').disabled=zoom<=1
     $('plus').disabled=zoom>=4
     if(three) {
-      const cam=camera(route,point[3],W,H,flight,angle,zoom,pan,!!data.title)
+      const cam=camera(route,point[3],W,H,flight,angle,zoom,pan,!!data.title,follow)
       render(cam)
       screen=cam.project
     } else flatMap()
@@ -208,12 +263,24 @@ function start(data,relief) {
   function drawRoute() {
     const ctx=surface(map)
     const thin=W<600
-    const width=flight>.5?6:thin?3.5:5
+    const chase=three&&follow&&flight>.7&&!cut
+    const width=chase?3:flight>.5?5:thin?3.5:5
+    if(three&&data.mode===2)rain(ctx,W,H,reduced.matches?0:performance.now(),data.eco)
     const valid=p=>p && p[0]>-W*3 && p[0]<W*4 && p[1]>-H*3 && p[1]<H*4
-    const lines=parts.map(part=>part.map(screen).filter(valid)).filter(l=>l.length>1)
-    const path=layer(lines)
+    const path=new Path2D()
+    for(const part of parts){
+      let drawing=false
+      for(const q of part){
+        if(chase&&(q[3]<point[3]+3||q[3]>point[3]+170))continue
+        const pos=screen(q)
+        if(!valid(pos)){drawing=false;continue}
+        if(drawing)path.lineTo(pos[0],pos[1])
+        else path.moveTo(pos[0],pos[1])
+        drawing=true
+      }
+    }
     ctx.lineWidth=width+3
-    ctx.strokeStyle='#4b2d26'
+    ctx.strokeStyle=chase?'#a5622844':'#4b2d26'
     ctx.stroke(path)
     ctx.shadowColor='#ff882edb'
     ctx.shadowBlur=14
@@ -224,6 +291,7 @@ function start(data,relief) {
     ctx.strokeStyle='#ffdd98'
     ctx.lineWidth=width*.43
     ctx.stroke(path)
+    if(chase)marker(ctx,route,point,screen)
     if(showNodes) for(const node of check.raw) {
       const pos=screen(node)
       if(valid(pos)) disc(ctx,pos,3.8,ink,gold,1.7)
@@ -268,7 +336,7 @@ function start(data,relief) {
       caption(last,data.title?'Ziel':'Märkische Straße',-1)
     }
     const pos=screen(point)
-    if(valid(pos)) {
+    if(valid(pos)&&!chase) {
       if(cut) caption(point,'Fehlender Boden',1,'#ffb39d')
       disc(ctx,pos,15,cut?'#ff574344':'#ffb35333',cut?warning:'#ffbe6299')
       disc(ctx,pos,7,cut?warning:'#fff',ink,2.4)
@@ -312,6 +380,13 @@ function start(data,relief) {
 
   function select(s) {
     point=routeAt(route,clamp(s,0,total))
+    if(raf){
+      drawMini(point)
+      $('remaining').textContent=fmt(total-point[3])+' m'
+      const ahead=routeAt(route,Math.min(total,point[3]+10))
+      const slope=(ahead[2]-point[2])/Math.max(1,ahead[3]-point[3])
+      audio.update(Math.min(1,point[3]/30,(total-point[3])/32),slope)
+    }
     slider.value=Math.round(point[3])
     $('height').textContent='Gelände '+fmt(point[2],1)+' m'
     $('station').textContent=fmt(point[3])+' / '+fmt(total)+' m'
@@ -325,7 +400,10 @@ function start(data,relief) {
     run=null
     cancelAnimationFrame(raf)
     raf=0
-    $('play').querySelector('span').textContent=three?(flight>.5&&point[3]<total?'Weiter':'Kamerafahrt'):'Profil abspielen'
+    $('trip').hidden=true
+    document.body.classList.remove('riding')
+    audio.travel(false,false)
+    $('play').querySelector('span').textContent=three?(point[3]>0&&point[3]<total?'Weiter':follow?'Losfahren':'Kamerafahrt'):'Profil abspielen'
     $('play').querySelector('path').setAttribute('d','M6 3.5v17l14-8.5z')
   }
   function reset(){
@@ -336,10 +414,14 @@ function start(data,relief) {
     drawBase()
   }
   function play(measure=false){
-    if(raf) return stop()
+    if(raf){audio.effect('stop');return stop()}
     if(cut) return
     $('result').hidden=true
     if(measure===true)run=[]
+    document.body.classList.add('riding')
+    $('trip').hidden=false
+    audio.effect('lift')
+    audio.travel(true,data.mode===2)
     const from=point[3]>=total-.1?0:point[3]
     const transition=three&&flight<1&&!matchMedia('(prefers-reduced-motion: reduce)').matches?Math.max(800,(1-flight)*1550):0
     const initial=flight, startAngle=angle, startZoom=zoom
@@ -360,10 +442,12 @@ function start(data,relief) {
       const s=from+Math.max(0,time-transition)*total/(run?8000:33000)
       select(s)
       if(s>=total){
+        audio.effect('finish')
         if(run)finish(run)
         else if(data.count>data.part+1){
           const url=new URL($('next').href)
           url.searchParams.set('ride','1')
+          audio.carry(url)
           location.replace(url.href)
         }
         stop()
@@ -374,6 +458,7 @@ function start(data,relief) {
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
   $('play').onclick=()=>play()
+  $('info').onclick=()=>{stop();$('about').showModal()}
   $('bench').onclick=()=>{
     test(false)
     $('result').hidden=true
@@ -391,7 +476,7 @@ function start(data,relief) {
     const canvas=three?$('world'):$('city')
     const record={route:data.title||'Westkotter Straße',part:(data.part||0)+1,
       way:params.get('way'),from:params.get('from'),renderer:three?'WebGL':'2D',
-      eco:data.eco,width:canvas.width,height:canvas.height,fps,p95,slow,ms,frames,report}
+      sky:skies[data.mode],follow,eco:data.eco,width:canvas.width,height:canvas.height,fps,p95,slow,ms,frames,report}
     $('fps').textContent=fmt(fps,1)+' FPS · '+record.renderer
     $('timing').textContent=fmt(ms/1000,1)+' s · '+record.width+' × '+record.height+' px · '+(data.eco?'Sparmodus':'Standard')+
       '. 95 % der Bildabstände lagen bei höchstens '+fmt(p95,1)+' ms. '+slow+' über 50 ms.'
@@ -440,6 +525,7 @@ function start(data,relief) {
     const inspection=sampleRoad(route,broken)
     samples=inspection.samples
     report=inspection.report
+    audio.effect(report.ok?'check':'warn')
     const missing=report.issues.filter(i=>i.code==='NO_SURFACE')
     cut=null
     parts=[route]
@@ -543,7 +629,7 @@ function start(data,relief) {
   resize.observe(map)
   resize.observe(chart)
   reset()
-  if(three) flight=data.title ? .94 : .82
+  if(three) flight=follow?1:data.title ? .94 : .82
   select(0)
   if(params.has("ride"))play()
   else if(params.has("check"))$('audit').click()

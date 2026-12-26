@@ -10,6 +10,20 @@ WupperMap turns street geometry into repeatable tests for a 3D driving environme
 <img src="./flight.png" width="30%" alt="A test flight with terrain profile">
 </p>
 
+### The ride
+
+[Sunset flight](https://onur160903.github.io/WupperMap/) · [Night drive](https://onur160903.github.io/WupperMap/?car=1&sky=night) · [Rain over Barmen](https://onur160903.github.io/WupperMap/?car=1&sky=rain)
+
+<p align="center">
+<img src="./preview.png" width="30%" alt="Sunset over the Westkotter Straße route">
+<img src="./chase.png" width="30%" alt="A small amber vehicle follows the road with the route inset at the top left">
+<img src="./rain.png" width="30%" alt="Rain mode, street lamps and a blue road surface">
+</p>
+
+Use the car button to switch between the aerial camera and a close view of the 3D route marker. Press **Losfahren** to follow the route. The inset shows your progress along the active section. The vehicle follows the sampled line automatically, with no steering or physical collision response. The camera can pass through geometry on sharp bends. Street lights, markings, trees, the vehicle, weather and the distant horizon are illustrative.
+
+The sky button cycles through dusk, night and rain. The speaker enables local Web Audio effects, with volume under **Details**. Air and low engine tones track motion and slope. Rain adds filtered noise. The inspector uses distinct success and warning sounds. No microphones, external sound files or background music are used. Playback starts muted and the browser may require another tap after loading a new section.
+
 ### A route across Wuppertal
 
 Select **Stadtkarte**, search for a street, press **Als Start**, then choose a destination. **In 3D öffnen** loads a local neighbourhood. **Kamerafahrt** continues to the next kilometre by reloading the scene. The section arrows skip ahead or go back. The [west–east example](https://onur160903.github.io/WupperMap/atlas.html?from=39065676&way=241105910) connects Vohwinkeler Straße to Langerfelder Straße in 16 sections over 15.95 km.

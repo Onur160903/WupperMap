@@ -112,12 +112,12 @@ function windows(a, b, base, top, random, emit) {
   const point = (s, z) => [a[0] + dx * s + .09 * dy, a[1] + dy * s - .09 * dx, z]
   for (let row = 0; row < floors; row++) {
     const bottom = base + (row + .29) * storey, head = base + (row + .76) * storey
-    const occupied = random() < .20
+    const occupied = random() < .27
     for (let i = 0; i < columns; i++) {
       const middle = (i + .5) * step
       const x = middle - half, y = middle + half
-      const kind = random() < (occupied ? .48 : .12) ? 'lit' : 'window'
-      const shade = .65 + .49 * random()
+      const kind = random() < (occupied ? .64 : .21) ? 'lit' : 'window'
+      const shade = .72 + .42 * random()
       const p = point(x, bottom), q = point(y, bottom), r = point(y, head), s = point(x, head)
       emit(p, q, r, kind, shade)
       emit(p, r, s, kind, shade)
@@ -169,7 +169,7 @@ export function buildings(data, relief, ground, emit) {
       const bottom = party.bottom
       if (top - bottom < .001) continue
       const sun = light(a, b)
-      const shade = tone + .18 * sun
+      const shade = Math.max(.60,Math.min(1.15,tone + .30 * sun))
       // The cornice is part of the wall, never a coplanar overlay.
       const trim = near ? Math.max(top - .22, bottom) : top
       if (trim - bottom >= .001) {

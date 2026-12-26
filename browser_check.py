@@ -22,7 +22,25 @@ def check(browser, url, width, height):
         cdp = page.context.new_cdp_session(page)
         cdp.send("Emulation.setCPUThrottlingRate", {"rate": int(os.environ["WUPPER_THROTTLE"])})
     page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("console", lambda m: print(m.text[:300],flush=True) if m.type=="error" else None)
+    page.on("requestfailed", lambda r: print(r.url,r.failure,flush=True))
     page.on("response", lambda r: errors.append(r.status) if r.status >= 400 else None)
+    # Measure output at the Web Audio destination without a system recording.
+    page.add_init_script("""{
+      const connect=AudioNode.prototype.connect
+      AudioNode.prototype.connect=function(node,...args){
+        if(node===this.context.destination){
+          const analyser=this.context.createAnalyser()
+          connect.call(this,analyser)
+          window.peak=()=>{
+            const samples=new Float32Array(analyser.fftSize)
+            analyser.getFloatTimeDomainData(samples)
+            return Math.max(...samples.map(Math.abs))
+          }
+        }
+        return connect.call(this,node,...args)
+      }
+    }""")
     page.goto(url)
     select = page.locator
     expect(select("#load")).to_be_hidden(timeout=20000)
@@ -45,6 +63,29 @@ def check(browser, url, width, height):
             select("#"+name).click()
 
     snap("city")
+    expect(select("#sound")).to_have_attribute("aria-pressed", "false")
+    if has_3d:
+        press("sound")
+        expect(select("#sound")).to_have_attribute("aria-pressed", "true")
+        press("weather")
+        press("follow")
+        press("play")
+        page.wait_for_timeout(1950)
+        snap("chase")
+        peak=page.evaluate("window.peak()")
+        assert 0.001 < peak < 1, peak
+        expect(select("#trip")).to_be_visible()
+        press("weather")
+        page.wait_for_timeout(1650)
+        snap("rain")
+        press("play")
+        press("sound")
+        expect(select("#sound")).to_have_attribute("aria-pressed", "false")
+        page.wait_for_timeout(240)
+        assert page.evaluate("window.peak()") < 0.001
+        press("follow")
+        press("weather")
+        press("center")
     press("plus")
     expect(select("#minus")).to_be_enabled()
     press("center")
@@ -146,7 +187,7 @@ def main():
     with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
         import shutil
         shutil.copytree(Path(__file__).with_name("city"), Path(folder)/"city")
-        for name in ("index.html", "atlas.html", "atlas.mjs","import.mjs","atlas.css","network.mjs", "style.css", "icon.svg", "map.mjs", "route.mjs", "data.json", "westkotter.xyz",
+        for name in ("index.html", "atlas.html", "atlas.mjs","sky.mjs","drive.mjs","audio.mjs","cinema.css","import.mjs","atlas.css","network.mjs", "style.css", "icon.svg", "map.mjs", "route.mjs", "data.json", "westkotter.xyz",
                      "relief.json", "scene.mjs", "buildings.mjs", "surface.mjs", "road-check.mjs", "probe.mjs"):
             (Path(folder) / name).write_bytes(Path(__file__).with_name(name).read_bytes())
         handler = functools.partial(Handler, directory=folder)

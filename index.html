@@ -8,6 +8,7 @@
   <title>WupperMap · Wuppertal in 3D</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="cinema.css">
   <script type="module" src="map.mjs"></script>
 </head>
 <body>
@@ -22,11 +23,22 @@
       <img width="38" height="38" src="icon.svg" alt="">
       <strong>WupperMap</strong>
       <a class="git" id="browse" href="atlas.html"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m16 16 6 6"/></svg>Stadtkarte</a>
+      <button id="weather" class="icon" aria-label="Licht und Wetter wechseln" title="Licht und Wetter wechseln">
+        <svg viewBox="0 0 24 24"><path d="M2 17h20M6 20h12M4 13H2m20 0h-2M5 5l2 2m10 0 2-2M12 2v3M6 14a6 6 0 1 1 12 0"/></svg><span>Abend</span></button>
+      <button id="sound" class="icon" aria-label="Ton einschalten" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="off" d="m16 10 5 5m0-5-5 5"/><path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
       <button id="info" aria-label="Daten und Methode"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-4v.4"/></svg><span>Details</span></button>
       <a class="git" href="https://github.com/Onur160903/WupperMap" aria-label="Quellcode auf GitHub">GitHub <svg viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
     </header>
     <div id="parts" hidden><a id="prev" aria-label="Voriger Abschnitt">‹</a><span id="part"></span><a id="next" aria-label="Nächster Abschnitt">›</a></div>
+    <section id="trip" hidden>
+      <canvas width="200" height="200" id="mini" aria-label="Position auf der Strecke"></canvas>
+      <div><output id="remaining"></output><span>bis Abschnittsende</span></div>
+    </section>
+    <div id="effects" role="status" hidden></div>
     <nav aria-label="Kartenansicht">
+      <button id="follow" aria-label="Fahrzeugansicht" aria-pressed="false" title="Fahrzeugansicht">
+        <svg viewBox="0 0 24 24"><path d="M5 10 7 5h10l2 5m-15 0h16l1 3v5H3v-5zM5 18v2m14-2v2M6 14h2m8 0h2"/></svg></button>
       <button id="dimension" title="Ansicht wechseln">2D</button>
       <div class="group">
         <button id="plus" aria-label="Vergrößern"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
@@ -82,6 +94,10 @@
     <p id="buildings">8.460 Gebäude stehen auf einem Geländeraster mit zehn Metern Abstand. Drei Gebäude haben direkte Höhenangaben, bei 1.249 verwenden wir drei Meter pro Etage. Bei den übrigen 7.208 schätzen wir aus Fläche und Typ. Fenster und Beleuchtung sind stilisiert.</p>
     <h3>Quellen &amp; Download</h3>
     <p>Geometrie © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a>, Stand <span id="date"></span>. Geländehöhen von Geobasis NRW unter <a href="https://www.govdata.de/dl-de/zero-2-0">dl-de/zero-2-0</a>. Die abgeleitete Datenbank steht unter <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>.</p>
+    <h3>Fahrt &amp; Ton</h3>
+    <p>Das Autosymbol wechselt zwischen Flug und Verfolgung. Das Fahrzeug zeigt die Position auf der Linie. Es simuliert keine Fahrphysik. Hügel am Horizont, Beleuchtung und Wetter sind stilisiert.</p>
+    <label for="volume">Lautstärke der Effekte</label>
+    <input type="range" min="0" max="100" step="1" value="38" id="volume">
     <h3>Darstellung</h3>
     <a class="download" id="eco"></a>
     <a class="download" href="https://github.com/Onur160903/WupperMap/tree/main/city">Stadtdaten und Testbericht</a>
