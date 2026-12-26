@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#11181d">
+  <meta name="description" content="Erkunde die Westkotter Straße in Wuppertal. Vergleiche echte OSM-Verbindungen mit Geländehöhen und teste, was bei einer Lücke passiert.">
+  <title>WupperMap · Westkotter Straße</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="map.mjs"></script>
+</head>
+<body>
+  <header>
+    <img width="34" height="34" src="icon.svg" alt="">
+    <strong>WupperMap</strong>
+    <span class="place">Wuppertal <b> / </b> Barmen</span>
+    <button id="info" aria-label="Daten und Methode"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-4v.4"/></svg><span>Daten &amp; Methode</span></button>
+    <a class="git" href="https://github.com/Onur160903/WupperMap" aria-label="Quellcode auf GitHub">GitHub <svg viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+  </header>
+  <main>
+    <section id="map" aria-label="Karte der Westkotter Straße">
+      <canvas id="city" aria-hidden="true"></canvas>
+      <canvas id="overlay" aria-label="Auf die Strecke tippen oder das Höhenprofil unten bedienen"></canvas>
+      <button id="nodes" aria-label="OSM-Knoten" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m6 15 4-6m4 0 4 6"/><circle cx="5" cy="17" r="2.5"/><circle cx="12" cy="7" r="2.5"/><circle cx="19" cy="17" r="2.5"/></svg><span>OSM-Knoten</span></button>
+      <div class="controls">
+        <div class="north">N<svg viewBox="0 0 20 24"><path fill="currentColor" stroke="none" d="M10 1 1 22l9-5 9 5z"/></svg></div>
+        <div class="group">
+          <button id="plus" aria-label="Vergrößern"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+          <button id="minus" aria-label="Verkleinern"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+        </div>
+        <button id="center" aria-label="Gesamte Strecke zeigen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/><circle cx="12" cy="12" r="2"/></svg></button>
+      </div>
+      <div id="scale"></div>
+      <footer><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap-Mitwirkende</a> · <a href="https://www.govdata.de/dl-de/zero-2-0">Geobasis NRW</a></footer>
+      <div id="load" role="status">Karte wird geladen …</div>
+    </section>
+    <aside aria-label="Streckenprüfung">
+      <div class="eyebrow"><i></i> Streckenprüfung <span>01</span></div>
+      <h1>Westkotter Straße</h1>
+      <div class="ends">Bachstraße <span>→</span> Märkische Straße</div>
+      <div class="stats">
+        <div>Strecke<strong id="distance"></strong></div>
+        <div>Höhendifferenz<strong id="ascent"></strong></div>
+        <div>OSM-Knoten<strong id="count"></strong></div>
+      </div>
+      <section class="profile">
+        <div class="row"><h2>Geländeprofil</h2><output id="height"></output></div>
+        <div class="plot">
+          <canvas id="chart" aria-hidden="true"></canvas>
+          <input type="range" min="0" max="1" value="0" id="position" aria-label="Position auf der Strecke">
+        </div>
+        <div class="axis"><span>0 m</span><span id="length"></span></div>
+        <div class="row playback">
+          <button id="play" aria-label="Profil abspielen"><svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 3.5v17l14-8.5z"/></svg></button>
+          <span id="station"></span>
+          <button id="rewind" aria-label="Zum Streckenanfang"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg></button>
+        </div>
+      </section>
+      <section class="check">
+        <div class="row"><h2 id="state" role="status"></h2><span class="live" id="mode"></span></div>
+        <p id="reason"></p>
+        <button id="simulate" aria-pressed="false">Lücke simulieren</button>
+      </section>
+    </aside>
+  </main>
+  <dialog id="about" aria-labelledby="heading">
+    <form method="dialog"><button aria-label="Schließen">×</button></form>
+    <h2 id="heading">Daten &amp; Methode</h2>
+    <p>WupperMap prüft einen Abschnitt der Westkotter Straße in Barmen. Der Weg folgt gemeinsamen OSM-Knoten, unabhängig von Fahrtrichtung oder Abbiegegeboten. Die Karte dient der Analyse und ist keine Navigation.</p>
+    <h3>Wann fehlt eine Verbindung?</h3>
+    <p id="detail"></p>
+    <p>„Lücke simulieren“ entfernt die längste Verbindung aus der ausgewählten Linie. Die Prüfung startet dann erneut am Anfang. Mögliche Umwege über andere Straßen bleiben außen vor.</p>
+    <h3>Wie hoch liegt die Straße?</h3>
+    <p id="sampling"></p>
+    <p>Das Geländemodell DGM1 von Geobasis NRW zeigt den Boden. An Brücken, Tunneln und Stützwänden kann die Fahrbahn deutlich davon abweichen. Die Höhendifferenz vergleicht Start und Ziel.</p>
+    <h3>Quellen &amp; Download</h3>
+    <p>Geometrie © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a>, Stand <span id="date"></span>. Geländehöhen von Geobasis NRW unter <a href="https://www.govdata.de/dl-de/zero-2-0">dl-de/zero-2-0</a>. Die abgeleitete Datenbank steht unter <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>.</p>
+    <a class="download" href="data.json" download>Originalstrecke und Kartendaten laden (JSON)</a>
+  </dialog>
+</body>
+</html>
