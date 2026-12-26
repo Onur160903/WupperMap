@@ -2,6 +2,38 @@
 
 The checker can run outside the renderer. It accepts actual measurements from a physics engine or a map builder. Only the host knows which collision surface is drivable and which deck belongs to a lane.
 
+## Game export
+
+Start with [Westkotter Straße](https://onur160903.github.io/WupperMap/westkotter.glb) or open the [workshop](https://onur160903.github.io/WupperMap/werkstatt.html?way=241095951) and choose **Export → Spiel-Export · GLB**. A folded surface disables that option and identifies the turn to fix. Use OBJ to inspect such a turn.
+
+The self-contained [glTF 2.0](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html) file holds one triangle mesh, normals, UVs and an asphalt material. Read `nodes[0].extras.wuppermap` for the plan, geometry warnings, credits and end padding. For the sample, check for 704 vertices, 702 triangles and 352 stations. If your asset pipeline strips extras, keep a separate **Prüfplan · JSON** export.
+
+### Use a WebGL 2 renderer
+
+Copy [road-webgl.mjs](./road-webgl.mjs) and the sample into the same directory as your application module. This reader accepts original WupperMap GLBs. For edited GLBs use a general glTF loader. The host provides the active WebGL 2 context, shader program, camera and material.
+
+```js
+import {readRoadGLB,uploadRoad} from './road-webgl.mjs'
+
+export async function loadWestkotter(gl) {
+  const response = await fetch(new URL('./westkotter.glb', import.meta.url))
+  if (!response.ok) throw Error('Road download failed ' + response.status)
+  const road = readRoadGLB(await response.arrayBuffer())
+  const gpu = uploadRoad(gl,road,{position:0,normal:1,uv:2})
+  return {road,draw:gpu.draw,dispose:gpu.dispose}
+}
+```
+
+Call `draw()` with the host program and matrices bound. Call `dispose()` on unload. The locations above correspond to vec3 position, vec3 normal and vec2 UV. The loader also exposes CPU-side `road.positions` (Float32), `road.indices` (Uint32) and `road.meta.plan` for your collision builder. Loading a visual mesh alone does not provide driving physics.
+
+### Align and check
+
+1. Use metres, X east, Y up, Z south. The plan origin is [easting, northing, height] in EPSG:25832 with NHN height. For another origin in that same frame, translate by [east − sceneEast, height − sceneHeight, sceneNorth − north]. Apply the same transform to the mesh and probes. Subtract large projected coordinates before conversion to float32. For other frames, confirm units, axis orientation and height datum with the host first.
+2. Verify two shared intersections and check the residual at a third point. Review slopes, bridge decks, tunnel levels, junction geometry and lane directions independently. The 6 m sample width is a modelling choice. A height warning at station 1,139.56 m needs review even when the mesh passes its contact tests.
+3. Use your own drivable surface query with `runPlan` from [tracks.mjs](./tracks.mjs). Return local Y or null. Three probes per station cover the center and both wheel tracks. For the sample, `node --test road-glb.test.mjs` checks all 1,056 contacts within 1 mm of the model. This tolerance measures file fidelity. It says nothing about survey accuracy.
+
+Open ends extend along the tangent slightly to keep exact boundary probes on the float32 surface. The two distances in `endPadding` are in metres. The sample extensions are both below 0.21 mm. For shared tile boundaries generate a common cross-section and use `roadGLB(analysis, name, {padEnds:false})` from [road-glb.mjs](./road-glb.mjs). Stitch the matching vertices and check the assembled collider. The host still determines tile IDs, seam ownership, lane topology and collision flags.
+
 ## Headless driving tests
 
 Run the browser's fixed-step simulation locally with Node.js 20 or later from the repository root. No browser, GPU or network is required. Standard output is a single UTF-8 recording. On Windows PowerShell 5.1, pipe to `Set-Content -Encoding utf8 run.json` to avoid its default UTF-16 redirection.
