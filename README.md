@@ -1,6 +1,6 @@
 # WupperMap
 
-[**Explore Wuppertal**](https://onur160903.github.io/WupperMap/atlas.html) · [**Fly across town**](https://onur160903.github.io/WupperMap/?from=39065676&way=241105910) · [Surface inspector](https://onur160903.github.io/WupperMap/?way=717470328&check=1) · [Engine integration](./INTEGRATION.md) · [CI](https://github.com/Onur160903/WupperMap/actions/workflows/checks.yml)
+[**Road workshop**](https://onur160903.github.io/WupperMap/werkstatt.html) · [**Explore Wuppertal**](https://onur160903.github.io/WupperMap/atlas.html) · [**Fly across town**](https://onur160903.github.io/WupperMap/?from=39065676&way=241105910) · [Surface inspector](https://onur160903.github.io/WupperMap/?way=717470328&check=1) · [Engine integration](./INTEGRATION.md) · [CI](https://github.com/Onur160903/WupperMap/actions/workflows/checks.yml)
 
 WupperMap turns street geometry into repeatable tests for a 3D driving environment. Pick a street, connect two points on the road network or load a local GeoJSON line. The inspector compares the expected surface with vertical collision hits. The demo builds its own road mesh. You can also supply measurements from an engine.
 
@@ -9,6 +9,20 @@ WupperMap turns street geometry into repeatable tests for a 3D driving environme
 <img src="./route.png" width="30%" alt="A two-kilometre test route through Barmen">
 <img src="./flight.png" width="30%" alt="A test flight with terrain profile">
 </p>
+
+### Edit a road and reproduce a finding
+
+<img align="right" width="216" src="./workshop.png" alt="Road workshop on a phone showing Hochstraße, elevation, checkpoints and two steep sections">
+
+1. [Open the wheel-track report](https://onur160903.github.io/WupperMap/atlas.html?review=1). Choose the first entry to jump to the [tight bend at 40.9 m](https://onur160903.github.io/WupperMap/werkstatt.html?way=717470328&segment=1&at=40.89708&lane=right). Tap **3D** to see it at road level. Use the pencil to return.
+2. On the six-metre strip, measured height errors there are **0.56 m left, 0.76 m centre and 0.96 m right**. Under **Bearbeiten**, set the width to 4 m. The inverted triangle and height errors disappear. Six other geometry warnings remain. This is a sensitivity test. Establish the intended width independently.
+3. Pick **+ Neue Straße** or **Strecke bearbeiten** on the atlas. Draw, drag, insert or remove points. The magnet snaps to nearby road nodes. Adjust elevation relative to terrain at each control point. Use **Vorher einblenden** to see the last shape in amber. Undo and redo work within the editor session.
+4. Save **GeoJSON** before closing the tab. For a game project, export the road as **OBJ**, plus the test plan and reference run as **JSON**. The comparison dialog accepts a modified OBJ in the same frame or two measurements from a fixed plan. **Radlücke simulieren** demonstrates a missing right-wheel hit.
+5. [Run the same comparison offline](./INTEGRATION.md#compare-a-mesh-or-two-builds). This repository includes the checker and a working mesh adapter. Connecting another game's collision engine requires its own hit query.
+
+<br clear="right">
+
+The editor checks both wheel tracks at ±0.80 m and the centre. It also flags adjacent turns over 65°, runs of grades above 14% in magnitude, reversed or degenerate triangles and samples of the road edges or centre inside building footprints. These are geometry hints. Underpasses and elevated roads need manual review. Counts after a geometry edit describe the new shape. A strict regression test uses an unchanged plan.
 
 ### The ride
 
@@ -31,6 +45,8 @@ Select **Stadtkarte**, search for a street, press **Als Start**, then choose a d
 The atlas draws 37,487 OSM ways and searches 2,038 distinct street names in the test graph. It includes 108,319 building footprints in the 3D data. This is a municipal extract, not a guarantee of street-level completeness. Whole ways can extend outside the city. Buildings are simplified, and many heights are estimates. District names are approximate orientation labels.
 
 ### Check the city before a release
+
+Run `node city-tracks.mjs` to repeat **1,164,735** centre and wheel queries on **17,603** individual OSM ways. The [wheel-track report](./city/tracks.json) lists five ways with height deviations over 35 cm. Four are visible only off centre. It also indexes 169 ways with inverted or degenerate triangles. The workshop opens each flagged segment at its sampled station. Review geometry changes before updating the baseline with `node city-tracks.mjs --update`. CI runs the comparison automatically.
 
 Run `node city-check.mjs` to replay the [published baseline](./city/report.json). CI runs the same check via `network.test.mjs`. It casts 388,245 vertical rays across 17,603 ways, totalling 1,621 km of geometry, including separate carriageways and service roads. A changed summary or first finding per way fails the comparison. Inspect changes before running `node city-check.mjs --update`. This is a regression test on generated geometry. The summary does not cover every possible change to the map.
 
@@ -117,7 +133,7 @@ python -B -m unittest -v
 node --test
 ```
 
-Optional browser checks use Playwright in a Python virtual environment. They exercise touch controls, profile playback, graph changes and keyboard access at five viewport sizes from 320 to 1440 pixels wide.
+Optional browser checks use Playwright in a Python virtual environment. They exercise touch controls, profile playback, graph changes and keyboard access at five viewport sizes from 320 to 1440 pixels wide. Workshop tests at 320, 412 and 1440 pixels cover drawing, undo, import, all four exports, mesh comparison and jumping from a report to the 3D camera.
 
 ```sh
 python -m pip install playwright

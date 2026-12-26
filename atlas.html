@@ -27,6 +27,7 @@
 <p id="summary">Straßennetz wird geladen …</p>
 <button id="import">Eigene Straße oder Messung prüfen</button>
 <div id="actions" hidden><button id="start">Als Start</button><a id="open" class="git">In 3D öffnen ↗</a></div>
+<a id="build" href="werkstatt.html"><svg viewBox="0 0 24 24"><path d="m4 16 12-12 4 4-12 12-5 1ZM13 7l4 4"/></svg><span>Straßenwerkstatt öffnen</span></a>
 </section>
 <footer><span id="scale"></span><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap-Mitwirkende</a> · <a href="https://github.com/Onur160903/WupperMap/tree/main/city">ODbL · Daten</a></footer>
 <dialog id="files"><form method="dialog"><button aria-label="Schließen">×</button></form>
@@ -37,6 +38,13 @@
 <p id="verdict" role="status"></p></dialog>
 <dialog id="stats"><form method="dialog"><button aria-label="Schließen">×</button></form>
 <h2>Stadtweiter Test</h2><p id="numbers"></p>
-<p>Wir prüfen ein sechs Meter breites Modell. In engen Kurven können sich Flächen überlagern. Brücken und Tunnel brauchen eigene Kollisionsdaten. Diese Prüfung bewertet weder Verkehrsregeln noch die Spielphysik.</p>
-<div id="issues"></div><a class="download" href="city/report.json" download>Prüfbericht laden</a></dialog>
+<p>Geprüft wird ein 6 m breites Modell mit zwei Radspuren im Abstand von 1,60 m. In engen Kurven können sich Flächen überlagern. Für Brücken und Tunnel fehlen die echten Fahrbahnhöhen.</p>
+<h3>In der Werkstatt prüfen</h3><div id="review"></div>
+<details><summary id="foldTitle"></summary>
+<p>Hier kippt mindestens ein Dreieck der Fahrbahn um. Überprüfe Breite und Kurvenverlauf. Ein umgekipptes Dreieck allein bedeutet noch keinen fehlenden Bodenkontakt.</p>
+<input id="foldSearch" type="search" aria-label="Überlappungen filtern" placeholder="Straße oder OSM-Nummer">
+<div id="foldList"></div></details>
+<a class="download" href="city/tracks.json" download>Bericht mit Radspuren herunterladen</a>
+<h3>Nur die Straßenmitte</h3><p id="middle"></p>
+<div id="issues"></div><a class="download" href="city/report.json" download>Mittellinie herunterladen</a></dialog>
 </main></body></html>

@@ -1,5 +1,6 @@
 import {makeSky} from './sky.mjs'
 import {buildings} from './buildings.mjs'
+import {borders,faces} from './surface.mjs'
 
 const sin = Math.sin, cos = Math.cos, min = Math.min, max = Math.max
 const clamp = (x, a, b) => min(b,max(a,x))
@@ -77,6 +78,7 @@ export function interpolator(relief) {
 function geometry(data,relief) {
   const ground = interpolator(relief)
   const palette = {
+    draftRoad:[42,103,109], guide:[110,248,214],
     earth:[20,33,49], roof:[74,96,132], wall:[55,69,101], ridge:[148,159,189],
     window:[12,23,42], lit:[255,181,96], blue:[143,214,255], roads:[34,44,64], major:[48,61,82],
     pole:[87,102,125], leaves:[22,75,72], stripe:[176,178,187],
@@ -203,6 +205,21 @@ function geometry(data,relief) {
           band(.075,.52,'centre',-edge)
         }
         if(key==='major')band(.10,.54,'stripe')
+      }
+    }
+  }
+  if(data.width){
+    // Same strip topology as the OBJ. The small visual lift clears the base map.
+    const edges=borders(data.route,data.width)
+    const raised=([x,y,z])=>[x,y,z+.64]
+    for(const [a,b,c] of faces(data.route,edges))emit(raised(a),raised(b),raised(c),'draftRoad')
+    for(const side of [0,1]){
+      let a,b
+      for(const pair of edges){
+        const [x,y,z]=pair[side],[u,v]=pair[1-side]
+        const p=[x,y,z+.68],q=[mix(x,u,.16/data.width),mix(y,v,.16/data.width),z+.68]
+        if(a){emit(a,b,p,'guide');emit(b,q,p,'guide')}
+        a=p;b=q
       }
     }
   }

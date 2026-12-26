@@ -7,6 +7,10 @@ header .icon,#info{background:#0b1528cc;border:1px solid #d5e0ff36;backdrop-filt
 #sound[aria-pressed=false] .on,#sound[aria-pressed=true] .off{display:none}
 #sound[aria-pressed=true],#follow[aria-pressed=true]{color:#ffbf78;background:#32221feb;border-color:#ffc37f99}
 #volume{display:block;width:100%;margin:12px 0;accent-color:var(--amber)}
+#studio{display:grid;place-items:center;width:46px;height:46px;background:#10292fe8;border:1px solid #78e6d380;border-radius:15px;color:#78e6d3}
+#studio:hover{background:#1b454f}
+@media(max-height:700px){nav{grid-template-columns:repeat(2,46px);align-items:start}}
+@media(max-height:500px){#studio{width:40px;height:37px}}
 #parts{top:86px}
 #trip{position:absolute;display:flex;left:4%;top:92px;align-items:center;gap:12px;pointer-events:none;text-shadow:0 2px 6px #000}
 #mini{position:static;width:100px;height:100px;background:radial-gradient(circle,#172e47dd,#071125f5);border:1px solid #bad5ec55;border-radius:26%;box-shadow:0 7px 23px #06091050}
