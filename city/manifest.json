@@ -1,0 +1,35 @@
+{
+  "packs": {
+    "net": [
+      "net0.bin",
+      "net1.bin",
+      "net2.bin",
+      "net3.bin",
+      "net4.bin"
+    ],
+    "ground": [
+      "ground0.bin",
+      "ground1.bin",
+      "ground2.bin"
+    ],
+    "blocks": [
+      "blocks0.bin",
+      "blocks1.bin",
+      "blocks2.bin",
+      "blocks3.bin",
+      "blocks4.bin",
+      "blocks5.bin",
+      "blocks6.bin"
+    ]
+  },
+  "sources": {
+    "streets": "2026-12-26T21:49:39Z",
+    "outline": "2026-12-26T21:49:39Z",
+    "land": "2026-12-26T21:49:39Z",
+    "houses": "2026-12-26T21:49:39Z"
+  },
+  "ways": 37487,
+  "names": 2280,
+  "nodes": 157573,
+  "buildings": 108319
+}

@@ -1,12 +1,42 @@
 # WupperMap
 
-[**Explore the 3D demo**](https://onur160903.github.io/WupperMap/) · [Engine integration](./INTEGRATION.md) · [Test runs](https://github.com/Onur160903/WupperMap/actions/workflows/checks.yml)
+[**Explore Wuppertal**](https://onur160903.github.io/WupperMap/atlas.html) · [**Fly across town**](https://onur160903.github.io/WupperMap/?from=39065676&way=241105910) · [Surface inspector](https://onur160903.github.io/WupperMap/?way=717470328&check=1) · [Engine integration](./INTEGRATION.md) · [CI](https://github.com/Onur160903/WupperMap/actions/workflows/checks.yml)
 
-<img src="./preview.png" width="270" align="right" alt="A night flight along Westkotter Straße in Wuppertal, with an interactive terrain profile">
+WupperMap turns street geometry into repeatable tests for a 3D driving environment. Pick a street, connect two points on the road network or load a local GeoJSON line. The inspector compares the expected surface with vertical collision hits. The demo builds its own road mesh. You can also supply measurements from an engine.
 
-**A road can look complete while the surface a car drives on is missing.**
+<p align="center">
+<img src="./atlas.png" width="30%" alt="Wuppertal, with the river and street network">
+<img src="./route.png" width="30%" alt="A two-kilometre test route through Barmen">
+<img src="./flight.png" width="30%" alt="A test flight with terrain profile">
+</p>
 
-WupperMap is a small, independent test scene in Wuppertal, Germany. It follows one street from Bachstraße to Märkische Straße in Barmen. A road mesh and its collision checks can be tested without loading a game.
+### A route across Wuppertal
+
+Select **Stadtkarte**, search for a street, press **Als Start**, then choose a destination. **In 3D öffnen** loads a local neighbourhood. **Kamerafahrt** continues to the next kilometre by reloading the scene. The section arrows skip ahead or go back. The [west–east example](https://onur160903.github.io/WupperMap/atlas.html?from=39065676&way=241105910) connects Vohwinkeler Straße to Langerfelder Straße in 16 sections over 15.95 km.
+
+The atlas draws 37,487 OSM ways and searches 2,038 distinct street names in the test graph. It includes 108,319 building footprints in the 3D data. This is a municipal extract, not a guarantee of street-level completeness. Whole ways can extend outside the city. Buildings are simplified, and many heights are estimates. District names are approximate orientation labels.
+
+### Check the city before a release
+
+Run `node city-check.mjs` to replay the [published baseline](./city/report.json). CI runs the same check via `network.test.mjs`. It casts 388,245 vertical rays across 17,603 ways, totalling 1,621 km of geometry, including separate carriageways and service roads. A changed summary or first finding per way fails the comparison. Inspect changes before running `node city-check.mjs --update`. This is a regression test on generated geometry. The summary does not cover every possible change to the map.
+
+One [tight bend](https://onur160903.github.io/WupperMap/?way=717470328&check=1) produces a 0.76 m clearance error at 40.9 m. A fixed six-metre strip can overlap itself. Review lane width and collision layers before classifying it as a defect. The 589 bridge or tunnel ways use terrain elevations here and need real deck or tunnel heights for engine validation.
+
+### Import and performance
+
+- Open **Stadtkarte → Eigene Straße oder Messung prüfen**. Select a single WGS84 GeoJSON LineString, Feature or single-feature FeatureCollection. The draft stays in tab storage. The app samples the ground along it, ignores supplied Z coordinates and does not weld it into the street graph. Input limits are 4 MB, 2–5,000 points and 5 m–50 km within the terrain grid. Draft links do not transfer the file to other devices.
+- The same control accepts a JSON array of 2–100,000 ordered engine measurements. See [the adapter contract](./INTEGRATION.md). Local files never go to an upload endpoint.
+- In the 3D view, open **Fahrbahn testen → Testfahrt** for eight seconds of animation frame intervals, p95 and frames over 50 ms. Export raw intervals and the surface report as JSON. Repeat on the same section in **Sparmodus** for a comparison. The mode caps resolution, disables WebGL antialiasing and reduces neighbourhood radius from 1,040 m to 720 m in city scenes. Browser timing measures this viewer only.
+
+### Rebuild the city packs
+
+Python 3 with Pillow is required for these build steps. Run `python fetch_city.py`, `python dem_city.py` and `python pack_city.py` from the repository root. Start from an empty local cache to refresh the snapshot. The [manifest](./city/manifest.json) lists the ordered chunks for each gzip JSON stream. Concatenate each group before decompressing. The atlas initially requests only the network (about 2 MB). City 3D uses all three packs (about 5.7 MB compressed).
+
+Coordinates use EPSG:25832 relative to (360000, 5668000). Nodes use decimetres and dense indices preserving OSM node identity. Other geometry uses metres. Each way stores name, highway type, OSM way ID, flags (bridge 1, tunnel 2, access exclusion 4, explicit one-way 8) and ordered node indices. A* uses undirected edges. Vehicle access is filtered heuristically, turn restrictions and travel direction are ignored. Search picks the longest matching way and extends unambiguous same-name joins. The 20 m terrain grid is delta-coded in decimetres, south to north. It samples ground, not road decks. This tool is unsuitable for navigation.
+
+### Reference scene · Westkotter Straße
+
+[Open the detailed reference scene](https://onur160903.github.io/WupperMap/). This separate extract keeps the original 10 m terrain grid and 8,460 buildings for comparison.
 
 ### Reproduce a missing road surface
 
@@ -108,6 +138,6 @@ This export is for tools that impose a maximum 3D step. It cannot determine whet
 
 ### Sources and rights
 
-- Street and background geometry © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), obtained via [Overpass](https://overpass-api.de/). Snapshot on 26 December 2026 at 21:20:18 UTC.
+- Street and background geometry © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), obtained via [Overpass](https://overpass-api.de/). Reference snapshot on 26 December 2026 at 21:20:18 UTC. City snapshot at 21:49:39 UTC.
 - Ground elevation from Geobasis NRW, [DGM1 Web Coverage Service](https://www.wcs.nrw.de/geobasis/wcs_nw_dgm?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCapabilities), [Data licence Germany – Zero 2.0](https://www.govdata.de/dl-de/zero-2-0).
-- The derived street and building database in [data.json](./data.json), [relief.json](./relief.json), [westkotter.xyz](./westkotter.xyz) and route sample exports is available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The map preview uses the same sources. These data terms apply to the data separately from the application code.
+- The derived street and building database in [city](./city), [data.json](./data.json), [relief.json](./relief.json), [westkotter.xyz](./westkotter.xyz) and route sample exports is available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The map preview uses the same sources. These data terms apply to the data separately from the application code.

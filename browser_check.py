@@ -18,6 +18,9 @@ def check(browser, url, width, height):
     phone = width <= 760
     page = browser.new_page(viewport={"width": width, "height": height},
                             has_touch=phone, is_mobile=phone, locale="de-DE")
+    if os.getenv("WUPPER_THROTTLE"):
+        cdp = page.context.new_cdp_session(page)
+        cdp.send("Emulation.setCPUThrottlingRate", {"rate": int(os.environ["WUPPER_THROTTLE"])})
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("response", lambda r: errors.append(r.status) if r.status >= 400 else None)
     page.goto(url)
@@ -82,6 +85,58 @@ def check(browser, url, width, height):
     assert downloaded.value.path().read_bytes() == Path(__file__).with_name("westkotter.xyz").read_bytes()
     page.keyboard.press("Escape")
     expect(select("#about")).not_to_be_visible()
+    press("browse")
+    expect(select("#query")).to_be_enabled(timeout=20000)
+    page.wait_for_timeout(350)
+    snap("atlas")
+    select("#query").fill("Westkotter Strasse")
+    select("#list button").first.click()
+    press("start")
+    select("#query").fill("Friedrich-Engels-Allee")
+    select("#list button").first.click()
+    expect(select("#open")).to_be_visible()
+    snap("route")
+    press("open")
+    expect(select("#load")).to_be_hidden(timeout=30000)
+    expect(select("#parts")).to_be_visible()
+    snap("cross")
+    press("next")
+    expect(select("#part")).to_contain_text("2 /",timeout=30000)
+    press("browse")
+    expect(select("#query")).to_be_enabled(timeout=20000)
+    press("flag")
+    select("#issues button").first.click()
+    press("open")
+    expect(select("#load")).to_be_hidden(timeout=30000)
+    if os.getenv("WUPPER_ECO"):
+        press("info")
+        select("#eco").click()
+        expect(select("#load")).to_be_hidden(timeout=30000)
+    press("audit")
+    expect(select("#reason")).to_contain_text("0,76")
+    snap("flag")
+    if width == 412:
+        press("bench")
+        expect(select("#metrics")).to_be_visible(timeout=35000)
+        snap("perf")
+        with page.expect_download() as downloaded:
+            press("saveRun")
+        record = json.loads(downloaded.value.path().read_bytes())
+        assert record["fps"] > 0 and record["ms"] >= 7900
+        print({k:record[k] for k in ("renderer","fps","p95","slow","width","height")})
+        page.keyboard.press("Escape")
+        press("browse")
+        expect(select("#query")).to_be_enabled(timeout=20000)
+        press("fit")
+        press("import")
+        def upload(obj):
+            select("#file").set_input_files({"name":"check.json","mimeType":"application/json","buffer":json.dumps(obj).encode()})
+        upload([{"s":0,"roadZ":1,"hitZ":1},{"s":5,"roadZ":1,"hitZ":None}])
+        expect(select("#verdict")).to_contain_text("NO_SURFACE")
+        upload({"type":"LineString","coordinates":[[7.148,51.256],[7.15,51.258]]})
+        expect(select("h1")).to_have_text("Eigener Entwurf",timeout=30000)
+        press("audit")
+        expect(select("#state")).to_contain_text("Treffern")
     assert not errors, errors
     page.close()
     print(f"PASS {width} x {height}")
@@ -89,7 +144,9 @@ def check(browser, url, width, height):
 
 def main():
     with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
-        for name in ("index.html", "style.css", "icon.svg", "map.mjs", "route.mjs", "data.json", "westkotter.xyz",
+        import shutil
+        shutil.copytree(Path(__file__).with_name("city"), Path(folder)/"city")
+        for name in ("index.html", "atlas.html", "atlas.mjs","import.mjs","atlas.css","network.mjs", "style.css", "icon.svg", "map.mjs", "route.mjs", "data.json", "westkotter.xyz",
                      "relief.json", "scene.mjs", "buildings.mjs", "surface.mjs", "road-check.mjs", "probe.mjs"):
             (Path(folder) / name).write_bytes(Path(__file__).with_name(name).read_bytes())
         handler = functools.partial(Handler, directory=folder)

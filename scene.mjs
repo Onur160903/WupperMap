@@ -118,7 +118,7 @@ function geometry(data,relief) {
       for(let i=0;i+1<xs.length;i+=2) {
         for(let x=xs[i];x<xs[i+1];x+=step) {
           const end=min(xs[i+1],x+step)
-          const points=[[x,y-5],[end,y-5],[end,y+5],[x,y+5]].map(([u,v])=>[u,v,ground(u,v)+.27])
+          const points=[[x,y-step/2],[end,y-step/2],[end,y+step/2],[x,y+step/2]].map(([u,v])=>[u,v,ground(u,v)+.27])
           emit(points[0],points[1],points[2],key)
           emit(points[0],points[2],points[3],key)
         }
@@ -183,15 +183,15 @@ export function routeAt(route,s) {
   return [mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t),s]
 }
 
-export function camera(route, s, w, h, flight=0, angle=0, zoom=1, shift=[0,0]) {
+export function camera(route, s, w, h, flight=0, angle=0, zoom=1, shift=[0,0],dynamic=false) {
   const here=routeAt(route,s)
-  const a=routeAt(route,s-65), b=routeAt(route,s+85)
+  const a=routeAt(route,max(0,s-65)), b=routeAt(route,min(route.at(-1)[3],s+85))
   const narrow=w/h<.95
   const yaw=mix(narrow ? .24 : -.3,Math.atan2(b[0]-a[0],b[1]-a[1]),flight)+angle
     + (narrow ? .26*flight*(1-flight)*4 : 0)
   const tilt=mix(.73,.41,flight)
-  const focus=[mix(-44,here[0],flight)+shift[0], mix(-132,here[1],flight)+shift[1],
-    mix(178,here[2],flight)]
+  const focus=[mix(dynamic?0:-44,here[0],flight)+shift[0], mix(dynamic?0:-132,here[1],flight)+shift[1],
+    mix(dynamic?route[Math.floor(route.length/2)][2]:178,here[2],flight)]
   const forward=[sin(yaw)*cos(tilt),cos(yaw)*cos(tilt),-sin(tilt)]
   const right=[cos(yaw),-sin(yaw),0]
   const up=[sin(yaw)*sin(tilt),cos(yaw)*sin(tilt),cos(tilt)]
@@ -209,7 +209,7 @@ export function camera(route, s, w, h, flight=0, angle=0, zoom=1, shift=[0,0]) {
 }
 
 export function createScene(canvas, data, relief) {
-  const gl=canvas.getContext('webgl',{alpha:false, antialias:true, preserveDrawingBuffer:false})
+  const gl=canvas.getContext('webgl',{alpha:false, antialias:!data.eco, preserveDrawingBuffer:false})
   if (!gl) return null
   const prog=program(gl)
   const uniforms=Object.fromEntries(['eye','forward','right','up','lens','lights'].map(k=>[k,gl.getUniformLocation(prog,k)]))
@@ -225,7 +225,7 @@ export function createScene(canvas, data, relief) {
   gl.enable(gl.DEPTH_TEST)
   gl.clearColor(.064,.102,.164,1)
   return view => {
-    const quality=min(1.7,devicePixelRatio||1,Math.sqrt(2350000/(canvas.clientWidth*canvas.clientHeight)))
+    const quality=min(data.eco?1:1.7,devicePixelRatio||1,Math.sqrt((data.eco?440000:2350000)/(canvas.clientWidth*canvas.clientHeight)))
     const width=Math.round(canvas.clientWidth*quality), height=Math.round(canvas.clientHeight*quality)
     if(canvas.width!==width||canvas.height!==height) {
       canvas.width=width
