@@ -1,0 +1,67 @@
+{
+  "schema": "wuppermap/pulse/1",
+  "credit": "© OpenStreetMap contributors (ODbL 1.0) · Geobasis NRW (dl-de/zero-2-0)",
+  "scope": "model-only",
+  "city": {
+    "ways": 17603,
+    "metres": 1620999,
+    "probes": 1164735,
+    "pass": 9847,
+    "warn": 7587,
+    "fail": 169,
+    "skipped": 0
+  },
+  "network": {
+    "junctions": 10948,
+    "bridges": 389,
+    "tunnels": 200
+  },
+  "pilot": {
+    "ways": 400,
+    "metres": 222746.5326,
+    "travel": 220906.7893,
+    "checks": 1439593,
+    "pass": 378,
+    "warn": 15,
+    "fail": 7,
+    "finished": 399,
+    "codes": {
+      "STEER": 14,
+      "GRIP": 18,
+      "STEP": 5,
+      "MISS": 1,
+      "OUT": 2,
+      "STOP": 1
+    },
+    "wet": false,
+    "limitKmh": 50
+  },
+  "splitTrial": {
+    "cases": 75,
+    "needsJoin": 75,
+    "originalFails": 42,
+    "bothClean": 53,
+    "bothFinished": 75,
+    "checks": 174429,
+    "ways": 74,
+    "references": 1,
+    "seamDriven": false
+  },
+  "example": {
+    "way": 477145551,
+    "reference": true,
+    "firstMissM": 130.3534,
+    "stopM": 132.9921,
+    "travelM": 131.5501,
+    "original": "fail",
+    "parts": [
+      "pass",
+      "pass"
+    ],
+    "seamDriven": false,
+    "splitM": 128.67478297880962,
+    "leftOpenM": 0,
+    "rightOpenM": 5.57588,
+    "overlapM2": 16.3123764
+  }
+}

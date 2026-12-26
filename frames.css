@@ -1,0 +1,40 @@
+.obs.frames{grid-template-columns:minmax(0,1fr) clamp(330px,28vw,420px);grid-template-rows:minmax(0,1fr)}
+.frames .f-locations{position:absolute;inset:calc(6% + clamp(82px,7vw,118px)) 2% 12%}
+.frames #frameMap{cursor:crosshair}
+.frames .map > canvas#sceneView,.frames .map > canvas#frameOther{width:100%;height:100%;border-radius:0}
+.frames.f-running .f-locations,.frames.f-running .key{visibility:hidden}
+.frames.f-running .head{text-shadow:0 2px 9px #000b}
+.frames.f-running .map:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(#050f1bd9,transparent 36%,transparent 72%,#030f1aec)}
+.frames .f-live{position:absolute;z-index:2;inset:auto 4.5% 5%;display:flex;align-items:center;gap:15px}
+.frames .f-live>div{flex:1}
+.frames #frameStop{width:auto;padding-inline:20px}
+.frames progress{display:block;width:100%;margin-top:5px;height:7px;accent-color:var(--mint)}
+.frames .f-live strong{font-size:13px;font-weight:650}
+.frames aside{min-width:0}
+.frames aside>*{flex:none}
+.frames #framePlace{min-width:0;max-width:100%;text-overflow:ellipsis}
+.frames #frameText{min-height:0}
+.frames #frameChart{display:block;width:100%;height:60px;background:#0b1521;border-radius:4px}
+.frames .f-detail small{display:block;margin-top:8px;font-variant-numeric:tabular-nums}
+.frames #frameRows button,.frames .f-headers{display:grid;grid-template-columns:minmax(0,1fr) 64px 43px;gap:5px;font-size:12px;padding:7px 8px;align-items:center;text-align:left}
+.frames #frameRows button{background:transparent;border-color:transparent;border-bottom:1px solid var(--line);border-radius:0}
+.frames #frameRows button[aria-pressed=true]{background:#163438;border:1px solid #396f6c;border-radius:8px}
+.frames #frameRows button:hover:not(:disabled){background:#213949}
+.frames .f-headers span,.frames #frameRows span{text-align:right;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.frames summary{font-size:13px;font-weight:700;cursor:pointer}
+.frames details p{font-size:12px;margin:9px 0}
+.frames button:disabled{cursor:default}
+@media(max-width:850px){
+  .frames .map{height:clamp(340px,53svh,480px)}
+  .frames aside{padding:16px}
+  .frames .f-locations{inset:89px 0 56px}
+  .frames .row button{min-width:0;font-size:12px;padding-inline:7px}
+}
+@media(max-width:420px){
+  .frames .head h1{font-size:32px}
+  .frames .head p{font-size:11px}
+  .frames .key{gap:4px 8px;font-size:10px}
+  .frames .key i{gap:4px}
+  .frames .key i:before{width:7px;height:7px}
+  .frames .stats strong{font-size:25px}
+}

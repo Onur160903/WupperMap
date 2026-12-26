@@ -487,7 +487,7 @@ export function createScene(canvas, data, relief) {
   }
   gl.enable(gl.DEPTH_TEST)
   gl.clearColor(.064,.102,.164,1)
-  return (view,car) => {
+  const render=(view,car) => {
     const quality=min(data.eco?1:1.7,devicePixelRatio||1,Math.sqrt((data.eco?440000:2350000)/(canvas.clientWidth*canvas.clientHeight)))
     const width=Math.round(canvas.clientWidth*quality), height=Math.round(canvas.clientHeight*quality)
     if(canvas.width!==width||canvas.height!==height) {
@@ -528,4 +528,14 @@ export function createScene(canvas, data, relief) {
       gl.disable(gl.BLEND);gl.depthMask(true)
     }
   }
+  render.triangles=count/3
+  render.dispose=()=>{
+    gl.useProgram(null)
+    gl.bindBuffer(gl.ARRAY_BUFFER,null)
+    gl.deleteBuffer(buffer)
+    if(carBuffer)gl.deleteBuffer(carBuffer)
+    gl.deleteProgram(prog)
+    sky.dispose()
+  }
+  return render
 }

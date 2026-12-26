@@ -2,6 +2,34 @@
 
 The checker can run outside the renderer. It accepts actual measurements from a physics engine or a map builder. Only the host knows which collision surface is drivable and which deck belongs to a lane.
 
+## Traffic lab
+
+Use [the connected Bachstraße replay](https://onur160903.github.io/WupperMap/labor.html?tool=pilot&way=477145551&s=130.3534) to establish a reproducible failure before editing anything. The ID in this example identifies a connected route seeded by one way. Add `&segment=1` for the individual way. All station values use metres along the tested route. The model's accumulated path length can differ.
+
+```sh
+node pilots.mjs --way 477145551
+node pilots.mjs --way 477145551 --strict
+node pilots.mjs --count 400 --wet --limit 30
+node pulse.mjs --check
+```
+
+The second command intentionally exits 1 on this fixture. Invalid options exit 2. Run `node pilots.mjs --count 400` for the standard single-segment batch, with one long eligible way per street name, longest first. The deterministic bicycle model follows a target point at 20 Hz and checks four wheel locations. A dry 50 km/h target still allows braking. A warning can coexist with a completed route. A failure can also occur before a car recovers and reaches the finish. There is no trained driving model. Source and limits are in [pilot.mjs](./pilot.mjs).
+
+**Handoff for the person building the road**
+
+1. Open [the split at 128.675 m](https://onur160903.github.io/WupperMap/pruefen.html?way=477145551&ref=1&split=1&at=128.675). Review the two terminal cells in plan view. Select Original, Teil A or Teil B for a replay of that run.
+2. Download [bachstrasse.zip](https://onur160903.github.io/WupperMap/bachstrasse.zip). Inspect `review.json`, the shared coordinate frame, two GLBs, two independent sets of probes and `pilot-before.json`, `pilot-a.json`, `pilot-b.json`. The two part recordings each start from rest at station 0.
+3. In `seam.json`, `a` and `b` are the edges in the same XYZ frame. `cells` holds the corresponding adjacent triangle pairs. Gap fields are Euclidean distances. Open fields measure the uncovered fraction of each straight edge connection in XZ, expressed in metres. They do not measure a drivable hole. Overlap is the summed triangle intersection area of the two neighboring cells in that projection. It excludes other cells and cannot establish vertical contact.
+4. Model the outer connector, remove the interior overlap, and drive across it in both directions without resetting. Capture hits using the actual game's collision layer and repeat the surface check below. Only the game developer can confirm vehicle clearance, lane topology and gameplay. A clean split experiment is insufficient for release.
+
+### Model assumptions and results
+
+- The [junction editor](https://onur160903.github.io/WupperMap/labor.html?tool=junction&node=3905) selects actual shared network nodes with three to six arms. Local one-based junction numbers belong to this dataset. They are not OSM node IDs. Turn permissions, 3.2 m lanes, signal phases and inflow are editable simulation assumptions. The central conflict zone releases one vehicle at a time. Export a plan to reproduce a test on another device.
+- The [structure editor](https://onur160903.github.io/WupperMap/labor.html?tool=deck&way=7919918) covers 389 bridge ways and 200 tunnel ways. These are way counts, not counts of distinct physical structures. Height offsets, slabs and ramps are design inputs. Grade and clearance results depend on that model. A terrain sample does not locate a surveyed deck. Ambiguous crossings require review. The mesh exporter rejects folded surfaces, and workshop limits can exclude very short or deep features.
+- The [performance map](https://onur160903.github.io/WupperMap/labor.html?tool=frames) measures browser animation intervals on the current viewport after a warmup. Compare the same device, display, window and power settings. The numbers include browser load and display limits. They are neither isolated GPU time nor frame rates from the target game. Resize, hide or stop to discard the current unfinished run.
+- The [version viewer](https://onur160903.github.io/WupperMap/labor.html?tool=versions) accepts two compact snapshots from `release.mjs --write`, plain JSON or gzip, up to 16 MB each and 32 MB expanded. It compares blocking findings, warnings and way membership. It does not diff arbitrary geometry. Links target the bundled network. The built-in scenario evaluates split parts separately and never grants approval. Of 75 candidate cases, both independently started parts finish in all 75 and stay clear in 53. All 75 require joins.
+- Run `node pulse.mjs` to refresh [pulse.json](./pulse.json) after intentionally updating the baseline and pilot batch. The test suite verifies that file and reruns the driving batch. Read the report at the exact merge commit for notifications. Compare workflow and deployment status separately. The file contains no device measurements, personal details or credentials.
+
 ## Citywide release check
 
 The [inspection queue](https://onur160903.github.io/WupperMap/pruefen.html?liste=1) reads the same compressed baseline used by the automated test. It counts individual OSM ways once and keeps three connected reference routes separate. Run from the repository root with Node.js 20 or later.

@@ -1,6 +1,32 @@
 # WupperMap
 
-[**Open the road inspector**](https://onur160903.github.io/WupperMap/pruefen.html) · [**Explore 17,603 sections**](https://onur160903.github.io/WupperMap/pruefen.html?liste=1) · [**Download the Bachstraße example**](https://onur160903.github.io/WupperMap/bachstrasse.zip)
+**Find a broken road, reproduce the failure and hand the geometry to a game developer.** WupperMap is an independent browser tool for Wuppertal. The demo uses its own road surfaces and vehicle model.
+
+[**Replay the first lost contact**](https://onur160903.github.io/WupperMap/labor.html?tool=pilot&way=477145551&s=130.3534) · [**Inspect the open seam**](https://onur160903.github.io/WupperMap/pruefen.html?way=477145551&ref=1&split=1&at=128.675) · [**Get the evidence ZIP**](https://onur160903.github.io/WupperMap/bachstrasse.zip)
+
+<p align="center">
+<img src="./pilot.png" width="24%" alt="Autonomous test driver missing a wheel contact on Bachstraße">
+<img src="./seam.png" width="24%" alt="Two road meshes with an exposed right edge and interior overlap">
+<img src="./junction.png" width="24%" alt="Signal timing and queues on a three-arm intersection in Barmen">
+<img src="./deck.png" width="24%" alt="Bridge clearance with terrain, approaches and road crossings">
+</p>
+
+The driver loses wheel contact at station **130.35 m** on the connected Bachstraße route. Two separately started runs finish cleanly after splitting the road. The exported edge geometry shows why the job is still open. In plan view, **5.58 m of the right edge connection** is uncovered, and the two terminal cells overlap by **16.31 m²**. The next step is a connector mesh and an uninterrupted drive in both directions. [Reproduce the check](./INTEGRATION.md#traffic-lab).
+
+### Traffic lab
+
+| Tool | What to try |
+| --- | --- |
+| [Junctions and signals](https://onur160903.github.io/WupperMap/labor.html?tool=junction&node=3905) | Select one of 10,948 junctions, change a turn or green time and measure the queue. Save the plan as JSON. |
+| [Bridges and tunnels](https://onur160903.github.io/WupperMap/labor.html?tool=deck&way=38992599) | Adjust a tunnel profile, inspect the headroom and slope, export the road as GLB or GeoJSON. |
+| [Test driver](https://onur160903.github.io/WupperMap/labor.html?tool=pilot) | Replay 400 segment tests. The deterministic model reports 378 clear, 15 warnings and 7 failures. Reaching the end alone does not count as a pass. |
+| [Device benchmark](https://onur160903.github.io/WupperMap/labor.html?tool=frames) | Compare nine WebGL flights in Standard and Eco. Export frame intervals and the slowest sites for this device. |
+| [Revision comparison](https://onur160903.github.io/WupperMap/labor.html?tool=versions) | Compare two local release snapshots or inspect the split experiment for 74 ways and one connected route. Every join still needs work. |
+
+Select **Melden** to save an offline report or prepare a GitHub issue. Review the public draft before submitting it. The lab starts muted. Enable sound for signal changes, vehicle load, braking and wheel contact warnings. [Machine-readable check summary](./pulse.json).
+
+
+[**Open the road inspector**](https://onur160903.github.io/WupperMap/pruefen.html) · [**Explore 17,603 sections**](https://onur160903.github.io/WupperMap/pruefen.html?liste=1)
 
 ### Can a car stay on this road?
 

@@ -544,6 +544,8 @@ def check_review(browser,url,width,height):
     shot("corrected")
     click("partB")
     entry=bundle(2)
+    assert entry["pilot"]["cleanAll"] and not entry["pilot"]["seamTested"]
+    assert 5.57 < entry["seam"]["rightOpen"] < 5.58
     assert len(entry["issues"])==2 and 128<entry["splitAt"]<129
     p.goto(entry["url"])
     expect(el("#partB")).to_have_attribute("aria-pressed","true",timeout=35000)
@@ -581,6 +583,191 @@ def check_review(browser,url,width,height):
     print("PASS review",width,flush=True)
 
 
+def check_observations(p,url,width,height):
+    import json, re
+    el=p.locator
+    def save(selector):
+        with p.expect_download() as downloaded:
+            el(selector).click()
+        return downloaded.value.path().read_bytes()
+
+    el('[data-tool="versions"]').click()
+    expect(el('#diffLink')).to_be_visible(timeout=35000)
+    expect(el('#diffOld')).to_have_text('169')
+    expect(el('#diffNew')).to_have_text('95')
+    expect(el('#diffLink')).to_have_attribute('href',re.compile('way=477145551.*ref=1.*split=1'))
+    assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    result=json.loads(save('#diffSave'))
+    assert result['gate']=='scenario' and result['counts']['repaired']==dict(ways=74,references=1)
+    el('#diffSwap').click()
+    expect(el('#diffNew')).to_have_text('169')
+    assert json.loads(save('#diffSave'))['counts']['regressions']==dict(ways=74,references=1)
+    el('#diffFiles summary').click()
+    release=p.request.get(url+'city/release.json.gz').body()
+    for selector in ('#chooseA','#chooseB'):
+        el(selector).set_input_files(dict(name="release.json.gz",mimeType="application/gzip",buffer=release))
+    el('#diffLoad').click()
+    expect(el('#diffTitle')).to_have_text('Dateivergleich')
+    result=json.loads(save('#diffSave'))
+    assert result['gate']=='pass' and not any(result['groups'].values())
+    el('#diffReset').click()
+    expect(el('#diffNew')).to_have_text('95')
+    el('#diffSearch').fill("216180568")
+    el('#diffList button').first.click()
+    assert "way=216180568" in el('#diffLink').get_attribute('href')
+    el('[data-tool="frames"]').click()
+    el('#frameCompare').click()
+    el('#frameSingle').click()
+    if os.getenv('WUPPER_FLAT'):
+        expect(el('#frameText')).to_contain_text('WebGL fehlt')
+        expect(el('#frameJSON')).to_be_disabled()
+        return
+    if not os.getenv('WUPPER_REQUIRE_GL'):
+        p.wait_for_function("!document.querySelector('#frameJSON').disabled || document.querySelector('#frameText').textContent.includes('WebGL fehlt')",timeout=50000)
+        if el('#frameJSON').is_disabled():
+            return
+    expect(el('#frameJSON')).to_be_enabled(timeout=50000)
+    expect(el('#frameSingle')).to_be_enabled(timeout=50000)
+    result=json.loads(save('#frameJSON'))
+    assert result['schema']=='wuppermap/frames/1'
+    assert {s['mode'] for s in result['samples']}=={'standard','eco'}
+    for s in result['samples']:
+        assert s['triangles']>0 and s['p95Ms']>0 and s['fps']>0
+        assert s['intervalsMs'] and sum(s['intervalsMs'])>=1599
+    assert len(save('#frameCSV').splitlines())==3
+    assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    el('#frameAll').click()
+    el('#frameStop').click()
+    expect(el('#frameText')).to_contain_text('Abgebrochen')
+    expect(el('#frameJSON')).to_be_enabled()
+    assert len(json.loads(save('#frameJSON'))['samples'])==2
+
+
+def check_lab(browser,url,width,height):
+    import json
+    phone=width<760
+    p=browser.new_page(viewport=dict(width=width,height=height),locale="de-DE",
+                       is_mobile=phone,has_touch=phone,reduced_motion="no-preference")
+    p.set_default_timeout(22000)
+    errors=[]
+    p.on("pageerror",lambda e: errors.append(str(e)))
+    p.on("response", lambda r: errors.append((r.status,r.url)) if r.status>=400 else None)
+    el=p.locator
+
+    def click(selector):
+        target=el(selector)
+        target.tap() if phone else target.click()
+
+    def download(selector):
+        with p.expect_download() as downloaded:
+            click(selector)
+        return downloaded.value.path().read_bytes()
+
+    def layout(label):
+        p.evaluate("document.fonts.ready")
+        dims=p.evaluate("[document.documentElement.scrollWidth,innerWidth]")
+        assert dims[0]<=dims[1]<=width+1,(label,dims,width)
+        if os.getenv("WUPPER_SHOTS"):
+            p.screenshot(path=str(Path(os.environ["WUPPER_SHOTS"])/f"lab-{label}-{width}.png"))
+
+    p.goto(url+"labor.html?tool=junction&node=3905")
+    expect(el("#jCanvas")).to_be_visible(timeout=40000)
+    expect(el("#jTitle")).to_contain_text("Westkotter")
+    expect(el("#jSite")).to_have_value("3905")
+    layout("junction")
+    expect(el("#labSound")).to_have_attribute("aria-pressed","false")
+    click("#labSound")
+    expect(el("#labSound")).to_have_attribute("aria-pressed","true")
+    el("#jSpeed").select_option("4")
+    served=int(el("#jServed").inner_text())
+    p.wait_for_function("n=>Number(document.querySelector('#jServed').textContent)>n",arg=served)
+    click("#jToggle")
+    expect(el("#jToggle")).to_have_text("Start")
+    click('[data-inlet="1"]')
+    click('[data-turn="0"]')
+    expect(el('[data-turn="0"]')).to_have_attribute("aria-pressed","false")
+    el("#jGreen").press("ArrowRight")
+    plan=download("#jExport")
+    data=json.loads(plan)
+    assert data["node"]==3905 and data["green"][1]==17 and not data["turns"][1][0]
+    click("#jReset")
+    expect(el("#jGreen")).to_have_value("16")
+    el("#jImport").set_input_files(dict(name="signal.json",mimeType="application/json",buffer=plan))
+    expect(el("#toast")).to_contain_text("Signalplan importiert")
+    click('[data-inlet="1"]')
+    expect(el("#jGreen")).to_have_value("17")
+    expect(el('[data-turn="0"]')).to_have_attribute("aria-pressed","false")
+    el("#jSearch").fill("73311")
+    el("#jSite").select_option("73311")
+    expect(el("#jArms button")).to_have_count(4)
+    el("#jSite").select_option("3905")
+    assert json.loads(download("#jExport"))==data
+    click("#labSound")
+    expect(el("#labSound")).to_have_attribute("aria-pressed","false")
+
+    # A local Markdown draft must work entirely offline. Do not open the public form.
+    p.context.set_offline(True)
+    try:
+        click("#community")
+        expect(el("#reportIssue")).to_be_visible()
+        el("#issueType").select_option(index=2)
+        el("#issueText").fill("Ampelphase am Modellknoten lokal testen.")
+        layout("issue")
+        issue=download("#issueSave").decode("utf-8")
+        assert "Ampelphase am Modellknoten" in issue and "node=3905" in issue
+        assert "tool=junction" in issue and "127.0.0.1" not in issue
+        assert len(p.context.pages)==1
+        click("#reportIssue .dismiss")
+        expect(el("#reportIssue")).not_to_be_visible()
+    finally:
+        p.context.set_offline(False)
+
+    click('[data-tool="deck"]')
+    el("#deck-kind").select_option("tunnel")
+    expect(el("#deck-way")).to_have_value("38992599")
+    expect(el("#deck-title")).to_contain_text("Kohlenstraße")
+    expect(el("#deck-status")).to_contain_text("unter Ziel")
+    click("#deck-apply")
+    expect(el("#deck-status")).to_contain_text("Ziel an allen Querungen erreicht")
+    assert float(el("#deck-lift").input_value())<0
+    click("#deck-view")
+    expect(el("#deck-view")).to_have_text("3D-Ansicht")
+    click("#deck-scan")
+    expect(el("#deck-check")).to_contain_text("0 Höhenkonflikte")
+    layout("tunnel")
+    glb=download("#deck-glb")
+    assert glb[:4]==b"glTF" and int.from_bytes(glb[8:12],"little")==len(glb)
+    doc=json.loads(glb[20:20+int.from_bytes(glb[12:16],"little")])
+    structure=doc["nodes"][0]["extras"]["wuppermap"]["plan"]["structure"]
+    assert structure["id"]==38992599 and structure["kind"]=="tunnel"
+    assert structure["settings"]["shift"]==float(el("#deck-lift").input_value())
+    assert structure["crossings"] and all(c["available"]>=structure["settings"]["target"]
+                                          for c in structure["crossings"])
+
+    click('[data-tool="pilot"]')
+    el("#pilot-road").select_option("477145551")
+    expect(el("#pilot-title")).to_contain_text("Bachstraße")
+    expect(el("#pilot-result")).to_contain_text("Abgebrochen")
+    original=json.loads(download("#pilot-save"))
+    assert original["status"]=="fail" and not original["finished"]
+    assert any(e["code"]=="MISS" for e in original["events"])
+    el("#pilot-variant").select_option("2")
+    expect(el("#pilot-result")).to_contain_text("Ohne Befund")
+    click("#pilot-run")
+    p.wait_for_function("document.querySelector('#pilot-time').valueAsNumber>0")
+    click("#pilot-run")
+    layout("pilot")
+    variant=json.loads(download("#pilot-save"))
+    assert variant["schema"]=="wuppermap/pilot/1" and variant["way"]==477145551
+    assert variant["part"]==2 and variant["status"]=="pass" and variant["finished"]
+    assert 0<variant["metres"]<original["metres"] and variant["checks"]>0
+    if not os.getenv("WUPPER_LAB_BASE_ONLY"):
+        check_observations(p,url,width,height)
+    assert not errors,errors
+    p.close()
+    print(f"PASS lab {width} x {height}",flush=True)
+
+
 def main():
     with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
         import shutil
@@ -588,7 +775,10 @@ def main():
         for name in ("index.html", "atlas.html", "atlas.mjs","sky.mjs","drive.mjs","audio.mjs","cinema.css","import.mjs","atlas.css","network.mjs", "style.css", "icon.svg", "map.mjs", "route.mjs", "data.json", "westkotter.xyz",
                      "werkstatt.html","werkstatt.mjs","werkstatt.css","editor-map.mjs","draft.mjs","tracks.mjs","mesh.mjs","road-glb.mjs","road-webgl.mjs",
                      "fahren.html","fahren.css","fahren.mjs","motorsport.mjs","trial.mjs","trial-view.mjs","lab.mjs","variants.mjs",
-                     "identity.css","barlow.woff2","manrope.woff2","pruefen.html","pruefen.css","pruefen.mjs",
+                     "identity.css","barlow.woff2","manrope.woff2","pruefen.html","pruefen.css","pruefen.mjs","community.mjs",
+                     "labor.html","labor.css","labor.mjs","pilot.mjs","pilot-view.mjs","pilot.css","pilot.json",
+                     "junction.mjs","junction-view.mjs","junction.css","deck.mjs","deck-view.mjs","deck.css","observe.css",
+                     "observe.mjs","observations.mjs","frames.mjs","frames.css","pulse.json","seam.mjs",
                      "diorama.mjs","queue.mjs","queue.css","release-core.mjs","handoff.mjs",
                      "relief.json", "scene.mjs", "buildings.mjs", "surface.mjs", "road-check.mjs", "probe.mjs"):
             (Path(folder) / name).write_bytes(Path(__file__).with_name(name).read_bytes())
@@ -604,6 +794,9 @@ def main():
                     if os.getenv("WUPPER_ONLY") and str(w) not in os.getenv("WUPPER_ONLY").split(","):
                         continue
                     url = f"http://127.0.0.1:{server.server_port}/"
+                    if os.getenv("WUPPER_LAB_ONLY"):
+                        check_lab(browser,url,w,h)
+                        continue
                     if os.getenv("WUPPER_REVIEW_ONLY"):
                         check_review(browser,url,w,h)
                         continue
@@ -617,6 +810,8 @@ def main():
                         if not os.getenv("WUPPER_STUDIO_ONLY"):
                             check_review(browser,url,w,h)
                             check_drive(browser, url, w, h)
+                            if w in (1440,412):
+                                check_lab(browser,url,w,h)
             finally:
                 browser.close()
                 server.shutdown()

@@ -89,7 +89,7 @@ export function makeSky(gl,eco=false){
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW)
   const pos=gl.getAttribLocation(program,'corner')
   const u=Object.fromEntries(['forward','right','up','lens','mode'].map(k=>[k,gl.getUniformLocation(program,k)]))
-  return (view,mode)=>{
+  const render=(view,mode)=>{
     gl.useProgram(program)
     gl.disable(gl.DEPTH_TEST)
     gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
@@ -101,4 +101,6 @@ export function makeSky(gl,eco=false){
     gl.drawArrays(gl.TRIANGLES,0,3)
     gl.enable(gl.DEPTH_TEST)
   }
+  render.dispose=()=>{gl.deleteBuffer(buffer);gl.deleteProgram(program)}
+  return render
 }

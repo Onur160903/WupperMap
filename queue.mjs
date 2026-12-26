@@ -13,7 +13,7 @@ const size=8
 const sessions=new WeakMap()
 
 // Draw a fixed city overview once per resize. Only markers change on search.
-function backdrop(net,w,h,dpr){
+export function backdrop(net,w,h,dpr){
   const image=document.createElement('canvas')
   image.width=Math.round(w*dpr);image.height=Math.round(h*dpr)
   const c=image.getContext('2d')
