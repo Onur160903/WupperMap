@@ -4,7 +4,7 @@ import {isDeepStrictEqual} from 'node:util'
 import {decode} from './network.mjs'
 import {unpackRelease} from './release-core.mjs'
 import {splitTrial,differences} from './observations.mjs'
-import {pilotComparison} from './pilot.mjs'
+import {pilotComparison,pilotWay} from './pilot.mjs'
 import {seamReport} from './seam.mjs'
 import {junctions} from './junction.mjs'
 import {deckWays} from './deck.mjs'
@@ -37,10 +37,17 @@ function check(item){
   }
 }
 const trial=splitTrial(net,city,check)
+// Save the first blocking station so a small phone report needs no city pack.
+const cases=batch.rows.filter(r=>r.status==='fail').map(({way,name,finished})=>{
+  const {run}=pilotWay(net,way,{segment:true,limit:batch.limit,wet:batch.wet})
+  const first=run.events.find(e=>['MISS','OUT','STEP','STOP'].includes(e.code))
+  if(!first||run.status!=='fail'||finished!==run.finished)throw Error('Pilot result changed for '+way)
+  return {way,name,finished,code:first.code,s:first.s}
+}).sort((a,b)=>a.finished-b.finished||a.s-b.s)
 const report={schema:'wuppermap/pulse/1',credit:city.credit,scope:'model-only',city:city.summary,
   network:{junctions:junctions(net).length,bridges:structures.filter(w=>w.kind==='bridge').length,
     tunnels:structures.filter(w=>w.kind==='tunnel').length},
-  pilot:{...batch.summary,wet:batch.wet,limitKmh:batch.limit},
+  pilot:{...batch.summary,wet:batch.wet,limitKmh:batch.limit,cases},
   splitTrial:{...totals,...differences(city,trial).counts.repaired,seamDriven:false},example}
 if(process.argv.includes('--check')){
   if(!isDeepStrictEqual(json('pulse.json'),report))throw Error('Stale pulse.json. Run node pulse.mjs and review the differences.')

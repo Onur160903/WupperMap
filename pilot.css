@@ -51,3 +51,5 @@
 
 .pilot #pilot-volume{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted);gap:10px;margin-bottom:12px}
 .pilot #pilot-volume input{width:44%;accent-color:var(--mint);height:32px}
+
+.pilot .p-report{display:block;color:var(--mint);font-size:13px;font-weight:700;margin-top:12px;padding:8px 0}

@@ -126,6 +126,7 @@ export function mountPilot(root,{net,params,notify,sound,audio,volume}){
       <label id="pilot-volume">Lautstärke im Labor</label>
       <section id="pilot-result" aria-live="polite"></section>
       <div id="pilot-events"></div>
+      <a href="bericht.html" class="p-report">Alle kritischen Fahrten ansehen ↗</a>
       <button id="pilot-save" type="button">Fahrprotokoll speichern · JSON</button>
       <div id="pilot-batch"></div>
       <details><summary>Wie fährt das Auto?</summary>

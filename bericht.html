@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>WupperMap · Prüfbericht</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08111c">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="identity.css">
+<link rel="stylesheet" href="bericht.css">
+<script type="module" src="bericht.mjs"></script>
+</head>
+<body>
+<header><a href="./"><img src="icon.svg" width="32" height="32" alt="">WupperMap</a><a href="labor.html">Verkehrslabor ↗</a></header>
+<main>
+<p id="status" role="status">Prüfdaten werden abgerufen …</p>
+<article hidden>
+<div class="intro"><div><span class="kicker">Wuppertal · Modelltest</span><h1>Prüfbericht</h1></div>
+<a id="downloadBrief" href="pulse.json" download="WupperMap-Pruefbericht.json">JSON ↓</a></div>
+<div class="stats">
+<a href="pruefen.html?liste=1"><strong id="cityFail"></strong>Wege mit Fehler</a>
+<a href="#details"><strong id="batchFail"></strong>Fahrten mit Fehler</a>
+<a href="labor.html?tool=versions"><strong id="openJoins"></strong>Offene Anschlüsse</a>
+</div>
+<div class="grid">
+<section>
+  <h2 id="details">Testfahrten</h2>
+  <p id="conditions"></p>
+  <div id="bar" aria-hidden="true"></div>
+  <div id="legend"></div>
+  <h3>Erster kritischer Befund je Strecke</h3>
+  <div id="failList"></div>
+  <p id="finished"></p>
+</section>
+<section>
+  <h2>Bachstraße</h2>
+  <p>Separate Referenzfahrt über mehrere Abschnitte</p>
+  <div class="track"><span>Radkontakt fehlt</span><strong id="where"></strong><svg viewBox="0 0 320 88" aria-hidden="true"><path d="M0 56H320" stroke="#516174" stroke-width="2"/><g id="stations"></g></svg></div>
+  <a id="replay" class="primary">Kontaktverlust abspielen <b>▶</b></a>
+  <p id="edge"></p>
+  <a class="link" href="pruefen.html?way=477145551&amp;ref=1&amp;split=1&amp;at=128.675">Naht im Prüfstand ansehen ↗</a>
+  <a class="link" href="bachstrasse.zip" download>3D-Modelle und Messdaten ↓</a>
+  <h3>Was noch zu prüfen ist</h3>
+  <p id="scope"></p>
+  <p>Übergänge in beiden Richtungen durchfahren und die Kollisionen im Zielspiel messen. Alle Angaben stammen aus dem WupperMap-Modell.</p>
+</section>
+</div>
+</article>
+</main>
+<footer><a href="https://github.com/Onur160903/WupperMap/actions">GitHub-Tests ↗</a><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap · Geobasis NRW</a></footer>
+</body></html>

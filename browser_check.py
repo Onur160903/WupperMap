@@ -643,6 +643,49 @@ def check_observations(p,url,width,height):
     assert len(json.loads(save('#frameJSON'))['samples'])==2
 
 
+def check_digest(browser,url,width,height):
+    import json
+    from urllib.parse import parse_qs, urlsplit
+
+    phone=width<760
+    p=browser.new_page(viewport=dict(width=width,height=height),locale="de-DE",
+                       is_mobile=phone,has_touch=phone)
+    errors=[]
+    p.on("pageerror",lambda e: errors.append(str(e)))
+    p.on("response",lambda r: errors.append((r.status,r.url)) if r.status>=400 else None)
+
+    # Keep this page independent of the full map, including optional background fetches.
+    def reject_map(route):
+        errors.append(("Unexpected city data request",route.request.url))
+        route.abort()
+
+    p.route("**/city/**",reject_map)
+    el=p.locator
+    try:
+        p.goto(url+"bericht.html",wait_until="networkidle")
+        for selector,value in [("#cityFail","169"),("#batchFail","7"),("#openJoins","75")]:
+            expect(el(selector)).to_have_text(value)
+        replay=parse_qs(urlsplit(el("#replay").get_attribute("href")).query)
+        assert replay.get("way")==["477145551"] and replay.get("s")==["130.3534"],replay
+        links=el("#failList a")
+        expect(links).to_have_count(7)
+        for link in links.all():
+            query=parse_qs(urlsplit(link.get_attribute("href")).query)
+            assert query.get("segment")==["1"] and query.get("way"),query
+        p.evaluate("document.fonts.ready")
+        dims=p.evaluate("[document.documentElement.scrollWidth,innerWidth]")
+        assert dims[0]<=dims[1]<=width+1,("bericht",dims,width)
+        with p.expect_download() as downloaded:
+            button=el("#downloadBrief")
+            button.tap() if phone else button.click()
+        brief=json.loads(downloaded.value.path().read_bytes())
+        assert brief["schema"]=="wuppermap/pulse/1"
+        assert not errors,errors
+    finally:
+        p.close()
+    print(f"PASS digest {width} x {height}",flush=True)
+
+
 def check_lab(browser,url,width,height):
     import json
     phone=width<760
@@ -766,6 +809,7 @@ def check_lab(browser,url,width,height):
     assert not errors,errors
     p.close()
     print(f"PASS lab {width} x {height}",flush=True)
+    check_digest(browser,url,width,height)
 
 
 def main():
@@ -779,6 +823,7 @@ def main():
                      "labor.html","labor.css","labor.mjs","pilot.mjs","pilot-view.mjs","pilot.css","pilot.json",
                      "junction.mjs","junction-view.mjs","junction.css","deck.mjs","deck-view.mjs","deck.css","observe.css",
                      "observe.mjs","observations.mjs","frames.mjs","frames.css","pulse.json","seam.mjs",
+                     "bericht.html","bericht.css","bericht.mjs",
                      "diorama.mjs","queue.mjs","queue.css","release-core.mjs","handoff.mjs",
                      "relief.json", "scene.mjs", "buildings.mjs", "surface.mjs", "road-check.mjs", "probe.mjs"):
             (Path(folder) / name).write_bytes(Path(__file__).with_name(name).read_bytes())
