@@ -2,6 +2,9 @@
 // Each transient is a frequency sweep with a fast attack and a soft decay.
 // [initial Hz, final Hz, seconds, gain, waveform]
 const cues = {
+  green:[570,1150,.072,.062,'sine'], amber:[410,215,.088,.07,'triangle'],
+  joint:[220,54,.104,.15,'triangle'], relay:[1870,315,.022,.12,'triangle'],
+  contact:[158,60,.167,.18,'sawtooth'],
   select:[1620,580,.034,.095,'sine'], scan:[280,860,.103,.08,'triangle'],
   pass:[740,1190,.138,.11,'sine'], fail:[253,89,.205,.135,'triangle'],
   mark:[1260,410,.079,.13,'triangle'], on:[530,930,.09,.11,'sine'],
@@ -217,7 +220,7 @@ export function createAudio(button,volume){
     }
   }catch{}
   sync()
-  return {effect,carry,travel(active,rain){
+  return {effect,carry,dispose(){halt();out.dispose()},travel(active,rain){
     moving=active;wet=rain
     if(!moving)halt()
   },drive(speed,braking,slip,gas){

@@ -9,6 +9,25 @@ body :is(button,a,input):focus-visible{outline:2px solid #6af2d6;outline-offset:
  button:not(:disabled):active,a:active{transform:translateY(1px)}
 }
 body #headQA{font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:13px;border:1px solid #ffbc7169;background:#241e20eb;color:#ffc581;text-decoration:none;padding:0 15px;height:44px;border-radius:13px}
+body #headLab{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 15px;font-size:13px;gap:8px;font-weight:800;border:1px solid #508b89;background:#103032eb;color:#74ead1;border-radius:13px;text-decoration:none}
+body #headLab:hover{background:#21504f}
+body #headLab svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:1140px){body.map-home header .git:not(#browse){display:none}}
+@media(max-width:910px){body #headLab{width:40px;height:42px;padding:0;flex:none}#headLab span{display:none}}
+@media(max-width:448px){body.map-home header strong{display:none}body.map-home #headLab{width:auto;padding:0 10px;gap:4px}body.map-home #headLab span{display:inline}}
+@media(max-width:369px){body.map-home #headLab{width:36px;padding:0}body.map-home #headLab span{display:none}}
+#reportIssue{position:fixed;inset:0;margin:auto;padding:24px;width:min(94vw,490px);background:#101c29;border:1px solid #33475b;border-radius:18px;color:#eff5fb;max-height:92dvh;overflow:auto;box-shadow:0 20px 70px #0007}
+#reportIssue::backdrop{background:#050a14bd;backdrop-filter:blur(4px)}
+#reportIssue form{float:right}
+#reportIssue h2{margin:0;font:700 29px Barlow,sans-serif}
+#reportIssue p,#reportIssue small{display:block;color:#a8bed0;line-height:1.5;margin:8px 0 16px}
+#reportIssue label{display:block;font-size:13px;font-weight:750;margin:15px 0}
+#reportIssue select,#reportIssue textarea{width:100%;display:block;padding:11px;margin-top:8px;border-radius:10px;border:1px solid #34516a;background:#0a131d;color:#eef6fa;font-size:14px;resize:vertical}
+#reportIssue summary{color:#74ead1;cursor:pointer}
+#reportIssue code{overflow-wrap:anywhere;user-select:all}
+#reportIssue div{display:flex;flex-wrap:wrap;gap:9px}
+#reportIssue button{flex:auto;min-height:42px;border:1px solid #33475b;border-radius:11px;background:#1a293a;color:white;padding:8px 12px;font-size:13px;font-weight:750}
+#reportIssue #issueSend{background:#ffaf58;color:#211609}
 #headQA svg{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;width:19px;height:19px}
 #headQA:hover{background:#5e3b24}
 body.map-home #headQA{margin-left:auto}

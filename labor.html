@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>WupperMap · Verkehrslabor</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08111c">
+<link rel="icon" href="icon.svg">
+<link rel="preload" href="manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="barlow.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="identity.css">
+<link rel="stylesheet" href="labor.css">
+<link rel="stylesheet" href="deck.css">
+<link rel="stylesheet" href="junction.css">
+<link rel="stylesheet" href="pilot.css">
+<link rel="stylesheet" href="observe.css">
+<link rel="stylesheet" href="frames.css">
+<script type="module" src="labor.mjs"></script>
+</head>
+<body>
+<header id="labtop">
+  <a class="word" href="./"><img src="icon.svg" width="36" height="36" alt="">WupperMap</a>
+  <a class="labhome" href="./">Überflug</a><a href="atlas.html">Stadtkarte</a><a href="pruefen.html">Prüfstand</a><a href="werkstatt.html">Werkstatt</a><a href="fahren.html">Testfahrt</a>
+  <div class="toptools">
+    <button id="community"><svg viewBox="0 0 24 24"><path d="M5 21V4m0 1q5-4 9-1 3 2 6 0v10q-3 2-6 0-5-3-9 0"/></svg>Melden</button>
+    <button id="copy" aria-label="Ansicht verlinken" title="Link kopieren"><svg viewBox="0 0 24 24"><path d="m8 16 8-8M10 6l2-2a5.66 5.66 0 0 1 8 8l-2 2m-4 4-2 2a5.66 5.66 0 0 1-8-8l2-2"/></svg></button>
+    <button id="labSound" aria-label="Ton einschalten" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="off" d="m16 10 5 5m0-5-5 5"/><path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+  </div>
+</header>
+<nav id="labnav" aria-label="Verkehrslabor">
+  <button data-tool="junction"><svg viewBox="0 0 24 24"><path d="M9 2v4a3 3 0 0 1-3 3H2m13-7v4a3 3 0 0 0 3 3h4M9 22v-4a3 3 0 0 0-3-3H2m13 7v-4a3 3 0 0 1 3-3h4"/></svg>Kreuzungen</button>
+  <button data-tool="deck"><svg viewBox="0 0 24 24"><path d="M2 12h20M6 4v16M18 4v16M2 10l4-5q6 10 12 0l4 5M3 20h6m6 0h6"/></svg>Bauwerke</button>
+  <button data-tool="pilot"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M3 10h18m-9 4v7m-8-9 8 7 8-7"/></svg>Testfahrer</button>
+  <button data-tool="frames"><svg viewBox="0 0 24 24"><path d="M3 19V5m0 14h18M6 14l4-6 4 4 6-7M6 17h14"/></svg>Leistung</button>
+  <button data-tool="versions"><svg viewBox="0 0 24 24"><path d="M6 8v8m12 0v-4a5 5 0 0 0-5-5h-1m3-3-3 3 3 3"/><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="19" r="2.5"/></svg>Vergleich</button>
+  <a href="pruefen.html?liste=1" class="labindex">Prüfliste ↗</a>
+</nav>
+<main><section id="stage" aria-live="off"><div class="waiting" role="status">Stadtdaten werden geladen …</div></section></main>
+<div id="toast" role="status" hidden></div>
+<dialog id="reportIssue"></dialog>
+</body></html>

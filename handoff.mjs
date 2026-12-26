@@ -1,6 +1,8 @@
 import {sample,resolve,xy} from './network.mjs'
 import {credit,geo,inspectRoute} from './draft.mjs'
 import {roadGLB,roadBuffers,roadOffset} from './road-glb.mjs'
+import {pilotComparison,pilotLabels} from './pilot.mjs'
+import {seamReport} from './seam.mjs'
 
 const blocking=new Set(['NO_SURFACE','CLEARANCE','HEIGHT_STEP','SAMPLING_GAP','FOLD','GLB_INVALID','DISCONNECTED','UNTESTABLE'])
 const names={FOLD:'Gefaltete Fahrbahn',NO_SURFACE:'Boden fehlt',CLEARANCE:'Radabstand zum Boden',HEIGHT_STEP:'Höhensprung',
@@ -79,6 +81,73 @@ function zip(files){
   return new Blob([...chunks,...directory,tail],{type:'application/zip'})
 }
 
+function pilotLink(url,run,station){
+  const query=new URLSearchParams({tool:'pilot',way:run.way})
+  if(run.segment)query.set('segment','1')
+  if(run.part)query.set('pilotpart',run.part)
+  query.set('s',station)
+  const page='labor.html?'+query
+  try{
+    const target=new URL(page,url)
+    if(['https:','http:'].includes(target.protocol)&&!target.username&&!target.password)
+      return target.href
+  }catch{ /* Local archives may have no public base URL. */ }
+  return page
+}
+
+function pilotEvidence(item,variant,url,files){
+  const text=['','## Automatische Modellfahrt','']
+  if(item.base.length<4){
+    text.push('Die Strecke ist kürzer als 4 m. Nur die geometrischen Prüfungen sind verfügbar.')
+    return {text,summary:{skipped:'TOO_SHORT',original:null,parts:[]}}
+  }
+  const result=pilotComparison(variant?item:{...item,proposal:null})
+  const status={pass:'Ohne Befund',warn:'Fahrgrenze erreicht',fail:'Fehler'}
+  const metre=n=>n.toFixed(2).replace('.',',')+' m'
+  text.push('Trocken, Zieltempo 50 km/h. Vier Räder prüfen die Modellfahrbahn 20-mal pro Sekunde.','')
+  function add(run){
+    const file=['pilot-before.json','pilot-a.json','pilot-b.json'][run.part]
+    const title=['Original','Teil A','Teil B'][run.part]
+    const loss=run.events.find(e=>e.code==='MISS'||e.code==='OUT')
+    const event=loss??run.events[0]
+    const link=pilotLink(url,run,event?.s??0)
+    const note=event?' · '+(loss?'Kontaktverlust':pilotLabels[event.code])+' bei '+metre(event.s):''
+    const replay=' · [Stelle im Testfahrer öffnen]('+link+')'
+    files.push([file,JSON.stringify(run)])
+    text.push('- ['+title+']('+file+') · '+status[run.status]+' · '+(run.finished?'Ziel erreicht':'abgebrochen')+
+      ' · '+run.checks+' Radprüfungen'+note+replay)
+    return {file,link,status:run.status,finished:run.finished,checks:run.checks,travel:run.travel,
+      elapsed:run.elapsed,firstLoss:loss?.s??null,firstEvent:run.events[0]?.code??null}
+  }
+  const summary={limit:result.original.limit,wet:result.original.wet,original:add(result.original),
+    parts:result.parts.map(add)}
+  text.push('','Kontaktverlust bedeutet, dass mindestens ein Rad die Modellfahrbahn verfehlt hat.')
+  if(variant){
+    Object.assign(summary,{finishAll:result.finishAll,cleanAll:result.cleanAll,seamTested:false})
+    text.push('Beide Teilfahrten starten separat aus dem Stand. Die Meterangaben beginnen pro Teil bei null. '+
+      'Die Fahrt über die Naht ist ungeprüft. Vor der Übernahme den Anschluss in der Ziel-Engine durchfahren.')
+  }
+  return {text,summary}
+}
+
+function seamNotes(seam){
+  if(!seam)return []
+  const number=v=>v.toFixed(2).replace('.',',')
+  const side=seam.outerSide==='right'?'rechts':'links'
+  const turn=seam.outerSide?' · '+number(Math.abs(seam.turnDeg))+'° nach '+(side==='links'?'rechts':'links'):''
+  return ['','## Anschluss bei '+number(seam.s)+' m'+turn,'',
+    'Die beiden 3D-Modelle sind an der Naht '+number(seam.widthA)+' m und '+number(seam.widthB)+' m breit. '+
+      'Ihre Randpunkte liegen links '+number(seam.leftGap)+' m und rechts '+number(seam.rightGap)+' m auseinander.',
+    '', 'In der Draufsicht bleiben entlang der geraden Randverbindungen links '+number(seam.leftOpen)+
+      ' m und rechts '+number(seam.rightOpen)+' m ungedeckt. Diese Abstände beschreiben die Ränder. '+
+      'Die beiden unmittelbar benachbarten Fahrbahnabschnitte überlappen sich in der Draufsicht auf '+
+      number(seam.overlapArea)+' m². Die Messung belegt keine Kollision im Spiel.',
+    '',seam.needsJoin?'Vor dem Einbau '+(seam.outerSide?'außen '+side+' ':'')+
+      'ein Verbindungsstück modellieren, überlappende Dreiecke bereinigen und den Übergang in beiden Richtungen prüfen.':
+      'Die Randpunkte stimmen bis auf 1 mm überein. Den Übergang in beiden Richtungen prüfen.',
+    '', 'Die lokalen XYZ-Koordinaten beider Kanten stehen in [seam.json](seam.json).']
+}
+
 export function evidence(item,split,url){
   const {row,base,proposal,name,whole}=item
   const variant=split&&proposal
@@ -97,14 +166,18 @@ export function evidence(item,split,url){
     }
     return record
   })
-  const review={schema:'wuppermap/review/1',name,way:row.way,scope:item.reference?'connected':'segment',credit,url,
+  const driving=pilotEvidence(item,variant,url,files)
+  const seam=variant?seamReport(item):null
+  if(seam)files.push(['seam.json',JSON.stringify(seam,null,2)])
+  const review={schema:'wuppermap/review/1',name,way:row.way,scope:item.reference?'connected':'segment',credit,url,pilot:driving.summary,
     width:6,axes:base.plan.axes,crs:'EPSG:25832 / NHN',original:row.issues,
-    splitAt:variant?proposal.s:null,issues,parts:deck}
+    splitAt:variant?proposal.s:null,seam,issues,parts:deck}
   const text=['# '+name,'',url,'','OSM '+row.way+' · '+base.length.toFixed(2)+' m · Modellbreite 6 m',
     variant?'Zwei getrennte Fahrbahnmodelle. Den gemeinsamen Knoten und die Übergänge vor der Übernahme in der Ziel-Engine prüfen.':
       'Ausgangsmodell der Straßenprüfung. Bei kritischen Befunden enthält das Paket nur Geometrie und Messdaten.',
     '',...deck.map((d,i)=>'- Abschnitt '+(i+1)+' · '+d.probes+' Messungen · Versatz XYZ in m ['+d.offset.map(v=>v.toFixed(4)).join(', ')+']'),
-    '','## Befunde',...issues.map(i=>'- '+label(i)+' · '+i.s.toFixed(1)+' m'+(i.delta==null?'':' · '+i.delta.toFixed(2)+(i.code==='GRADE'?' %':i.code==='TURN'?'°':' m'))),
+    ...driving.text,...seamNotes(seam),
+    '','## Befunde','',...issues.map(i=>'- '+label(i)+' · '+i.s.toFixed(1)+' m'+(i.delta==null?'':' · '+i.delta.toFixed(2)+(i.code==='GRADE'?' %':i.code==='TURN'?'°':' m'))),
     ...(issues.length?[]:['Keine Auffälligkeiten in diesem Modelltest.']),'','Richtungen und Anschlüsse in der Ziel-Engine separat prüfen. Die Höhen stammen aus dem Geländemodell. Messungen sind keine reale Testfahrt.',
     '','EPSG:25832 · NHN · '+base.plan.axes,credit,'https://www.openstreetmap.org/copyright','https://opendatacommons.org/licenses/odbl/1-0/']
   files.push(['review.json',JSON.stringify(review,null,2)],['Bericht.md',text.join('\n')+'\n'])

@@ -96,6 +96,10 @@ h3{font-size:16px;letter-spacing:-.025em}
 #save:hover{background:white}
 #save span{font-size:11px;border:1px solid #8394a8;padding:1px 5px;border-radius:4px}
 #contents{display:block;margin:10px 0 0;text-align:center;line-height:1.4}
+#communityActions{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:10px}
+#communityActions :is(a,button){background:none;border:none;color:#95e5d7;font-weight:700;font-size:13px;min-height:36px;padding:0 6px}
+#communityActions :is(a,button):hover{text-decoration:underline}
+@media(max-width:1100px){nav a:first-child,nav a:last-child{display:none}}
 #explain{width:min(92vw,520px);border:1px solid #3b5064;background:#101a26;color:var(--ink);border-radius:20px;padding:26px}
 dialog::backdrop{background:#030911b8;backdrop-filter:blur(5px)}
 #explain form{float:right}
@@ -138,3 +142,17 @@ dialog::backdrop{background:#030911b8;backdrop-filter:blur(5px)}
 }
 @media(max-width:730px){nav{display:none}.tools{gap:6px}#list{padding:0 11px}#help,#sound{width:38px;min-height:40px}}
 @media(max-width:379px){#list span{display:none}#list{width:40px}#elevation{display:none}.brand{font-size:17px}#map{min-height:414px}#counter{font-size:11px}#verdict{font-size:14px}}
+
+#joint{border-bottom:1px solid var(--line);margin-bottom:20px;padding-bottom:18px}
+#joint svg{width:51%;height:auto;background:radial-gradient(ellipse at center,#1c344b,#09121d);border-radius:11px}
+#joint .line{justify-content:flex-start;gap:7%;margin:12px 0}
+#joint dl,#joint dd{margin:0}
+#joint dl,#joint small{font-size:12px;color:var(--muted)}
+#joint dd{font:700 22px/1.2 Barlow,sans-serif;color:var(--ink);margin-bottom:5px}
+#joint small{display:block;line-height:1.55}
+#joint .runs{display:flex;gap:5px;margin-top:12px}
+#joint .runs a{flex:auto;justify-content:center;text-align:center;border-radius:8px;font-size:12px;min-height:44px;background:#1a293a;font-weight:800;padding:4px}
+#joint .runs a:hover{background:#243e56}
+#joint .runs .pass{color:var(--green)}
+#joint .runs .fail{color:var(--red)}
+#joint .runs .warn{color:var(--accent)}

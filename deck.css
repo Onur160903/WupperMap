@@ -1,0 +1,56 @@
+.deck{display:grid;grid-template-columns:minmax(0,1fr) clamp(330px,28vw,420px);height:100%;min-height:inherit;grid-template-rows:minmax(0,1fr);background:var(--bg);color:var(--ink)}
+.deck .dk-drawing{position:relative;min-width:0;min-height:0;overflow:hidden}
+.deck canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
+.deck .dk-bar,.deck .dk-heading,.deck .dk-legend,.deck .dk-turn{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.deck .dk-bar,.deck .dk-legend,.deck .dk-turn{position:absolute;left:16px;right:16px}
+.deck .dk-bar{top:14px}
+.deck .dk-bar strong,.deck .dk-heading h2{font:700 clamp(21px,2.1vw,30px)/1.1 Barlow,sans-serif;letter-spacing:-.02em;margin:0}
+.deck .dk-bar strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.deck .dk-legend{bottom:16px;justify-content:flex-start;gap:20px;font-size:12px;font-weight:600}
+.deck .dk-legend span{display:inline-flex;align-items:center;gap:6px}
+.deck .dk-legend span:before{content:"";display:inline-block;width:17px;height:3px;border-radius:4px;background:var(--mint)}
+.deck .dk-legend span:nth-child(2):before{background:var(--orange)}
+.deck .dk-legend span:nth-child(3):before{background:#95c9bf}
+.deck .dk-turn{bottom:47px;max-width:275px;left:auto;gap:8px;font-size:12px;color:var(--muted)}
+.deck .dk-turn input{width:125px}
+.deck .dk-panel{border-left:1px solid var(--line);background:var(--panel);padding:20px;overflow:auto;min-width:0;min-height:0;scrollbar-color:#456074 transparent}
+.deck button,.deck select{background:#142535;color:var(--ink);border:1px solid #364c5e;border-radius:9px;font-weight:650;font-size:13px;min-height:40px;padding:8px 11px;cursor:pointer;min-width:0}
+.deck select{width:100%;text-overflow:ellipsis}
+.deck button:hover:not(:disabled),.deck select:hover{border-color:var(--mint)}
+.deck button:disabled{opacity:.46;cursor:default}
+.deck .dk-bar button,.deck .dk-heading button{flex:none;padding:6px 11px;min-height:36px;font-size:12px}
+.deck .dk-heading button{background:transparent;color:var(--muted)}
+.deck .dk-pick{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px;margin:17px 0 8px}
+.deck .dk-sub,.deck .dk-info p,.deck #deck-check{font-size:12px;line-height:1.55;color:var(--muted);margin:8px 0 14px}
+.deck .dk-figures{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);padding-top:12px;gap:10px}
+.deck .dk-figures small{color:var(--muted);font-size:12px}
+.deck .dk-figures strong{display:block;font:700 26px/1.26 Barlow,sans-serif;font-variant-numeric:tabular-nums}
+.deck #deck-status{font-size:12px;margin:6px 0 9px}
+.deck #deck-apply{color:var(--mint);width:100%;margin-top:7px}
+.deck .dk-sliders{display:grid;gap:5px;margin-top:16px}
+.deck .dk-sliders label{font-size:13px;font-weight:600;display:grid;grid-template-columns:1fr auto;align-items:center;cursor:pointer}
+.deck .dk-sliders output{color:var(--mint);font-variant-numeric:tabular-nums;font-weight:700}
+.deck input[type=range]{accent-color:var(--mint);margin:0;min-width:0;cursor:ew-resize;height:26px}
+.deck .dk-sliders input{grid-column:1/-1;width:100%}
+.deck .dk-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.deck #deck-edit{grid-column:1/-1;background:var(--mint);color:#082522;border:0}
+.deck .dk-info{font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding:12px 0 8px}
+.deck .dk-info summary{cursor:pointer;color:var(--ink);font-weight:700}
+.deck .dk-info a{color:var(--mint)}
+@media(max-width:850px){
+  .deck{grid-template-columns:minmax(0,1fr);height:auto;grid-template-rows:clamp(325px,66vw,520px) auto}
+  .deck .dk-panel{overflow:visible;padding:17px 16px 30px;border:0;border-top:1px solid var(--line)}
+  .deck .dk-sliders{gap:7px}
+  .deck .dk-sliders input{height:30px}
+}
+@media(max-width:580px){
+  .deck .dk-turn{bottom:6px;right:12px}
+  .deck .dk-turn label{position:absolute;overflow:hidden;width:1px;height:1px;clip-path:inset(50%)}
+  .deck .dk-turn input{width:70px}
+  .deck .dk-legend{left:12px;bottom:12px;gap:10px;font-size:10px}
+  .deck .dk-legend span{gap:4px}
+  .deck .dk-legend span:before{width:11px}
+  .deck .dk-bar{top:10px;left:12px;right:12px}
+  .deck .dk-pick{grid-template-columns:94px minmax(0,1fr)}
+  .deck .dk-panel button,.deck select{font-size:12px;padding:7px;min-height:42px}
+}

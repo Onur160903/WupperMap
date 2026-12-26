@@ -1,3 +1,5 @@
+import {seamReport} from './seam.mjs'
+import {pilotComparison} from './pilot.mjs'
 import {loadCity} from './network.mjs'
 import {geo,surroundings} from './draft.mjs'
 import {inspectCase,critical,evidence,label} from './handoff.mjs'
@@ -5,6 +7,7 @@ import {unpackRelease} from './release-core.mjs'
 import {openQueue} from './queue.mjs'
 import {diorama,resize} from './diorama.mjs'
 import {createCues} from './audio.mjs'
+import {openIssue} from './community.mjs'
 
 const $=id=>document.getElementById(id)
 const fmt=(n,d=0)=>n.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d})
@@ -112,11 +115,39 @@ function play(){
   }
   anim=requestAnimationFrame(run)
 }
+function explainSeam(){
+  const panel=$('joint')
+  panel.hidden=!split
+  if(!split)return
+  const joint=seamReport(item),{a,b,cells}=joint
+  const origin=a.center
+  const vertices=cells.flat(2)
+  const scale=68/Math.max(...vertices.map(v=>Math.hypot(v[0]-origin[0],v[2]-origin[2])))
+  const point=p=>[(p[0]-origin[0])*scale+76,(p[2]-origin[2])*scale+76].join(',')
+  const faces=cells.map((pair,i)=>pair.map(face=>'<polygon points="'+face.map(point).join(' ')+'" fill="'+(i?'#62ebd3':'#83adff')+'" fill-opacity=".52"/>').join('')).join('')
+  const line=(u,v,color,dash='')=>'<polyline points="'+point(u)+' '+point(v)+'" stroke="'+color+'" stroke-width="2.25" stroke-dasharray="'+dash+'"/>'
+  panel.querySelector('svg').innerHTML=faces+line(a.left,a.right,'#afcaff')+line(b.left,b.right,ok)+
+    (joint.leftOpen>.001?line(a.left,b.left,error,'4 3'):'')+(joint.rightOpen>.001?line(a.right,b.right,error,'4 3'):'')
+  $('joinLeft').textContent=fmt(joint.leftOpen,2)+' m'
+  $('joinRight').textContent=fmt(joint.rightOpen,2)+' m'
+  $('joinArea').textContent=fmt(joint.overlapArea,2)+' m²'
+  const test=pilotComparison(item)
+  panel.querySelector('.runs').replaceChildren()
+  for(const [k,r] of [test.original,...test.parts].entries()){
+    const btn=document.createElement('a')
+    const event=r.events.find(e=>e.code==='MISS')??r.events[0]
+    btn.href='labor.html?tool=pilot&'+item.params+(k?'&pilotpart='+k:'')+(event?'&s='+event.s:'')
+    btn.textContent=['Original','Teil A','Teil B'][k]+' · '+({pass:'OK',warn:'Hinweis',fail:'Fehler'})[r.status]
+    btn.className=r.status
+    panel.querySelector('.runs').append(btn)
+  }
+}
 function describe(){
+  explainSeam()
   const issues=values(),fails=issues.filter(critical).length
   const {proposal}=item,has=!!proposal
-  $('verdict').textContent=fails?'Prüfung blockiert':split?'Teilung geprüft':issues.length?'Mit Hinweisen':'Modell unauffällig'
-  $('verdict').style.setProperty('--state',fails?error:split||!issues.length?ok:warning)
+  $('verdict').textContent=fails?'Prüfung blockiert':split?'Anschluss offen':issues.length?'Mit Hinweisen':'Modell unauffällig'
+  $('verdict').style.setProperty('--state',fails?error:split||issues.length?warning:ok)
   $('counter').textContent=fmt(count())+' Messungen'
   $('strip').replaceChildren()
   const buckets=44
@@ -147,7 +178,7 @@ function describe(){
     btn.onclick=()=>{stop();seek(p.s,p);tones.play(critical(p)?'fail':'mark');history.replaceState(null,'',link());map.reset()}
   }
   $('contents').textContent=fails?'GeoJSON, Messdaten und Bericht · GLB gesperrt':
-    (split?'2 GLB-Dateien':'3D-Modell als GLB')+', GeoJSON, Messdaten und Bericht'
+    split?'2 GLB-Dateien, GeoJSON, Nahtmaße, drei Fahrprotokolle und Bericht':'3D-Modell als GLB, GeoJSON, Messdaten und Bericht'
   $('edit').disabled=item.base.length<5||item.whole.draft.points.length>5000
   $('run').disabled=false
 }
@@ -169,6 +200,7 @@ function load(row,ref,variant=false,distance){
   $('seek').max=item.base.length
   $('editor').href='werkstatt.html?'+item.params
   $('drive').href='fahren.html?'+item.params
+  $('pilotLink').href='labor.html?tool=pilot&'+item.params
   document.title=item.name+' · WupperMap Prüfstand'
   map.load(item)
   change(variant,true)
@@ -259,6 +291,7 @@ async function start(){
       setTimeout(()=>URL.revokeObjectURL(a.href),12000)
     }catch(e){notice(e.message)}
   }
+  $('reportLink').onclick=()=>openIssue(link())
   $('share').onclick=async()=>{
     try{await navigator.clipboard.writeText(link());notice('Link mit Messposition kopiert.')}
     catch{history.replaceState(null,'',link());notice('Der aktuelle Link steht in der Adresszeile.')}
