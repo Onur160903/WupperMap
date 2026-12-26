@@ -16,7 +16,8 @@
   <a href="atlas.html" id="atlasLink" title="Straße in der Stadtkarte wählen" aria-label="Stadtkarte"><svg viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></svg><span>Stadtkarte</span></a>
   <button id="compare" title="Zwei Testläufe vergleichen" aria-label="Testläufe vergleichen"><svg viewBox="0 0 24 24"><path d="M5 8h15l-4-4M19 16H4l4 4"/></svg><span>Vergleichen</span></button>
   <button id="export" disabled><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Export</button>
-  <button id="preview" class="primary" disabled><svg viewBox="0 0 24 24"><path d="m7 4 12 8-12 8Z" fill="currentColor"/></svg><span>3D<span class="wide">-Testfahrt</span></span></button>
+  <button id="preview" aria-label="3D-Vorschau" disabled>3D<span class="wide">-Vorschau</span></button>
+  <button id="drive" class="primary" aria-label="Selbst fahren" disabled><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="2"/><path d="M3 10h18m-9 4v7M3 10c6 4 7 4 9 11m9-11c-6 4-7 4-9 11"/></svg><span>Fahren</span></button>
 </header>
 <main>
 <section id="stage" aria-label="Karteneditor">
@@ -54,7 +55,7 @@
     <button id="editTab" aria-pressed="false">Bearbeiten</button>
   </div>
   <section id="checkPanel">
-    <div class="row"><strong id="headline">Streckenprüfung</strong><button class="text" id="seeAll">Alle anzeigen</button></div>
+    <div class="row"><strong id="headline">Streckenprüfung</strong><button class="text" id="seeAll">Alle anzeigen</button><button id="variants" disabled>Varianten testen</button></div>
     <p id="description"></p><div id="findings"></div>
   </section>
   <section id="editPanel" hidden>
@@ -72,6 +73,19 @@
   <input type="file" id="file" accept=".json,.geojson" hidden></div>
 </aside>
 </main>
+<dialog id="lab"><form method="dialog"><button class="mini" aria-label="Schließen">×</button></form>
+<span class="kicker">Kurvenlabor</span><h2>Varianten testen</h2>
+<p id="labSummary" role="status"></p>
+<canvas id="sketch" aria-label="Bisheriger und vorgeschlagener Straßenverlauf"></canvas>
+<div id="labKey"><span>Aktuell</span><span>Auswahl</span><span id="labWidth"></span></div>
+<div class="labColumns"><span>Entwurf</span><span>Hinweise</span><span>Mit Befund</span></div>
+<div id="options"></div>
+<p id="labText"></p>
+<button id="applyVariant" class="primary" disabled>Auswahl übernehmen</button>
+<details><summary>Was wird verglichen?</summary>
+<p>„Hinweise“ zählt die Meldungen für den ganzen Entwurf. Die Zeit rechts zeigt, wie lange bei einer simulierten Fahrt im Trockenen mindestens ein Rad den Boden vermisst, die Spur verlässt oder die Höhe um mehr als 35 cm abweicht.</p>
+<p>Eine Änderung der Breite gilt für die gesamte Strecke. Abrunden verändert Kontrollpunkte in der Nähe. Prüfe den realen Verlauf separat. Änderungen lassen sich rückgängig machen.</p></details>
+</dialog>
 <dialog id="downloads"><form method="dialog"><button class="mini" aria-label="Schließen">×</button></form>
 <span class="kicker">Übergabe</span><h2>Strecke exportieren</h2><p id="exportNote"></p>
 <button id="geojson" class="card">GeoJSON <small>Linie, Breite und Höhenkorrekturen</small></button>

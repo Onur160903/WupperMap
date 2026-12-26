@@ -304,16 +304,145 @@ def check_workshop(browser, url, width, height):
     print(f"PASS workshop {width} x {height}", flush=True)
 
 
+def check_drive(browser, url, width, height):
+    import json
+    errors = []
+    phone = width <= 760
+    p = browser.new_page(viewport=dict(width=width, height=height), is_mobile=phone,
+                         has_touch=phone, locale="de-DE")
+    p.set_default_timeout(22000)
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    p.on("requestfailed", lambda r: print("drive request", r.url, r.failure, flush=True))
+    p.on("console", lambda m: print(m.text[:240], flush=True) if m.type == "error" else None)
+    p.on("response", lambda r: errors.append((r.status, r.url)) if r.status >= 400 else None)
+    el = p.locator
+    def click(name):
+        target = el("#"+name)
+        target.tap() if phone else target.click()
+
+    def snap(name):
+        if os.getenv("WUPPER_SHOTS"):
+            p.screenshot(path=str(Path(os.environ["WUPPER_SHOTS"])/f"{name}-{width}.png"))
+
+    def open_drive(search=""):
+        p.goto(url+"fahren.html"+search)
+        expect(el("#loading")).to_be_hidden(timeout=30000)
+        if os.getenv("WUPPER_REQUIRE_GL"):
+            expect(el("#world")).to_be_visible()
+        if os.getenv("WUPPER_FLAT"):
+            expect(el("#world")).not_to_be_visible()
+
+    def save():
+        with p.expect_download() as downloaded:
+            click("save")
+        return downloaded.value.path().read_bytes()
+
+    open_drive()
+    snap("drive")
+    if os.getenv("WUPPER_REQUIRE_GL"):
+        click("camera")
+        expect(el("#camera")).to_have_attribute("aria-pressed", "true")
+        click("camera")
+    click("sound")
+    expect(el("#sound")).to_have_attribute("aria-pressed", "true")
+    if phone:
+        session = p.context.new_cdp_session(p)
+        def touch(action, *keys):
+            points=[]
+            for i,key in enumerate(keys):
+                b=el("#"+key).bounding_box()
+                points.append({"x":b["x"]+b["width"]/2,"y":b["y"]+b["height"]/2,"id":i+1})
+            session.send("Input.dispatchTouchEvent",dict(type=action,touchPoints=points))
+        touch("touchStart","gas")
+        p.wait_for_function('document.querySelector("#number").textContent*1 > 16')
+        touch("touchStart","gas","right")
+        p.wait_for_timeout(680)
+        touch("touchEnd")
+        click("flag")
+    else:
+        p.keyboard.down("w")
+        p.wait_for_function('document.querySelector("#number").textContent*1 > 16')
+        p.keyboard.down("d")
+        p.wait_for_timeout(680)
+        p.keyboard.up("w")
+        p.keyboard.up("d")
+        p.keyboard.press("m")
+    p.wait_for_timeout(190)
+    click("menu")
+    expect(el("#panel")).to_be_visible()
+    run=json.loads(save())
+    assert any(e["code"]=="MARK" for e in run["events"])
+    assert max(a[3] for a in run["samples"])>.1
+    assert not run["automatic"]
+    click("watch")
+    click("replayPlay")
+    p.wait_for_function('document.querySelector("#seek").valueAsNumber > 0.1')
+    click("back")
+    click("resume")
+    click("menu")
+    click("restart")
+    expect(el("#intro")).to_be_visible()
+    open_drive("?gap=1&sky=rain&review=1")
+    expect(el("#replayNote")).to_contain_text("Bodenkontakt")
+    snap("missing")
+    click("back")
+    data=save()
+    report=json.loads(data)
+    assert report["finished"] and report["automatic"]
+    assert report["events"][0]["wheels"]==["VR","HR"]
+    click("restart")
+    click("menu")
+    def load(content):
+        el("#recording").set_input_files(dict(name="drive.json",mimeType="application/json",buffer=content))
+    load(b'{}')
+    expect(el("#fileStatus")).to_be_visible()
+    load(data)
+    expect(el("#replayNote")).to_contain_text("Bodenkontakt")
+    click("edit")
+    expect(el("#name")).to_have_value("Westkotter Straße",timeout=35000)
+    expect(el("#station")).to_contain_text("m")
+    p.goto(url+"werkstatt.html?way=717470328&at=40.89708&segment=1&lab=1")
+    expect(el("#options button")).to_have_count(6,timeout=35000)
+    el("#options button").filter(has_text="Breite 4 m").click()
+    expect(el("#labText")).to_contain_text("0 Spurfehler")
+    snap("variants")
+    click("applyVariant")
+    expect(el("#issuesCount")).to_have_text("6")
+    click("drive")
+    expect(el("#intro")).to_be_visible(timeout=35000)
+    click("menu")
+    click("instant")
+    expect(el("#replay")).to_be_visible()
+    click("back")
+    trial=json.loads(save())
+    assert trial["width"]==4 and trial["finished"] and 0<trial["faultSeconds"]<1
+    p.goto(url+"atlas.html")
+    expect(el("#query")).to_be_enabled(timeout=35000)
+    el('[data-layer="bend"]').click()
+    expect(el("#spots .bend").first).to_be_visible()
+    el('[data-layer="none"]').click()
+    expect(el("#spots button")).to_have_count(0)
+    el('[data-layer="height"]').click()
+    el("#spots button").filter(has_text="!").first.click()
+    expect(el("#build")).to_contain_text("Kurvenlabor")
+    assert not errors,errors
+    p.close()
+    print(f"PASS drive {width} x {height}",flush=True)
+
+
 def main():
     with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
         import shutil
         shutil.copytree(Path(__file__).with_name("city"), Path(folder)/"city")
         for name in ("index.html", "atlas.html", "atlas.mjs","sky.mjs","drive.mjs","audio.mjs","cinema.css","import.mjs","atlas.css","network.mjs", "style.css", "icon.svg", "map.mjs", "route.mjs", "data.json", "westkotter.xyz",
                      "werkstatt.html","werkstatt.mjs","werkstatt.css","editor-map.mjs","draft.mjs","tracks.mjs","mesh.mjs",
+                     "fahren.html","fahren.css","fahren.mjs","motorsport.mjs","trial.mjs","trial-view.mjs","lab.mjs","variants.mjs",
                      "relief.json", "scene.mjs", "buildings.mjs", "surface.mjs", "road-check.mjs", "probe.mjs"):
             (Path(folder) / name).write_bytes(Path(__file__).with_name(name).read_bytes())
         handler = functools.partial(Handler, directory=folder)
-        with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        class LocalServer(ThreadingHTTPServer):
+            request_queue_size = 64
+        with LocalServer(("127.0.0.1", 0), handler) as server:
             threading.Thread(target=server.serve_forever, daemon=True).start()
             browser = pw.chromium.launch(executable_path=os.getenv("WUPPER_CHROME"),
                                          args=["--disable-webgl"] if os.getenv("WUPPER_FLAT") else [])
@@ -322,10 +451,15 @@ def main():
                     if os.getenv("WUPPER_ONLY") and str(w) not in os.getenv("WUPPER_ONLY").split(","):
                         continue
                     url = f"http://127.0.0.1:{server.server_port}/"
+                    if os.getenv("WUPPER_DRIVE_ONLY"):
+                        check_drive(browser, url, w, h)
+                        continue
                     if not os.getenv("WUPPER_STUDIO_ONLY"):
                         check(browser, url, w, h)
                     if w in (1440, 412, 320) and not os.getenv("WUPPER_VIEW_ONLY"):
                         check_workshop(browser, url, w, h)
+                        if not os.getenv("WUPPER_STUDIO_ONLY"):
+                            check_drive(browser, url, w, h)
             finally:
                 browser.close()
                 server.shutdown()

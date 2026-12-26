@@ -89,6 +89,25 @@ p{font-size:13px;line-height:1.55;color:var(--low);margin:7px 0 14px}
 .offset{margin:14px 0}
 #lift{width:78px;background:#1b2b3e;border:var(--edge);border-radius:9px;padding:8px;font-size:16px}
 #reverse{width:100%}
+#variants{border-color:#67edcc66;color:var(--teal);font-size:12px;padding:0 10px;min-height:36px}
+#variants:disabled{display:none}
+#lab{width:min(520px,95vw);padding:21px}
+#lab p{font-size:13px;margin:6px 0 11px}
+#sketch{display:block;width:100%;height:clamp(85px,16vh,185px);position:static;background:#0b1524;border:var(--edge);border-radius:14px}
+#labKey{display:flex;align-items:center;gap:14px;font-size:12px;color:var(--gold);margin:7px 0 14px}
+#labKey span:nth-child(2){color:var(--teal)}
+#labWidth{margin-left:auto;color:var(--low)}
+.labColumns{display:grid;grid-template-columns:1fr 64px 78px;text-align:right;font-size:12px;gap:5px;width:100%;color:var(--low);padding:5px 10px}
+.labColumns span:first-child{text-align:left}
+#options button{margin:4px 0;min-height:40px;border-radius:10px;font-size:13px;color:var(--ink);background:linear-gradient(to left,#8ba9ce22 var(--bar),transparent var(--bar)),#142235}
+#options button[aria-pressed=true]{border-color:#78e6d3;background:#153b3e;color:var(--teal)}
+#options button span:last-child{color:var(--gold)}
+#applyVariant{width:100%}
+#lab details{font-size:13px;margin-top:12px}
+@media(max-width:390px){#lab{padding:14px}.labColumns{grid-template-columns:1fr 53px 62px;padding:5px}.labColumns,#options button{font-size:11px}#checkPanel .row{gap:4px;flex-wrap:wrap}#checkPanel strong{font-size:13px}}
+#preview{gap:0}
+@media(max-width:410px){#drive span{display:none}header #drive{padding-inline:10px}header{gap:4px}header #export svg{display:none}}
+@media(max-width:354px){header #brand{display:none}}
 #files{gap:8px;margin-top:auto;border-top:var(--edge);padding-top:17px}
 #files button{flex:1;padding:0 5px;font-size:13px}
 dialog{background:var(--base);color:var(--ink);max-height:86dvh;overflow:auto;border:var(--edge);padding:24px;border-radius:23px;width:min(470px,94vw);box-shadow:0 15px 90px #0006}

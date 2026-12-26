@@ -1,6 +1,6 @@
 // Local effects only. Every moving sound follows the animation clock.
 export function createAudio(button,volume){
-  let context,bus,air,filter,motor,osc,road,rumble,enabled=false,moving=false,wet=false
+  let context,bus,air,filter,motor,osc,road,rumble,skid,enabled=false,moving=false,wet=false
   const level=()=>Number(volume.value)/100
   function aim(param,value,seconds=.08){
     param.setTargetAtTime(value,context.currentTime,seconds)
@@ -14,6 +14,7 @@ export function createAudio(button,volume){
     aim(air.gain,moving?.34:0,.14)
     aim(motor.gain,moving?.085:0,.11)
     aim(road.gain,moving&&wet?.13:0,.18)
+    if(!moving)aim(skid.gain,0,.025)
   }
   function setup(){
     const Ctx=window.AudioContext||window.webkitAudioContext
@@ -39,6 +40,9 @@ export function createAudio(button,volume){
     const splash=context.createBiquadFilter()
     splash.type='bandpass';splash.frequency.value=2900;splash.Q.value=.85
     road=channel();wind.connect(splash).connect(road)
+    const tire=context.createBiquadFilter()
+    tire.type='bandpass';tire.frequency.value=1270;tire.Q.value=3
+    skid=channel();wind.connect(tire).connect(skid)
     wind.start()
     motor=channel()
     osc=context.createOscillator();rumble=context.createOscillator()
@@ -105,6 +109,14 @@ export function createAudio(button,volume){
   return {effect,carry,travel(active,rain){
     moving=active;wet=rain
     sync()
+  },drive(speed,braking,slip){
+    if(!enabled||!moving)return
+    const rev=52+Math.min(6.4,speed%6.4)*14+Math.floor(speed/6.4)*7
+    aim(osc.frequency,rev,.075);aim(rumble.frequency,rev*.502,.09)
+    aim(motor.gain,.068+speed*.0019,.08)
+    aim(filter.frequency,240+speed*27,.12)
+    aim(air.gain,.08+speed*.011,.12)
+    aim(skid.gain,Math.min(.4,slip*.36+(braking?speed*.009:0)),.04)
   },update(pace,slope){
     if(!enabled||!moving)return
     const f=56+pace*43+Math.min(.2,Math.max(-.2,slope))*80

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a1120">
+  <title>WupperMap · Testfahrt</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="fahren.css">
+  <script type="module" src="fahren.mjs"></script>
+</head>
+<body>
+<main>
+  <canvas id="world" aria-hidden="true"></canvas>
+  <canvas id="hud" aria-label="Fahrbahn und Testauto"></canvas>
+  <div id="shade"></div>
+  <div id="loading" role="status">Teststrecke wird geladen …</div>
+  <header>
+    <a class="icon" id="exit" href="./" title="Zur Streckenansicht" aria-label="Zur Streckenansicht"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></a>
+    <div id="title"><span class="over">WupperMap <i>/</i> Testfahrt</span><h1 id="street">Wuppertal</h1></div>
+    <button id="camera" class="icon" title="Kamera wechseln (C)" aria-label="Kamera wechseln"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+    <button id="sound" class="icon" aria-label="Ton einschalten" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="off" d="m16 10 5 5m0-5-5 5"/><path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+    <button id="menu" class="icon" aria-label="Pause und Einstellungen" title="Pause (Esc)" disabled><svg viewBox="0 0 24 24"><path class="heavy" d="M8 5v14m8-14v14"/></svg></button>
+  </header>
+  <section id="progress" aria-label="Streckenfortschritt">
+    <div id="sprint"><b id="timer">0:00,00</b><span id="delta"></span></div>
+    <div id="gauge"><div id="done"></div></div>
+    <div id="sector"><svg viewBox="0 0 24 24"><path d="M4 21V4m1 1c6-4 9 2 15-1v10c-6 3-9-3-15 1"/></svg><b id="gates"></b><span id="distance"></span></div>
+  </section>
+  <aside id="mapBlock">
+    <canvas id="radar" aria-label="Strecke und nächste Kontrollpunkte"></canvas>
+    <div id="turn"><svg viewBox="0 0 24 24"><path id="direction" d="M12 21V4m-7 7 7-7 7 7"/></svg><span><b id="corner"></b><small id="limit"></small></span></div>
+  </aside>
+  <div id="alerts" role="status" hidden></div>
+  <div id="checks">
+    <div id="wheels" aria-label="Kontakt an vier Rädern"><i></i><i></i><i></i><i></i></div>
+    <div><b id="contact">Bereit</b><small id="findings">4 Radprüfer</small></div>
+  </div>
+  <div id="speed">
+    <svg viewBox="0 0 180 140" aria-hidden="true">
+      <path d="M20 119a76 76 0 1 1 140 0" pathLength="130" class="rail"/>
+      <path d="M20 119a76 76 0 1 1 140 0" pathLength="130" id="arc"/>
+      <path d="M28 115a67 67 0 1 1 124 0" pathLength="130" class="ticks"/>
+    </svg>
+    <b id="number">0</b><span>KM/H</span><em id="gear">N</em>
+  </div>
+  <div id="intro" hidden>
+    <div class="over" id="type">Teststrecke</div>
+    <h2 id="goal">Durch alle Tore</h2>
+    <p id="controlsText">Gas geben zum Starten. Die Lenkhilfe folgt dem Straßenverlauf.</p>
+    <button id="auto"><svg viewBox="0 0 24 24"><path d="m7 4 12 8-12 8Z" fill="currentColor"/></svg>Automatischer Testlauf</button>
+  </div>
+  <section id="steering" class="pad" aria-label="Lenkung">
+    <button id="left" data-key="A" aria-label="Links lenken"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button>
+    <button id="right" data-key="D" aria-label="Rechts lenken"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+  </section>
+  <section id="pedals" class="pad" aria-label="Pedale">
+    <button id="brake" data-key="S" aria-label="Bremsen"><svg viewBox="0 0 24 24"><path d="M6 5v14m6-14v14m6-14v14"/></svg></button>
+    <button id="gas" data-key="W" aria-label="Gas geben"><svg viewBox="0 0 24 24"><path d="m5 17 7-7 7 7M5 10l7-7 7 7"/></svg></button>
+  </section>
+  <button class="icon" id="flag" aria-label="Problemstelle markieren" title="Markieren (M)" disabled><svg viewBox="0 0 24 24"><path d="M5 21V4m1 1c5-4 9 2 14-1v10c-5 3-9-3-14 1"/></svg><span>Markieren</span></button>
+  <div id="keys">A D &nbsp; Lenken <i>/</i> W S &nbsp; Gas und Bremse <i>/</i> M &nbsp; Markieren</div>
+  <footer><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap-Mitwirkende</a> · <a href="https://www.govdata.de/dl-de/zero-2-0">Geobasis NRW</a></footer>
+  <section id="replay" hidden>
+    <div class="row"><button id="replayPlay" aria-label="Aufzeichnung abspielen">Start</button><b id="replayAt"></b><button id="back">Zum Bericht</button></div>
+    <input id="seek" type="range" min="0" max="1" step=".01" value="0" aria-label="Position in der Aufzeichnung">
+    <div id="pins"></div>
+    <div class="row"><span id="replayNote"></span><button id="edit">In Werkstatt öffnen</button></div>
+  </section>
+</main>
+<dialog id="panel">
+  <div class="over" id="status">Testfahrt</div>
+  <h2 id="result">Pause</h2>
+  <p id="summary"></p>
+  <div id="summaryData"></div>
+  <div class="row"><button id="resume" class="primary">Weiterfahren</button><button id="restart">Neu starten</button><a id="next" hidden>Weiter</a></div>
+  <div id="results">
+    <div class="row"><button id="watch">Aufzeichnung</button><button id="save">Messdaten · JSON</button></div>
+    <h3 id="logTitle">Prüfstellen</h3>
+    <div id="log"></div>
+    <details><summary>Zwischenzeiten</summary><div id="splits"></div></details>
+  </div>
+  <div id="tools">
+    <button id="instant">Schnellprüfung</button>
+    <button id="openRun">Fahrt laden</button>
+    <input id="recording" type="file" accept=".json" hidden>
+  </div>
+  <p id="fileStatus" role="status" hidden></p>
+  <h3>Testbedingungen</h3>
+  <div class="row" id="sky">
+    <button data-sky="0">Abend</button><button data-sky="1">Nacht</button><button data-sky="2">Regen</button>
+  </div>
+  <p>Der Wechsel von Wetter oder Testlücke startet eine neue Fahrt. Sichere bei Bedarf zuerst die Messdaten.</p>
+  <div class="row"><a id="gap" href="?gap=1">Lückentest</a><a id="quality" href="?eco=1">Sparmodus</a></div>
+  <label class="row">Lautstärke<input id="volume" type="range" min="0" max="80" value="32"></label>
+  <details><summary>Steuerung und Messung</summary>
+    <p>W und S oder die Pfeiltasten geben Gas und bremsen. Halte A oder D, um die Spur zu wechseln. Die Lenkhilfe folgt der Kurve und führt dich beim Loslassen zur Mitte. Bei Regen sinkt die Bodenhaftung.</p>
+    <p>Mit M markierst du Stellen, C wechselt die Kamera und Esc pausiert. In der Aufzeichnung kannst du jeden Zeitpunkt ansehen und die Stelle in der Werkstatt öffnen.</p>
+    <p>Das Modell tastet an vier Rädern die erzeugte Fahrbahn ab. Außerhalb von Start und Ziel bleiben Räder ungeprüft. Über 35 cm Höhenabweichung gibt es einen Hinweis. Gebäude, Verkehr und Federung sind keine Kollisionsobjekte. Die Fahrt gilt jeweils für den gewählten Abschnitt.</p>
+  </details>
+  <a id="overview" href="./">Zur Streckenansicht</a>
+</dialog>
+</body></html>

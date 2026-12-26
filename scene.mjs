@@ -1,6 +1,7 @@
 import {makeSky} from './sky.mjs'
 import {buildings} from './buildings.mjs'
 import {borders,faces} from './surface.mjs'
+import {circuit,vehicleBuffer} from './motorsport.mjs'
 
 const sin = Math.sin, cos = Math.cos, min = Math.min, max = Math.max
 const clamp = (x, a, b) => min(b,max(a,x))
@@ -15,7 +16,15 @@ uniform vec3 eye, right, up, forward;
 uniform vec2 lens;
 uniform float lights;
 varying vec4 color;
+#ifdef CIRCUIT
+varying highp vec3 xyz;
+varying highp float material;
+#endif
 void main(){
+#ifdef CIRCUIT
+  xyz=p;
+  material=rgb.a;
+#endif
   vec3 v = p-eye;
   float d = dot(v,forward);
   gl_Position = vec4(dot(v,right)*lens.x,dot(v,up)*lens.y,d*1.001-3.0015,d);
@@ -27,6 +36,9 @@ void main(){
   vec3 tint=dusk?vec3(1.05,.95,1.15):rain?vec3(.68,.87,.96):vec3(.61,.78,1.04);
   vec3 base=rgb.xyz;
   if(rgb.a<.9)base*=tint;
+#ifdef CIRCUIT
+  if(rgb.a>.83)base=rgb.xyz;
+#endif
   if(rgb.a>.45&&rgb.a<.8)base+=rain?vec3(.09,.17,.21):vec3(.07,.04,.025);
   color=vec4(mix(base,fog,max(haze,edge)),1.-edge);
   if(lights>0.) {
@@ -38,21 +50,74 @@ const fragment = `
 precision mediump float;
 varying vec4 color;
 uniform highp float lights;
+#ifdef CIRCUIT
+varying highp vec3 xyz;
+varying highp float material;
+uniform highp vec4 pilot;
+uniform highp vec3 eye;
+uniform highp float mode,braking;
+highp float grain(highp vec2 p){
+  highp vec3 q=fract(vec3(p.xyx)*.1031);
+  q+=dot(q,q.yzx+33.33);
+  return fract((q.x+q.y)*q.z);
+}
+#endif
 void main(){
   if(lights>0.) {
     float r=length(gl_PointCoord-.5)*2.;
     float power=exp(-r*r*120.)+.255*exp(-r*r*6.);
     gl_FragColor=vec4(color.xyz*power,1.);
-  } else gl_FragColor=color;
+  } else {
+    gl_FragColor=color;
+#ifdef CIRCUIT
+    vec2 d=xyz.xy-pilot.xy;
+    float along=dot(d,pilot.zw);
+    float across=abs(dot(d,vec2(pilot.w,-pilot.z)));
+    if(abs(material-.196)<.014){
+      // Avoid drawing foreground facades across the chase camera.
+      if(along<.2 && length(xyz-eye)<length(pilot.xy-eye.xy)+2.4 && across<5.)discard;
+    }
+    if(abs(material-.878)<.008){
+      float sheen=smoothstep(.57,1.08,abs(across));
+      float sunset=1.-step(.5,mode);
+      float glass=step(color.r,color.b)*step(color.r,.31);
+      float roof=smoothstep(-1.6,-.18,along)*(1.-smoothstep(.2,.8,along));
+      vec3 tint=color.rgb*(.82+.17*sunset+.2*sheen);
+      tint+=glass*vec3(.11,.18,.26)*(roof+.2);
+      tint+=vec3(.3,.24,.14)*smoothstep(.88,1.,sheen)*sunset*.5;
+      tint+=vec3(.07,.12,.19)*exp(-abs(across-.34-along*.23)*18.)*(.45+roof);
+      gl_FragColor=vec4(tint,1.);
+    }
+    if(abs(material-.329)<.01){
+      float wet=step(1.5,mode);
+      float r=grain(floor(xyz.xy*94.));
+      float detail=1.-smoothstep(8.,70.,abs(along));
+      float seam=grain(floor(xyz.xy*vec2(4.,12.)));
+      vec3 tint=color.rgb*(.88+.12*seam)+(r-.5)*.045*detail;
+      float beam=smoothstep(.6,3.,along)*(1.-smoothstep(6.,34.,along));
+      beam*=1.-smoothstep(1.,2.+.17*max(0.,along),across);
+      tint+=vec3(.31,.41,.53)*beam*(.35+.2*min(mode,1.)+wet*.2);
+      float glow=exp(-abs(across-.65)*2.5)*smoothstep(1.6,2.4,-along)*exp(-max(0.,-along-2.)*(.92-wet*.55));
+      tint+=vec3(.89,.056,.031)*glow*(.21+braking*.63+wet*.31)*(.6+seam*.6);
+      float contact=length(vec2(across,along*.445));
+      tint*=.24+.76*smoothstep(.75,1.56,contact);
+      float ripple=grain(floor(xyz.xy*vec2(19.,34.)));
+      tint+=wet*vec3(.09,.16,.23)*(.25+.75*ripple)*smoothstep(1.2,4.5,contact);
+      tint+=vec3(.20,.13,.06)*smoothstep(2.,2.85,across)*(.33+.48*wet)*detail;
+      tint+=vec3(.09,.15,.18)*wet*pow(max(0.,1.-abs(across-1.6)*.52),3.)*seam;
+      gl_FragColor=vec4(tint,1.);
+    }
+#endif
+  }
 }`
 
-function program(gl) {
+function program(gl,driving) {
   const result = gl.createProgram()
   for (const [type, source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]) {
     const shader = gl.createShader(type)
-    gl.shaderSource(shader,source)
+    gl.shaderSource(shader,(driving?'#define CIRCUIT\n':'')+source)
     gl.compileShader(shader)
-    if (!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error('Shader compilation failed')
+    if (!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
     gl.attachShader(result,shader)
     gl.deleteShader(shader)
   }
@@ -74,10 +139,44 @@ export function interpolator(relief) {
   }
 }
 
+// The decorative street mesh follows a coarse grid. Suppress raised corners
+// at junctions near the circuit without changing any measured road heights.
+function backdrop(course,terrain){
+  if(!course)return terrain
+  const {route,width}=course,near=new Map()
+  const key=(x,y)=>Math.floor(x/16)*10000+Math.floor(y/16)
+  const path=route.slice()
+  for(const [a,b] of [[route[0],route[1]],[route.at(-1),route.at(-2)]]){
+    const length=Math.hypot(a[0]-b[0],a[1]-b[1])
+    for(let d=3;d<=15;d+=3)path.push(a.map((x,i)=>mix(x,b[i],-d/length)))
+  }
+  for(const p of path){
+    const k=key(p[0],p[1])
+    for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++){
+      const bin=k+x*10000+y
+      if(!near.has(bin))near.set(bin,[])
+      near.get(bin).push(p)
+    }
+  }
+  return (x,y)=>{
+    const z=terrain(x,y),pts=near.get(key(x,y))
+    if(!pts)return z
+    let best=(width/2+5)**2,level=z
+    for(const p of pts){
+      const d=(p[0]-x)**2+(p[1]-y)**2
+      if(d<best){best=d;level=p[2]-.85}
+    }
+    return min(level,z)
+  }
+}
+
 // One interleaved buffer for the entire static city, with a second material pass for streets.
 function geometry(data,relief) {
   const ground = interpolator(relief)
+  const lower=backdrop(data.course,ground)
   const palette = {
+    tarmac:[55,60,74],paint:[215,225,230],kerb:[242,140,68],slate:[43,54,75],
+    beacon:[255,130,48],reflect:[190,222,255],aqua:[67,255,214],fault:[14,8,21],caution:[255,60,47],
     draftRoad:[42,103,109], guide:[110,248,214],
     earth:[20,33,49], roof:[74,96,132], wall:[55,69,101], ridge:[148,159,189],
     window:[12,23,42], lit:[255,181,96], blue:[143,214,255], roads:[34,44,64], major:[48,61,82],
@@ -97,7 +196,9 @@ function geometry(data,relief) {
     const light=material==='lit'
     const rgb=light&&Math.sin(a[0]*2+a[1]*3+a[2])>.79?palette.blue:palette[material]
     const bottom=material==='wall'?min(a[2],b[2],c[2]):0
-    const type=light?255:material==='major'||material==='roads'?150:0
+    const type=light?255:material==='major'||material==='roads'?150:material==='tarmac'?84:
+      data.course&&['wall','ridge','window','roof','leaves','bark'].includes(material)?50:
+      ['aqua','reflect','beacon','caution'].includes(material)?255:['slate','fault','kerb','paint'].includes(material)?190:0
     for (const point of b ? [a,b,c] : [a]) {
       floats[offset++] = point[0]
       floats[offset++] = point[1]
@@ -184,8 +285,8 @@ function geometry(data,relief) {
         let a,b
         for(let k=0;k<=steps;k++) {
           const u=x+dx*k/steps-dy/length*offset, v=y+dy*k/steps+dx/length*offset
-          const c=[u+nx,v+ny,ground(u+nx,v+ny)+rise]
-          const d=[u-nx,v-ny,ground(u-nx,v-ny)+rise]
+          const c=[u+nx,v+ny,lower(u+nx,v+ny)+rise]
+          const d=[u-nx,v-ny,lower(u-nx,v-ny)+rise]
           if(k) {
             const shade=tone==='roads'||tone==='major'?.95+.18*cos((u+v)*.19):1
             if(tone!=='stripe'||k%2){
@@ -208,7 +309,7 @@ function geometry(data,relief) {
       }
     }
   }
-  if(data.width){
+  if(data.width&&!data.course){
     // Same strip topology as the OBJ. The small visual lift clears the base map.
     const edges=borders(data.route,data.width)
     const raised=([x,y,z])=>[x,y,z+.64]
@@ -225,6 +326,7 @@ function geometry(data,relief) {
   }
   buildings(data,relief,ground,emit)
   const lamps=[]
+  if(data.course)circuit(data.course,emit,lamps,data.eco)
   for(const key of ['roads','major']) for(const line of data[key]){
     let remaining=12
     for(let i=1;i<line.length;i++) {
@@ -233,6 +335,10 @@ function geometry(data,relief) {
       while(remaining<distance) {
         const side=key==='major'?4.9:2.7
         const u=x+(dx*remaining-dy*side)/distance, v=y+(dy*remaining+dx*side)/distance
+        if(data.course&&data.route.some(p=>(p[0]-u)**2+(p[1]-v)**2<(data.course.width/2+1.5)**2)){
+          remaining+=key==='major'?31:49
+          continue
+        }
         const z=ground(u,v)
         const lamp=[u,v,z+5.4]
         if(!data.eco&&Math.abs(u)<760&&Math.abs(v)<760){
@@ -253,7 +359,7 @@ function geometry(data,relief) {
     }
   }
   const count=offset/4
-  for(const [p,power] of lamps)emit(p,null,null,'lit',power)
+  for(const [p,power,kind='lit'] of lamps)emit(p,null,null,kind,power)
   return {bytes:bytes.subarray(0,offset*4),count}
 }
 
@@ -298,15 +404,17 @@ export function createScene(canvas, data, relief) {
   const gl=canvas.getContext('webgl',{alpha:false, antialias:!data.eco, preserveDrawingBuffer:false})
   if (!gl) return null
   const sky=makeSky(gl)
-  const prog=program(gl)
-  const uniforms=Object.fromEntries(['eye','forward','right','up','lens','lights','mode'].map(k=>[k,gl.getUniformLocation(prog,k)]))
+  const prog=program(gl,!!data.course)
+  const uniforms=Object.fromEntries(['eye','forward','right','up','lens','lights','mode','pilot','braking'].map(k=>[k,gl.getUniformLocation(prog,k)]))
+  const carBuffer=data.course?gl.createBuffer():null
+  const vehicle=data.course?vehicleBuffer():null
   const buffer=gl.createBuffer()
   gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
   const mesh=geometry(data,relief)
   gl.bufferData(gl.ARRAY_BUFFER,mesh.bytes,gl.STATIC_DRAW)
-  function bind(){
+  function bind(source=buffer){
   gl.useProgram(prog)
-  gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
+  gl.bindBuffer(gl.ARRAY_BUFFER,source)
   for(const [name,type,norm,offset] of [['p',gl.FLOAT,false,0],['rgb',gl.UNSIGNED_BYTE,true,12]]) {
     const index=gl.getAttribLocation(prog,name)
     gl.enableVertexAttribArray(index)
@@ -315,7 +423,7 @@ export function createScene(canvas, data, relief) {
   }
   gl.enable(gl.DEPTH_TEST)
   gl.clearColor(.064,.102,.164,1)
-  return view => {
+  return (view,car) => {
     const quality=min(data.eco?1:1.7,devicePixelRatio||1,Math.sqrt((data.eco?440000:2350000)/(canvas.clientWidth*canvas.clientHeight)))
     const width=Math.round(canvas.clientWidth*quality), height=Math.round(canvas.clientHeight*quality)
     if(canvas.width!==width||canvas.height!==height) {
@@ -327,6 +435,10 @@ export function createScene(canvas, data, relief) {
     sky(view,data.mode||0)
     bind()
     gl.uniform1f(uniforms.mode,data.mode||0)
+    if(car){
+      gl.uniform4f(uniforms.pilot,car.x,car.y,sin(car.yaw),cos(car.yaw))
+      gl.uniform1f(uniforms.braking,car.brake?1:0)
+    }
     for (const k of ['eye','forward','right','up']) gl.uniform3fv(uniforms[k],view[k])
     gl.uniform2fv(uniforms.lens,view.lens)
     gl.uniform1f(uniforms.lights,0)
@@ -340,5 +452,16 @@ export function createScene(canvas, data, relief) {
     gl.drawArrays(gl.POINTS,mesh.count,mesh.bytes.byteLength/16-mesh.count)
     gl.disable(gl.BLEND)
     gl.depthMask(true)
+    if(car&&vehicle){
+      const body=vehicle(car)
+      bind(carBuffer)
+      gl.bufferData(gl.ARRAY_BUFFER,body.bytes,gl.DYNAMIC_DRAW)
+      gl.uniform1f(uniforms.lights,0)
+      gl.drawArrays(gl.TRIANGLES,0,body.count)
+      gl.uniform1f(uniforms.lights,height*view.lens[1]*(car.brake?.34:.145))
+      gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE)
+      gl.drawArrays(gl.POINTS,body.count,2)
+      gl.disable(gl.BLEND);gl.depthMask(true)
+    }
   }
 }

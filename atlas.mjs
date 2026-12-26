@@ -27,6 +27,64 @@ function init(net,report,tracks){
     if(!prior||length(net,w[4])>length(net,prior[4]))byName.set(w[0],w)
   }
   const names=[...byName].sort((a,b)=>a[0].localeCompare(b[0],'de'))
+  const byId=new Map(ways.map(w=>[w[2],w]))
+  function station(row){
+    const w=byId.get(row.way),a=w[4]
+    let remaining=row.s
+    for(let i=1;i<a.length;i++){
+      const [x,y]=xy(net,a[i-1]),[u,v]=xy(net,a[i])
+      const d=Math.hypot(u-x,v-y)
+      if(d&&d>=remaining)return {row,w,x:x+(u-x)*remaining/d,y:y+(v-y)*remaining/d}
+      remaining-=d
+    }
+    const [x,y]=xy(net,a.at(-1))
+    return {row,w,x,y}
+  }
+  const sets={height:tracks.flags.map(station),bend:tracks.folds.map(station),none:[]}
+  let layer='height'
+  function switchLayer(name){
+    layer=name
+    for(const button of document.querySelectorAll('#layers button'))
+      button.setAttribute('aria-pressed',String(button.dataset.layer===layer))
+    queue()
+  }
+  for(const button of document.querySelectorAll('#layers button'))button.onclick=()=>switchLayer(button.dataset.layer)
+  function showSpots(){
+    const groups=[]
+    if(!from&&!active)for(const loc of sets[layer]){
+      const [u,v]=screen(loc.x,loc.y)
+      if(u<0||u>W||v<0||v>H)continue
+      const nearby=groups.find(g=>Math.hypot(g.u-u,g.v-v)<35)
+      if(nearby)nearby.items.push(loc)
+      else groups.push({u,v,items:[loc]})
+    }
+    const host=$('spots')
+    while(host.children.length>groups.length)host.lastChild.remove()
+    groups.forEach(({u,v,items},i)=>{
+      const {row,w}=items[0],many=items.length>1
+      const b=host.children[i]||host.appendChild(document.createElement('button'))
+      b.style.left=u+'px';b.style.top=v+'px';b.className=layer
+      b.textContent=many?items.length:'!'
+      b.title=many?items.length+' Prüfstellen vergrößern':(row.name||'OSM '+row.way)+' · '+fmt(Math.round(row.s))+' m'
+      b.setAttribute('aria-label',b.title)
+      b.onclick=()=>{
+        if(many&&z<4){
+          x=items.reduce((s,p)=>s+p.x,0)/items.length;y=items.reduce((s,p)=>s+p.y,0)/items.length
+          z=Math.min(4,z*3.3);queue();return
+        }
+        if(many){
+          list.replaceChildren(...items.map(({row,w})=>{
+            const item=document.createElement('button')
+            item.textContent=(row.name||'OSM '+row.way)+' · '+fmt(Math.round(row.s))+' m'
+            item.onclick=()=>choose(w,row)
+            return item
+          }))
+          list.hidden=false
+        }else choose(w,row)
+      }
+    })
+    $('layers').hidden=!!from||!!active
+  }
   let x,y,z,W,H,active,from,highlight,ids,queued=false
   const screen=(a,b)=>[W/2+(a-x)*z,H*.46-(b-y)*z]
   const fit=()=>Math.min((W-38)/21200,(H-230)/16700)
@@ -78,6 +136,7 @@ function init(net,report,tracks){
     }
     const bar=[5000,2000,1000,500,200,100,50,20,10].find(v=>v*z<Math.min(110,W*.21))||10
     $('scale').style.width=bar*z+'px';$('scale').textContent=bar>=1000?bar/1000+' km':bar+' m'
+    showSpots()
   }
   function queue(){if(!queued){queued=true;requestAnimationFrame(draw)}}
   function resize(){
@@ -114,9 +173,10 @@ function init(net,report,tracks){
     history.replaceState(null,'','atlas.html')
     queue()
   }
-  function choose(w){
+  function choose(w,issue=null){
     active=w
     const params=new URLSearchParams({way:w[2]})
+    if(issue)params.set('segment','1')
     if(from)params.set('from',from[2])
     const line=resolve(net,params)
     ids=line.ids
@@ -127,8 +187,17 @@ function init(net,report,tracks){
     $('actions').hidden=false
     $('start').textContent=from?'Neuer Start':'Als Start'
     $('open').hidden=!d;$('open').href='./?'+params
+    $('drive').hidden=!d;$('drive').href='fahren.html?'+params
     $('build').href=d?'werkstatt.html?'+params:'werkstatt.html'
     $('build').querySelector('span').textContent=d?'Strecke bearbeiten':'Straßenwerkstatt öffnen'
+    if(issue){
+      params.set('at',issue.s)
+      if(issue.lane)params.set('lane',issue.lane)
+      $('build').href='werkstatt.html?'+params+'&lab=1'
+      $('build').querySelector('span').textContent='Im Kurvenlabor vergleichen'
+      $('kind').textContent='Modellprüfung · '+fmt(Math.round(issue.s*10)/10)+' m'
+      $('summary').textContent=issue.lane?lanes[issue.lane]+' · '+fmt(Math.round(issue.delta*1000)/10)+' cm Höhenabweichung':'Mindestens ein Dreieck der Fahrbahn kippt um.'
+    }
     highlight=null
     if(d){
       highlight=new Path2D()
@@ -255,6 +324,7 @@ function init(net,report,tracks){
   resize();new ResizeObserver(resize).observe(c)
   from=ways.find(w=>w[2]===Number(params.get('from')))
   const w=ways.find(w=>w[2]===Number(params.get('way')))
-  if(w)choose(w)
+  if(params.get('layer')==='bend'||params.get('layer')==='none')switchLayer(params.get('layer'))
+  if(w)choose(w,params.has('segment')&&params.has('at')?[...tracks.flags,...tracks.folds].find(p=>p.way===w[2]&&p.s===Number(params.get('at'))):null)
   if(params.has('review'))$('flag').click()
 }

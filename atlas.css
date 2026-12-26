@@ -3,6 +3,18 @@ body{background:#091421}
 #atlas:active{cursor:grabbing}
 #home{font-size:23px;font-weight:650;letter-spacing:-.9px;display:flex;align-items:center;gap:10px;text-decoration:none}
 #flag{margin-left:auto}
+#spots{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#spots button{position:absolute;transform:translate(-50%,-50%);padding:0;pointer-events:auto;border:2px solid #fb997e;background:#481e22;color:white;font-size:12px;width:26px;height:26px;min-height:26px;box-shadow:0 0 0 6px #ff72504d,0 1px 14px #081727}
+#spots .bend{border-color:#ffbf69;background:#4f351e;box-shadow:0 0 0 4px #ffb75a44,0 1px 12px #081727}
+#spots button:hover{background:#a23a28}
+#spots button:after{content:"";position:absolute;inset:-6px}
+#layers{position:absolute;top:97px;left:4%;display:flex;align-items:center;padding:3px;border:var(--rim);border-radius:24px;background:#0d1929ed;gap:2px}
+#layers button{font-size:13px;border:0;padding:0 12px;min-height:36px;color:#c5d3e2;background:none;gap:6px}
+#layers button[aria-pressed=true]{color:white;background:#2c3a50}
+#layers button[data-layer=height]:before,#layers button[data-layer=bend]:before{content:"";width:8px;height:8px;display:inline-block;background:#ff8676;border-radius:50%}
+#layers button[data-layer=bend]:before{background:#ffbb69}
+@media(max-width:850px){#layers{top:128px}#layers button{padding:0 10px;font-size:12px}}
+@media(max-height:500px){#layers{top:60px}#layers button{min-height:29px;font-size:11px}}
 #flag:before{content:"";width:8px;height:8px;background:var(--amber);border-radius:100%}
 .finder{position:absolute;left:50%;transform:translateX(-50%);top:23px;width:min(410px,44vw);z-index:3}
 .finder label,#list,#choice{border:var(--rim);background:#0d1929f5;box-shadow:0 12px 38px #050b1670;border-radius:20px}
@@ -18,7 +30,8 @@ input::placeholder{color:#c6d1de}
 #summary{font-size:14px;color:#c4d2e0;margin:6px 0 0}
 #actions{display:flex;gap:10px;margin-top:16px}
 #actions>*{flex:1;padding:0 10px;white-space:nowrap}
-#open{background:#ffb566;color:#1c1613}
+#drive{background:#ffb566;color:#1c1613}
+@media(max-width:410px){#actions{gap:6px}#actions>*{padding:0 5px}}
 nav button{font-size:22px}
 #scale{border-bottom:2px solid #d5e0ed;text-align:center;margin-right:auto}
 #issues button{border-color:var(--amber);color:var(--amber);margin:8px 0}

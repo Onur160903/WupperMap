@@ -10,6 +10,34 @@ WupperMap turns street geometry into repeatable tests for a 3D driving environme
 <img src="./flight.png" width="30%" alt="A test flight with terrain profile">
 </p>
 
+### Drive the test track
+
+[**Drive in Barmen**](https://onur160903.github.io/WupperMap/fahren.html) · [**Replay a missing road surface in rain**](https://onur160903.github.io/WupperMap/fahren.html?sky=rain&gap=1&review=1) · [**Try six bend designs**](https://onur160903.github.io/WupperMap/werkstatt.html?way=717470328&segment=1&at=40.89708&lab=1)
+
+<p align="center">
+<img src="./drive.png" width="30%" alt="A player-controlled orange fastback on the starting grid in Barmen">
+<img src="./missing.png" width="30%" alt="The replay stops at a missing right front contact on wet pavement">
+<img src="./variants.png" width="30%" alt="Bend comparison with the four-metre road selected">
+</p>
+
+Select **Selbst fahren** in the viewer or **Fahren** in the atlas or workshop. Hold the accelerator to start. The steering assist follows the route. Steer to move across the surface and brake before tight bends. The forward-only simulation measures four wheel positions against a generated road mesh at 90 fixed steps per simulated second. The same test also runs without graphics.
+
+| Action | Keyboard | Touch |
+| --- | --- | --- |
+| Accelerate / brake | W / S or ↑ / ↓ | Right pedals |
+| Steer left / right | A / D or ← / → | Left buttons, simultaneously with the pedals |
+| Mark a problem | M | Flag |
+| Chase / overhead camera | C | Camera |
+| Pause, replay and export | Esc | Pause |
+
+**Try a failure.** The rain example removes triangles on the right. It recomputes the run locally, then opens the first contact loss in the replay. Scrub through the event and watch the front and rear wheel indicators. Choose **Zum Bericht** to see events and gate times, or **In Werkstatt öffnen** to inspect the alignment. The injected gap belongs only to the test. The workshop receives the underlying route.
+
+The pause menu lets you change conditions and run a quick check before driving. A weather, quality or gap change restarts the section. Export a recording first. **Fahrt laden** reopens it locally on the same road, section, surface and rain setting. Manual clean sector times for built-in roads stay in local browser storage. Recordings and custom roads are never uploaded.
+
+**Compare a change.** Choose **Höhen** or **Kurven** on the atlas to see clustered findings. Select one location and enter the bend lab. It tests width changes and local corner smoothing before touching the draft. On OSM way 717470328, narrowing the strip from 6 m to 4 m reduces the static warning count from 16 to 6. The simulated time with at least one wheel warning drops from 1.58 s to 0.94 s. This result is specific to the sample, thresholds and vehicle. It does not establish a correct real-world width. Only **Auswahl übernehmen** updates the draft, with undo available.
+
+The simulation uses route-relative steering, simplified grip and a rigid wheelbase. Buildings, traffic, suspension and crash response are outside its scope. The dedicated drive mode differs from the original **Kamerafahrt**, which follows the centreline at a fixed playback rate. For automation, see [headless driving tests](./INTEGRATION.md#headless-driving-tests).
+
 ### Edit a road and reproduce a finding
 
 <img align="right" width="216" src="./workshop.png" alt="Road workshop on a phone showing Hochstraße, elevation, checkpoints and two steep sections">
@@ -34,7 +62,7 @@ The editor checks both wheel tracks at ±0.80 m and the centre. It also flags ad
 <img src="./rain.png" width="30%" alt="Rain mode, street lamps and a blue road surface">
 </p>
 
-Use the car button to switch between the aerial camera and a close view of the 3D route marker. Press **Losfahren** to follow the route. The inset shows your progress along the active section. The vehicle follows the sampled line automatically, with no steering or physical collision response. The camera can pass through geometry on sharp bends. Street lights, markings, trees, the vehicle, weather and the distant horizon are illustrative.
+In the original viewer, use the car button to switch between the aerial camera and a close view of the 3D route marker. Press **Losfahren** to follow the route. The inset shows your progress along the active section. The vehicle follows the sampled line automatically, with no steering or physical collision response. The camera can pass through geometry on sharp bends. Street lights, markings, trees, the vehicle, weather and the distant horizon are illustrative.
 
 The sky button cycles through dusk, night and rain. The speaker enables local Web Audio effects, with volume under **Details**. Air and low engine tones track motion and slope. Rain adds filtered noise. The inspector uses distinct success and warning sounds. No microphones, external sound files or background music are used. Playback starts muted and the browser may require another tap after loading a new section.
 
@@ -133,7 +161,7 @@ python -B -m unittest -v
 node --test
 ```
 
-Optional browser checks use Playwright in a Python virtual environment. They exercise touch controls, profile playback, graph changes and keyboard access at five viewport sizes from 320 to 1440 pixels wide. Workshop tests at 320, 412 and 1440 pixels cover drawing, undo, import, all four exports, mesh comparison and jumping from a report to the 3D camera.
+Optional browser checks use Playwright in a Python virtual environment. They exercise touch controls, profile playback, graph changes and keyboard access at five viewport sizes from 320 to 1440 pixels wide. Workshop tests at 320, 412 and 1440 pixels cover drawing, undo, import, all four exports, mesh comparison and jumping from a report to the 3D camera. The drive checks include keyboard and simultaneous touch inputs, recording import, replay, the injected gap and applying a bend variant.
 
 ```sh
 python -m pip install playwright
