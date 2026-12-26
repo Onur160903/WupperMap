@@ -39,8 +39,8 @@ try {
     $('load').textContent='Stadtmodell und Gelände werden geladen …'
     let net=await loadCity(true)
     if(params.get('way')==='-1'){
-      const {importLine}=await import('./import.mjs')
-      net=importLine(net,JSON.parse(sessionStorage.getItem('line')))
+      const {importLine,lineSlot}=await import('./import.mjs')
+      net=importLine(net,JSON.parse(sessionStorage.getItem(lineSlot(params))))
     }
     start(...model(net,params))
   }else{
@@ -96,6 +96,7 @@ function start(data,relief) {
   const editor=new URL('werkstatt.html',location.href)
   editor.searchParams.set('way',params.get('way')||'241095951')
   if(params.has('from'))editor.searchParams.set('from',params.get('from'))
+  if(params.has('piece'))editor.searchParams.set('piece',params.get('piece'))
   if(params.get('segment')==='1')editor.searchParams.set('segment','1')
   for(const id of ['studio','studioDetails']){
     const link=$(id)
@@ -172,7 +173,7 @@ function start(data,relief) {
       else {
         history.replaceState(null,'',u)
         const run=new URL('fahren.html',location.href)
-        for(const k of ['way','from','segment','part','sky','eco','at'])if(u.searchParams.has(k))run.searchParams.set(k,u.searchParams.get(k))
+        for(const k of ['way','from','segment','part','sky','eco','at','piece'])if(u.searchParams.has(k))run.searchParams.set(k,u.searchParams.get(k))
         $('drive').href=run.href
         run.searchParams.set('review','1')
         $('instant').href=run.href
@@ -409,7 +410,8 @@ function start(data,relief) {
       $('remaining').textContent=fmt(total-point[3])+' m'
       const ahead=routeAt(route,Math.min(total,point[3]+10))
       const slope=(ahead[2]-point[2])/Math.max(1,ahead[3]-point[3])
-      audio.update(Math.min(1,point[3]/30,(total-point[3])/32),slope)
+      audio.update(Math.min(1,point[3]/30,(total-point[3])/32),slope,
+        total/(run?8:33),three&&follow)
     }
     slider.value=Math.round(point[3])
     $('height').textContent=(data.width?'Fahrbahn ':'Gelände ')+fmt(point[2],1)+' m'

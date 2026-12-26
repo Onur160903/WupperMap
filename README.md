@@ -1,5 +1,19 @@
 # WupperMap
 
+[**Open the road inspector**](https://onur160903.github.io/WupperMap/pruefen.html) · [**Explore 17,603 sections**](https://onur160903.github.io/WupperMap/pruefen.html?liste=1) · [**Download the Bachstraße example**](https://onur160903.github.io/WupperMap/bachstrasse.zip)
+
+### Can a car stay on this road?
+
+On Bachstraße, a 136.7° turn folds the inside of a six-metre road mesh. Select **Teilung testen** to inspect two separate strips. Both pass the geometry check, with two grade warnings still visible. The junction itself needs a separate test in the target game. Switch between the two parts, open a test drive or download the models and measurements.
+
+<p align="center">
+<img src="./review.png" width="31%" alt="Original road with a folded triangle at 132.7 metres">
+<img src="./compare.png" width="31%" alt="Two test strips separated at the bend with 180 probes">
+<img src="./queue.png" width="31%" alt="Interactive citywide release inspection with 169 flagged sections">
+</p>
+
+The current map snapshot covers 1,621 km and 1,164,735 model probes across 17,603 individual ways. The [release check](./INTEGRATION.md#citywide-release-check) records 9,847 clear sections, 7,587 with warnings and 169 with critical findings. **Teilung testen** filters 74 single ways with a viable split for inspection. Three connected reference routes are tested separately. The counts describe this model only.
+
 [**Road workshop**](https://onur160903.github.io/WupperMap/werkstatt.html) · [**Explore Wuppertal**](https://onur160903.github.io/WupperMap/atlas.html) · [**Fly across town**](https://onur160903.github.io/WupperMap/?from=39065676&way=241105910) · [Surface inspector](https://onur160903.github.io/WupperMap/?way=717470328&check=1) · [Engine integration](./INTEGRATION.md) · [CI](https://github.com/Onur160903/WupperMap/actions/workflows/checks.yml)
 
 WupperMap turns street geometry into repeatable tests for a 3D driving environment. Pick a street, connect two points on the road network or load a local GeoJSON line. The inspector compares the expected surface with vertical collision hits. The demo builds its own road mesh. You can also supply measurements from an engine.
@@ -201,6 +215,9 @@ This export is for tools that impose a maximum 3D step. It cannot determine whet
 `python build.py` requests a fresh, bounded Overpass extract and downloads missing DGM1 tiles. `python build.py --offline` reuses both local caches. Then run `python relief.py` and `python export_xyz.py`. Raw responses may contain additional OSM tags and stay outside Git. New data can change node IDs, ways and measurements. Review the data diff and corresponding regression checks before publishing a refresh.
 
 ### Sources and rights
+
+- The interface bundles [Manrope](./OFL-Manrope.txt) and [Barlow Condensed](./OFL-Barlow.txt) under the SIL Open Font License 1.1. Sound effects are synthesized locally with Web Audio and start muted.
+- The [Bachstraße example](./bachstrasse.zip) includes the original line, two independent road models, contact measurements and open map data under the same terms as the other exports below.
 
 - Street and background geometry © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), obtained via [Overpass](https://overpass-api.de/). Reference snapshot on 26 December 2026 at 21:20:18 UTC. City snapshot at 21:49:39 UTC.
 - Ground elevation from Geobasis NRW, [DGM1 Web Coverage Service](https://www.wcs.nrw.de/geobasis/wcs_nw_dgm?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCapabilities), [Data licence Germany – Zero 2.0](https://www.govdata.de/dl-de/zero-2-0).

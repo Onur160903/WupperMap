@@ -10,7 +10,27 @@ function stripe(emit,a,b,c,d,material,shade=1){
 
 export function circuit(track,emit,lamps,eco=false){
   const {route,edges,triangles,width,gates,missing}=track
-  for(const [a,b,c] of triangles)emit(lifted(a),lifted(b),lifted(c),'tarmac')
+  // Bake a light falloff at the surveyed cross sections. Reuse the same
+  // station indices for lamp posts, so pools stay put while the vehicle turns.
+  const posts=new Set(),surface=new Map()
+  let lighting=14
+  for(let i=1;i<route.length;i++)if(route[i][3]>=lighting){
+    posts.add(i)
+    lighting+=34
+  }
+  const sites=[...posts].map(i=>route[i][3])
+  let next=0
+  for(let i=0;i<route.length;i++){
+    const s=route[i][3]
+    while(next<sites.length&&sites[next]<s)next++
+    const d=Math.min((sites[next]??Infinity)-s,s-(sites[next-1]??-Infinity))
+    const intensity=1/(1+(d/5.6)**2)
+    surface.set(edges[i][0],[0,intensity])
+    surface.set(edges[i][1],[1,intensity])
+    surface.set(route[i],[.5,intensity])
+  }
+  for(const [a,b,c] of triangles)emit(lifted(a),lifted(b),lifted(c),'tarmac',1,
+    [surface.get(a),surface.get(b),surface.get(c)])
   const solid=(a,b,c,d,m,t=1)=>stripe(emit,a,b,c,d,m,t)
   function beam(p,q,r,m){
     const shift=(v,x,y)=>[v[0]+x,v[1]+y,v[2]]
@@ -45,7 +65,7 @@ export function circuit(track,emit,lamps,eco=false){
         .56+j*.19+.22*sin(k*.8976+seed))
     }
   }
-  let lighting=14,green=8
+  let green=8
   for(let i=1;i<route.length;i++){
     const s=route[i][3],prev=route[i-1][3]
     const open=missing&&s>missing[0]&&prev<missing[1]
@@ -75,7 +95,7 @@ export function circuit(track,emit,lamps,eco=false){
         if(!route.some(p=>Math.hypot(base[0]-p[0],base[1]-p[1])<width/2+1.15))
           tree(base,i+side)
       }
-      if(s>=lighting){
+      if(posts.has(i)){
         const pole=map(i,x+side*1.21,.945)
         const top=lifted(pole,5.75)
         const light=map(i,x-side*.55,6.61)
@@ -92,7 +112,6 @@ export function circuit(track,emit,lamps,eco=false){
         lamps.push([lifted(p,.86),.24,side>0?'beacon':'reflect'])
       }
     }
-    if(s>=lighting)lighting+=34
     if(s>=green)green+=16
   }
   for(const s of gates){
@@ -139,14 +158,14 @@ function model(){
     const a=face(z-h/2),b=face(z+h/2)
     link(a,b,c);cap(a,c);cap(b,d)
   }
-  const dark=0x101524,steel=0x39435a,chrome=0xcad3dc
+  const dark=0x0b111c,steel=0x34445d,chrome=0xcad3dc
   const body=(y,w,h)=>[[-w*.87,y,.16],[w*.87,y,.16],[w,y,.38],[w,y,h-.125],
     [w*.87,y,h],[-w*.87,y,h],[-w,y,h-.125],[-w,y,.38]]
   const sections=[body(-2.28,.88,.86),body(-1.88,1.005,.98),body(-1.26,1.015,1.04),
     body(.55,.955,.92),body(1.37,1.01,.92),body(2.07,.965,.8),body(2.29,.87,.61)]
-  cap(sections[0],0xe85a16);cap(sections.at(-1),0xff9424)
+  cap(sections[0],0xe35118);cap(sections.at(-1),0xff9424)
   for(let i=1;i<sections.length;i++)link(sections[i-1],sections[i],
-    [dark,0x55261c,0xdc490b,0xff8616,0xffab29,0xffc252,0xff6411,0x902b0c])
+    [dark,0x55261c,0xe3490e,0xff891c,0xffa52f,0xffd184,0xff6913,0x902b0c])
   const glass=(y,w,h,t)=>[[-w,y,h],[w,y,h],[w*.875,y,t],[-w*.875,y,t]]
   const rear=glass(-1.67,.88,.975,1.03),top=glass(-.57,.82,1,1.43),next=glass(.46,.79,.92,1.405),front=glass(1.27,.85,.91,.94)
   link(rear,top,[dark,0x1e2b43,0x283954,0x212f47])
@@ -157,6 +176,7 @@ function model(){
     quad([side*.87,-1.72,1.02],[side*.64,-1.72,1.02],[side*.63,-.575,1.444],[side*.735,-.575,1.444],0xff881a)
     quad([side*.72,-.575,1.45],[side*.622,-.575,1.45],[side*.597,.46,1.42],[side*.703,.46,1.42],0xffa51f)
     box(side*.962,.69,1.06,.22,.21,.115,dark,0xff9424)
+    box(side*1.005,.577,1.063,.127,.022,.065,steel,chrome)
     box(side*.97,0,.235,.085,1.93,.115,dark,steel)
     box(side*.51,-2.015,1.025,.066,.18,.24,dark)
     box(side*.635,-2.282,.65,.5,.047,.165,dark)
@@ -175,11 +195,21 @@ function model(){
     box(side*.847,-2.336,.669,.026,.014,.124,-1)
     box(side*.559,-2.333,.634,.051,.014,.027,chrome)
     box(side*.858,-2.274,.373,.108,.115,.049,-1)
+    // Recessed rear vents and satin wing endplates.
+    box(side*.758,-2.315,.438,.181,.039,.096,dark)
+    box(side*.991,-2.012,1.15,.049,.245,.097,steel,0xf7a43c)
+    for(let i=0;i<2;i++)box(side*(.21+.194*i),-2.329,.156,.033,.18,.158,dark,steel)
+    quad([side*.756,-1.908,.981],[side*.903,-1.902,.925],
+      [side*.847,-2.16,.842],[side*.69,-2.16,.911],0xd34c18)
   }
   box(0,-2.31,.182,1.79,.16,.111,dark,steel)
-  box(0,-2.01,1.152,2.048,.177,.056,dark,0x505568)
+  box(0,-2.01,1.152,2.048,.177,.056,dark,0x55647a)
+  box(0,-2.101,1.17,1.96,.018,.02,chrome)
   box(0,-.644,1.443,.45,.054,.04,-1)
-  box(0,-1.301,1.201,1.05,.012,.013,0x60718c)
+  for(let j=0;j<4;j++){
+    const t=.26+j*.137
+    box(0,-1.67+1.1*t,1.037+.4*t,1.19-.11*t,.011,.008,0x566981)
+  }
   for(const side of [-1,1])for(const forward of [-1,1]){
     out=[]
     parts.push({side,forward,out})

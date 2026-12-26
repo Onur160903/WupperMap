@@ -494,6 +494,93 @@ def check_drive(browser, url, width, height):
     print(f"PASS drive {width} x {height}",flush=True)
 
 
+def check_review(browser,url,width,height):
+    import io, json, zipfile
+    p=browser.new_page(viewport=dict(width=width,height=height),locale="de-DE",
+                       is_mobile=width<760,has_touch=width<760)
+    errors=[]
+    p.on("pageerror",lambda e: errors.append(str(e)))
+    p.on("response", lambda r: errors.append((r.status, r.url)) if r.status >= 400 else None)
+    el=p.locator
+    p.set_default_timeout(22000)
+
+    def click(name):
+        el("#"+name).click()
+
+    def shot(name):
+        if os.getenv("WUPPER_SHOTS"):
+            p.screenshot(path=str(Path(os.environ["WUPPER_SHOTS"])/f"{name}-{width}.png"))
+
+    def bundle(count):
+        with p.expect_download() as downloaded:
+            click("save")
+        with zipfile.ZipFile(io.BytesIO(downloaded.value.path().read_bytes())) as z:
+            assert not z.testzip()
+            assert len([n for n in z.namelist() if n.endswith(".glb")])==count
+            return json.loads(z.read("review.json"))
+
+    p.goto(url+"pruefen.html")
+    expect(el("#list")).to_be_enabled(timeout=40000)
+    p.evaluate("document.fonts.ready")
+    expect(el("#street")).to_have_text("Bachstraße")
+    expect(el("#counter")).to_have_text("177 Messungen")
+    assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    shot("proof")
+    click("sound")
+    expect(el("#sound")).to_have_attribute("aria-pressed","true")
+    click("play")
+    expect(el("#play")).to_have_attribute("aria-pressed","true")
+    click("play")
+    click("in")
+    click("angle")
+    expect(el("#angle")).to_have_text("3D")
+    click("angle")
+    click("reset")
+    assert bundle(0)["splitAt"] is None
+    click("try")
+    expect(el("#counter")).to_have_text("180 Messungen")
+    expect(el("#summary")).to_contain_text("0 kritisch")
+    p.evaluate("window.scrollTo(0,0)")
+    shot("corrected")
+    click("partB")
+    entry=bundle(2)
+    assert len(entry["issues"])==2 and 128<entry["splitAt"]<129
+    p.goto(entry["url"])
+    expect(el("#partB")).to_have_attribute("aria-pressed","true",timeout=35000)
+    p.evaluate("sessionStorage.setItem('line','existing-import')")
+    click("run")
+    expect(el("#street")).to_contain_text("Teil B",timeout=35000)
+    assert p.evaluate("sessionStorage.getItem('line')") == "existing-import"
+    p.goto(entry["url"])
+    expect(el("#list")).to_be_enabled(timeout=35000)
+    click("partA")
+    click("edit")
+    expect(el("#name")).to_have_value("Bachstraße · Teil A", timeout=35000)
+    assert p.evaluate("sessionStorage.getItem('line')") == "existing-import"
+    click("preview")
+    expect(el("h1").first).to_contain_text("Teil A", timeout=30000)
+    p.goto(entry["url"])
+    expect(el("#list")).to_be_enabled(timeout=35000)
+    click("list")
+    expect(el("#qCount")).to_contain_text("169")
+    shot("city-review")
+    click("qNext")
+    expect(el("#qPage")).to_contain_text("2 /")
+    el('#queue button[data-filter="proposal"]').click()
+    expect(el("#qCount")).to_contain_text("74 Treffer")
+    el('#queue button[data-filter="refs"]').click()
+    el("#qSearch").fill("Westkotter")
+    el('#qList button[data-way="241095951"]').click()
+    expect(el("#street")).to_have_text("Westkotter Straße")
+    assert len(bundle(1)["parts"])==1
+    click("list")
+    el("#qList button").first.click()
+    expect(el("#verdict")).to_contain_text("blockiert")
+    assert not errors,errors
+    p.close()
+    print("PASS review",width,flush=True)
+
+
 def main():
     with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
         import shutil
@@ -501,6 +588,8 @@ def main():
         for name in ("index.html", "atlas.html", "atlas.mjs","sky.mjs","drive.mjs","audio.mjs","cinema.css","import.mjs","atlas.css","network.mjs", "style.css", "icon.svg", "map.mjs", "route.mjs", "data.json", "westkotter.xyz",
                      "werkstatt.html","werkstatt.mjs","werkstatt.css","editor-map.mjs","draft.mjs","tracks.mjs","mesh.mjs","road-glb.mjs","road-webgl.mjs",
                      "fahren.html","fahren.css","fahren.mjs","motorsport.mjs","trial.mjs","trial-view.mjs","lab.mjs","variants.mjs",
+                     "identity.css","barlow.woff2","manrope.woff2","pruefen.html","pruefen.css","pruefen.mjs",
+                     "diorama.mjs","queue.mjs","queue.css","release-core.mjs","handoff.mjs",
                      "relief.json", "scene.mjs", "buildings.mjs", "surface.mjs", "road-check.mjs", "probe.mjs"):
             (Path(folder) / name).write_bytes(Path(__file__).with_name(name).read_bytes())
         handler = functools.partial(Handler, directory=folder)
@@ -515,6 +604,9 @@ def main():
                     if os.getenv("WUPPER_ONLY") and str(w) not in os.getenv("WUPPER_ONLY").split(","):
                         continue
                     url = f"http://127.0.0.1:{server.server_port}/"
+                    if os.getenv("WUPPER_REVIEW_ONLY"):
+                        check_review(browser,url,w,h)
+                        continue
                     if os.getenv("WUPPER_DRIVE_ONLY"):
                         check_drive(browser, url, w, h)
                         continue
@@ -523,6 +615,7 @@ def main():
                     if w in (1440, 412, 320) and not os.getenv("WUPPER_VIEW_ONLY"):
                         check_workshop(browser, url, w, h)
                         if not os.getenv("WUPPER_STUDIO_ONLY"):
+                            check_review(browser,url,w,h)
                             check_drive(browser, url, w, h)
             finally:
                 browser.close()

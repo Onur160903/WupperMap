@@ -100,6 +100,9 @@ function roof(ring, z, height, random, emit) {
   return z
 }
 
+// The sixth argument stores two UV bits per corner for the glass shader.
+// Both triangles share the same light, even when viewed at a grazing angle.
+const lowerPane = [0, 1, 3], upperPane = [0, 3, 2]
 function windows(a, b, base, top, random, emit) {
   const length = width(a, b)
   const floors = Math.min(20, Math.round((top - base) / 3.1))
@@ -117,29 +120,43 @@ function windows(a, b, base, top, random, emit) {
       const middle = (i + .5) * step
       const x = middle - half, y = middle + half
       const kind = random() < (occupied ? .64 : .21) ? 'lit' : 'window'
-      const shade = .72 + .42 * random()
+      const shade = .64 + .50 * random()
       const p = point(x, bottom), q = point(y, bottom), r = point(y, head), s = point(x, head)
-      emit(p, q, r, kind, shade)
-      emit(p, r, s, kind, shade)
+      emit(p, q, r, kind, shade, lowerPane)
+      emit(p, r, s, kind, shade, upperPane)
     }
   }
 }
 
 // The route is sampled at most 5 m apart. Only nearby blocks need glass.
-function nearStreet(x, y, route = []) {
-  return route.some(p => (p[0] - x) ** 2 + (p[1] - y) ** 2 <= 120 ** 2)
+function proximity(route = [], radius) {
+  const cells = new Map()
+  for (const p of route) {
+    const key = Math.floor(p[0] / radius) * 65536 + Math.floor(p[1] / radius)
+    if (!cells.has(key)) cells.set(key, [])
+    cells.get(key).push(p)
+  }
+  return (x, y) => {
+    const key = Math.floor(x / radius) * 65536 + Math.floor(y / radius)
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      const points = cells.get(key + 65536 * i + j)
+      if (points?.some(p => (p[0] - x) ** 2 + (p[1] - y) ** 2 <= radius ** 2)) return true
+    }
+    return false
+  }
 }
 
 export function buildings(data, relief, ground, emit) {
   if (data.buildings.length !== relief.heights.length) throw new RangeError('Missing building heights')
   const shared = new Map(), blocks = []
+  const nearStreet = proximity(data.route, data.eco ? 64 : 120)
   function addBlock(ring, index) {
     const height = relief.heights[index]
     const terrain = ring.map(([x, y]) => ground(x, y))
     const low = Math.min(...terrain) - 1, high = Math.max(...terrain)
     if (!(height > 0) || !Number.isFinite(high + height)) throw new RangeError('Invalid building elevation')
     const center = ring.reduce(([x, y], p) => [x + p[0], y + p[1]], [0, 0])
-    const near = nearStreet(center[0] / ring.length, center[1] / ring.length, data.route)
+    const near = nearStreet(center[0] / ring.length, center[1] / ring.length)
     const random = randomSource(index)
     const top = roof(ring, high + height, height, random, emit)
     const block = { ring, low, high, top, near, random }
@@ -169,7 +186,7 @@ export function buildings(data, relief, ground, emit) {
       const bottom = party.bottom
       if (top - bottom < .001) continue
       const sun = light(a, b)
-      const shade = Math.max(.60,Math.min(1.15,tone + .30 * sun))
+      const shade = Math.max(.60,Math.min(1.15,tone + .37 * sun))
       // The cornice is part of the wall, never a coplanar overlay.
       const trim = near ? Math.max(top - .22, bottom) : top
       if (trim - bottom >= .001) {
