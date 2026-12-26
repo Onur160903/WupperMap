@@ -37,7 +37,9 @@ function strip(route, broken) {
   const triangles = []
   for (let i = 1; i < edges.length; i++) {
     const middle = (route[i - 1][3] + route[i][3]) / 2
-    if (broken && middle >= 560 && middle <= 590) continue
+    const gap = route[0][3] > 0 || route.at(-1)[3] > 600 ? middle >= 560 && middle <= 590 :
+      Math.abs(i - .5 - (route.length-1)/2) <= Math.min((route.length-3)/2,3)
+    if (broken && gap) continue
     const [left, right] = edges[i - 1]
     const [nextLeft, nextRight] = edges[i]
     triangles.push([left, right, nextLeft], [right, nextRight, nextLeft])

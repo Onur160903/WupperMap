@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#11181d">
-  <meta name="description" content="Erkunde die Westkotter Straße in Wuppertal. Vergleiche echte OSM-Verbindungen mit Geländehöhen und teste, was bei einer Lücke passiert.">
-  <title>WupperMap · Westkotter Straße in 3D</title>
+  <meta name="description" content="Erkunde Wuppertals Straßen in 3D. Vergleiche echte OSM-Verbindungen mit Geländehöhen und teste, was bei einer Lücke passiert.">
+  <title>WupperMap · Wuppertal in 3D</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script type="module" src="map.mjs"></script>
@@ -21,9 +21,11 @@
     <header>
       <img width="38" height="38" src="icon.svg" alt="">
       <strong>WupperMap</strong>
+      <a class="git" id="browse" href="atlas.html"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m16 16 6 6"/></svg>Stadtkarte</a>
       <button id="info" aria-label="Daten und Methode"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-4v.4"/></svg><span>Details</span></button>
       <a class="git" href="https://github.com/Onur160903/WupperMap" aria-label="Quellcode auf GitHub">GitHub <svg viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
     </header>
+    <div id="parts" hidden><a id="prev" aria-label="Voriger Abschnitt">‹</a><span id="part"></span><a id="next" aria-label="Nächster Abschnitt">›</a></div>
     <nav aria-label="Kartenansicht">
       <button id="dimension" title="Ansicht wechseln">2D</button>
       <div class="group">
@@ -61,13 +63,14 @@
         <button id="simulate" aria-pressed="false">Boden entfernen</button>
         <button id="report" aria-label="Messdaten als JSON speichern"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>JSON</button>
       </div>
+      <button id="bench">Testfahrt · FPS messen</button>
       <small>Test am eigenen Straßenmodell. Keine Messung im Spiel.</small>
     </section>
   </main>
   <dialog id="about" aria-labelledby="heading">
     <form method="dialog"><button aria-label="Schließen">×</button></form>
     <h2 id="heading">Daten &amp; Methode</h2>
-    <p>WupperMap prüft einen Abschnitt der Westkotter Straße in Barmen. Der Weg folgt gemeinsamen OSM-Knoten, unabhängig von Fahrtrichtung oder Abbiegegeboten. Die Karte dient der Analyse und ist keine Navigation.</p>
+    <p>Über die Stadtkarte kannst du Straßen im gesamten Stadtgebiet auswählen und zwei Straßen zu einer Teststrecke verbinden. Die Startansicht zeigt die Westkotter Straße in Barmen. Der Weg folgt gemeinsamen OSM-Knoten, unabhängig von Fahrtrichtung oder Abbiegegeboten. Die Karte dient der Analyse und ist keine Navigation.</p>
     <h3>Wie verläuft die Strecke?</h3>
     <button id="nodes" aria-pressed="false">OSM-Knoten einblenden</button>
     <p id="detail"></p>
@@ -76,14 +79,24 @@
     <p id="sampling"></p>
     <p>Das Geländemodell DGM1 von Geobasis NRW zeigt den Boden. An Brücken, Tunneln und Stützwänden kann die Fahrbahn deutlich davon abweichen. Die Höhendifferenz vergleicht Start und Ziel.</p>
     <h3>Was zeigt die 3D-Ansicht?</h3>
-    <p>8.460 Gebäude stehen auf einem Geländeraster mit zehn Metern Abstand. Drei Gebäude haben direkte Höhenangaben, bei 1.249 verwenden wir drei Meter pro Etage. Bei den übrigen 7.208 schätzen wir aus Fläche und Typ. Fenster und Beleuchtung sind stilisiert.</p>
+    <p id="buildings">8.460 Gebäude stehen auf einem Geländeraster mit zehn Metern Abstand. Drei Gebäude haben direkte Höhenangaben, bei 1.249 verwenden wir drei Meter pro Etage. Bei den übrigen 7.208 schätzen wir aus Fläche und Typ. Fenster und Beleuchtung sind stilisiert.</p>
     <h3>Quellen &amp; Download</h3>
     <p>Geometrie © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a>, Stand <span id="date"></span>. Geländehöhen von Geobasis NRW unter <a href="https://www.govdata.de/dl-de/zero-2-0">dl-de/zero-2-0</a>. Die abgeleitete Datenbank steht unter <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>.</p>
-    <h3>3D-Export</h3>
+    <h3>Darstellung</h3>
+    <a class="download" id="eco"></a>
+    <a class="download" href="https://github.com/Onur160903/WupperMap/tree/main/city">Stadtdaten und Testbericht</a>
+    <section id="original"><h3>3D-Export</h3>
     <p>Durch die Steigung sind drei Abschnitte im Raum knapp länger als fünf Meter. Die XYZ-Datei unterteilt sie mit je einem zusätzlichen Zwischenpunkt. Sie enthält die unveränderte Streckenform in lokalen Metern, ohne simulierte Lücke.</p>
     <a class="download" href="westkotter.xyz" download>Höhenprofil laden (XYZ)</a>
     <a class="download" href="relief.json" download>Gelände und Gebäudehöhen (JSON)</a>
     <a class="download" href="data.json" download>Originalstrecke und Kartendaten laden (JSON)</a>
+    </section>
+  </dialog>
+  <dialog id="metrics"><form method="dialog"><button aria-label="Schließen">×</button></form>
+    <div class="place">Testfahrt · WupperMap</div><h2 id="fps"></h2>
+    <p id="timing"></p><p id="recommend"></p>
+    <button id="saveRun">Messung als JSON</button>
+    <a id="alternate" class="download"></a>
   </dialog>
 </body>
 </html>

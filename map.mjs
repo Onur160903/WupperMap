@@ -1,3 +1,4 @@
+import {loadCity,model} from './network.mjs'
 import {inspect} from './route.mjs'
 import {sampleRoad} from './surface.mjs'
 import {createScene, camera, routeAt} from './scene.mjs'
@@ -16,13 +17,24 @@ const slider = $('position')
 
 $('info').onclick = () => $('about').showModal()
 try {
+  const params=new URLSearchParams(location.search)
+  if(params.has('way')){
+    $('load').textContent='Stadtmodell und Gelände werden geladen …'
+    let net=await loadCity(true)
+    if(params.get('way')==='-1'){
+      const {importLine}=await import('./import.mjs')
+      net=importLine(net,JSON.parse(sessionStorage.getItem('line')))
+    }
+    start(...model(net,params))
+  }else{
   const [request,heights] = await Promise.all([fetch('./data.json'),fetch('./relief.json')])
   if (!request.ok) throw Error('HTTP ' + request.status)
   start(await request.json(),await heights.json())
+  }
   $('load').hidden = true
 } catch (error) {
   console.error(error)
-  $('load').textContent = 'Karte nicht verfügbar. Bitte Seite neu laden.'
+  $('load').textContent = 'Strecke nicht verfügbar. Bitte über die Stadtkarte neu wählen.'
 }
 
 function surface(canvas) {
@@ -63,6 +75,37 @@ function disc(ctx, [x, y], radius, color, outline, weight = 1) {
 
 function start(data,relief) {
   const {route} = data
+  const params=new URLSearchParams(location.search)
+  data.eco=params.has('eco')
+  const other=new URL(location.href)
+  if(data.eco)other.searchParams.delete('eco')
+  else other.searchParams.set('eco','1')
+  for(const id of ['eco','alternate']){
+    $(id).href=other.href
+    $(id).textContent=data.eco?'Standardmodus laden':'Sparmodus laden'
+  }
+  if(data.title){
+    const h=document.querySelector('h1')
+    h.textContent=data.title
+    if(data.title.length>19)h.classList.add('long')
+    document.title=data.title+' · WupperMap'
+    $('map').setAttribute('aria-label','Karte · '+data.title)
+    document.querySelector('.title .place').textContent='Wuppertal · '+fmt(data.full/1000,2)+' km gesamt'
+    document.querySelector('.row.ends').innerHTML='<span>Start</span><span>Ziel</span>'
+    $('original').hidden=true
+    $('buildings').textContent=fmt(data.buildings.length)+' Gebäude im Ausschnitt. Die Höhen stammen aus OSM oder sind geschätzt. Gelände im 20-Meter-Raster. Die Straßenbreite ist schematisch.'
+    $('browse').href='atlas.html?'+params
+    if(data.count>1){
+      $('parts').hidden=false
+      $('part').textContent='Abschnitt '+(data.part+1)+' / '+data.count
+      for(const [id,p] of [['prev',data.part-1],['next',data.part+1]])if(p>=0&&p<data.count){
+        const url=new URL(location.href)
+        url.searchParams.set('part',p)
+        url.searchParams.delete('ride')
+        $(id).href=url.href
+      }
+    }
+  }
   const check = inspect(route)
   const first = route[0], last = route.at(-1), total = last[3]
   const city = Object.fromEntries(['parks','water','buildings','rail','roads','major']
@@ -76,7 +119,7 @@ function start(data,relief) {
   let screen
   const delta = last[2] - first[2]
   const low = Math.floor(Math.min(...route.map(p => p[2])) / 5) * 5
-  const high = Math.ceil(Math.max(...route.map(p => p[2])) / 5) * 5
+  const high = Math.max(low+5,Math.ceil(Math.max(...route.map(p => p[2])) / 5) * 5)
   $('distance').textContent = fmt(total / 1000, 2) + ' km'
   $('ascent').textContent = (delta > 0 ? '+' : '') + fmt(delta, 1) + ' m'
   $('date').textContent = new Date(data.timestamp).toLocaleDateString('de-DE', {timeZone:'UTC'})
@@ -133,7 +176,7 @@ function start(data,relief) {
     ctx.lineWidth = 3
     ctx.strokeStyle = '#17273c'
     ctx.fillStyle = '#acbdc7'
-    for (const [i, [name,x,y,angle]] of labels.entries()) {
+    for (const [i, [name,x,y,angle]] of (data.title?[]:labels).entries()) {
       if ((scale < .43 && i >= 4) || (scale < .6 && i >= 8) || (scale < .92 && i >= 10)) continue
       ctx.save()
       ctx.translate(...screen([x+374864-data.origin[0], y+5682335-data.origin[1]]))
@@ -155,7 +198,7 @@ function start(data,relief) {
     $('minus').disabled=zoom<=1
     $('plus').disabled=zoom>=4
     if(three) {
-      const cam=camera(route,point[3],W,H,flight,angle,zoom,pan)
+      const cam=camera(route,point[3],W,H,flight,angle,zoom,pan,!!data.title)
       render(cam)
       screen=cam.project
     } else flatMap()
@@ -221,8 +264,8 @@ function start(data,relief) {
       disc(ctx,[x,y],5,gold,ink,2)
     }
     if(flight<.3) {
-      caption(first,'Bachstraße',1)
-      caption(last,'Märkische Straße',-1)
+      caption(first,data.title?'Start':'Bachstraße',1)
+      caption(last,data.title?'Ziel':'Märkische Straße',-1)
     }
     const pos=screen(point)
     if(valid(pos)) {
@@ -277,7 +320,9 @@ function start(data,relief) {
     else drawRoute()
     drawChart()
   }
+  let run=null
   function stop(){
+    run=null
     cancelAnimationFrame(raf)
     raf=0
     $('play').querySelector('span').textContent=three?(flight>.5&&point[3]<total?'Weiter':'Kamerafahrt'):'Profil abspielen'
@@ -290,10 +335,11 @@ function start(data,relief) {
     stop()
     drawBase()
   }
-  function play(){
+  function play(measure=false){
     if(raf) return stop()
     if(cut) return
     $('result').hidden=true
+    if(measure===true)run=[]
     const from=point[3]>=total-.1?0:point[3]
     const transition=three&&flight<1&&!matchMedia('(prefers-reduced-motion: reduce)').matches?Math.max(800,(1-flight)*1550):0
     const initial=flight, startAngle=angle, startZoom=zoom
@@ -301,22 +347,58 @@ function start(data,relief) {
     $('play').querySelector('span').textContent='Pause'
     $('play').querySelector('path').setAttribute('d','M5 4h5v16H5zM14 4h5v16h-5z')
     function tick(now){
-      if(previous) time+=Math.min(now-previous,130)
+      if(previous){
+        if(run&&time>=transition)run.push(now-previous)
+        time+=run?now-previous:Math.min(now-previous,130)
+      }
       previous=now
       const t=transition?clamp(time/transition,0,1):1
       const f=t*t*(3-2*t)
       flight=three?initial+(1-initial)*f:0
       angle=startAngle*(1-f)
       if(three) zoom=1+(startZoom-1)*(1-f)
-      const s=from+Math.max(0,time-transition)*total/33000
+      const s=from+Math.max(0,time-transition)*total/(run?8000:33000)
       select(s)
-      if(s>=total)stop()
+      if(s>=total){
+        if(run)finish(run)
+        else if(data.count>data.part+1){
+          const url=new URL($('next').href)
+          url.searchParams.set('ride','1')
+          location.replace(url.href)
+        }
+        stop()
+      }
       else raf=requestAnimationFrame(tick)
     }
     raf=requestAnimationFrame(tick)
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
-  $('play').onclick=play
+  $('play').onclick=()=>play()
+  $('bench').onclick=()=>{
+    test(false)
+    $('result').hidden=true
+    flight=three?1:0
+    select(0)
+    play(true)
+  }
+  function finish(frames){
+    const ms=frames.reduce((a,b)=>a+b,0)
+    if(!ms)return
+    const sorted=[...frames].sort((a,b)=>a-b)
+    const p95=sorted[Math.ceil(frames.length*.95)-1]
+    const fps=1000*frames.length/ms
+    const slow=frames.filter(f=>f>50).length
+    const canvas=three?$('world'):$('city')
+    const record={route:data.title||'Westkotter Straße',part:(data.part||0)+1,
+      way:params.get('way'),from:params.get('from'),renderer:three?'WebGL':'2D',
+      eco:data.eco,width:canvas.width,height:canvas.height,fps,p95,slow,ms,frames,report}
+    $('fps').textContent=fmt(fps,1)+' FPS · '+record.renderer
+    $('timing').textContent=fmt(ms/1000,1)+' s · '+record.width+' × '+record.height+' px · '+(data.eco?'Sparmodus':'Standard')+
+      '. 95 % der Bildabstände lagen bei höchstens '+fmt(p95,1)+' ms. '+slow+' über 50 ms.'
+    $('recommend').textContent=(fps<30||p95>50?(data.eco?'Für mehr Reserven 2D wählen.':'Sparmodus ausprobieren.'):'Die Fahrt blieb im Zielbereich.')+' Lokale Browsermessung, keine B7-Bildrate.'
+    $('saveRun').onclick=()=>download(record,'wuppermap-fps.json')
+    $('metrics').showModal()
+  }
   slider.oninput=()=>{
     stop()
     if(cut) test(false)
@@ -367,17 +449,21 @@ function start(data,relief) {
       parts=[route.slice(0,a+1),route.slice(b)]
     }
     document.body.classList.toggle('broken',broken)
+    const anomaly=report.issues[0]
+    $('simulate').disabled=route.length<5||(!cut&&broken)
+    $('bench').disabled=broken
     $('mode').textContent=broken?'Test mit entfernter Fahrbahn':'Fahrbahntest'
-    $('state').textContent=report.ok?report.checked+' von '+report.checked+' Treffern':missing.length+' Punkte ohne Boden'
+    $('state').textContent=report.ok?report.checked+' von '+report.checked+' Treffern':missing.length?missing.length+' Punkte ohne Boden':'Höhe prüfen'
     $('reason').textContent=report.ok?
-      'An 251 Stellen trifft ein Prüfstrahl von oben die Fahrbahn. Entferne ein Stück, um zu sehen, wo ein Fahrzeug den Boden verlieren könnte.':
+      'An '+report.checked+' Stellen trifft ein Prüfstrahl von oben die Fahrbahn. Entferne ein Stück, um zu sehen, wo ein Fahrzeug den Boden verlieren könnte.':
+      !missing.length?anomaly.code+' bei '+fmt(anomaly.s,1)+' m · Abweichung '+fmt(anomaly.delta,2)+' m. In engen Kurven können sich Flächen überlagern.':
       'Zwischen Meter '+fmt(missing[0].s)+' und '+fmt(missing.at(-1).s)+' treffen die Prüfstrahlen keine Fahrbahn. Die Straßenlinie allein würde diesen Fehler übersehen.'
     $('simulate').textContent=broken?'Wiederherstellen':'Boden entfernen'
     $('simulate').setAttribute('aria-pressed',broken)
     $('play').disabled=broken
     reset()
-    if(cut && three) flight=.94
-    select(cut?(cut[0][3]+cut[1][3])/2:0)
+    if((cut||anomaly) && three) flight=.98
+    select(cut?(cut[0][3]+cut[1][3])/2:anomaly?.s||0)
   }
   $('audit').onclick=()=>{
     if(!$('result').hidden) return $('dismiss').click()
@@ -394,11 +480,12 @@ function start(data,relief) {
     if(e.key==='Escape'&&!$('result').hidden&&!$('about').open)$('dismiss').click()
   })
   $('simulate').onclick=()=>test(!cut)
-  $('report').onclick=()=>{
-    const blob=new Blob([JSON.stringify(samples)],{type:'application/json'})
+  $('report').onclick=()=>download(samples,(data.title?'wuppermap':'westkotter')+(cut?'-gap.json':'-road.json'))
+  function download(value,name){
+    const blob=new Blob([JSON.stringify(value)],{type:'application/json'})
     const link=document.createElement('a')
     link.href=URL.createObjectURL(blob)
-    link.download=cut?'westkotter-gap.json':'westkotter-road.json'
+    link.download=name
     link.click()
     setTimeout(()=>URL.revokeObjectURL(link.href),3000)
   }
@@ -456,6 +543,8 @@ function start(data,relief) {
   resize.observe(map)
   resize.observe(chart)
   reset()
-  if(three) flight=.82
+  if(three) flight=data.title ? .94 : .82
   select(0)
+  if(params.has("ride"))play()
+  else if(params.has("check"))$('audit').click()
 }

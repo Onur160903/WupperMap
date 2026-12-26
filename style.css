@@ -109,3 +109,23 @@ dialog p,#reason{margin:8px 0 12px;color:#c3d0df;font-size:14px}
  footer{bottom:3px;font-size:10px}
  #result{top:10px;max-height:calc(100% - 20px)}
 }
+
+#browse{margin-left:auto;background:#111e30eb;border-color:#acc4df61}
+#browse svg{color:var(--amber);width:18px;height:18px}
+#info{margin-left:0}
+#bench{width:100%;margin-top:12px}
+#parts{position:absolute;top:88px;left:4%;display:flex;align-items:center;gap:6px;border:var(--rim);border-radius:40px;background:var(--glass);font-size:13px;font-weight:600}
+#parts a{font-size:23px;width:44px;height:44px;display:grid;place-items:center;text-decoration:none}
+#parts a:not([href]){opacity:.3}
+.title{min-width:0}
+.title h1{overflow-wrap:anywhere}
+.title h1.long{font-size:clamp(23px,3vw,44px)}
+.profile{flex-shrink:0}
+#metrics h2{color:var(--amber)}
+@media(max-width:760px){
+ header .git:not(#browse){display:none}
+ #parts{top:68px;font-size:12px}
+ .title h1.long{font-size:clamp(19px,5.6vw,32px)}
+}
+@media(max-width:360px){header strong{font-size:17px}#browse{padding:0 10px}}
+@media(max-height:500px){#parts{top:55px}}
