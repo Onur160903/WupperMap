@@ -10,6 +10,12 @@ WupperMap turns street geometry into repeatable tests for a 3D driving environme
 <img src="./flight.png" width="30%" alt="A test flight with terrain profile">
 </p>
 
+### Try one road in your engine
+
+[**Westkotter Straße · GLB**](https://onur160903.github.io/WupperMap/westkotter.glb) · [Edit the road](https://onur160903.github.io/WupperMap/werkstatt.html?way=241095951) · [WebGL 2 adapter](./road-webgl.mjs) · [Integration guide](./INTEGRATION.md#game-export)
+
+The 1.56 km sample contains 702 triangles and three contact probes at each of 352 stations. Open it in a glTF viewer or use the standalone loader to test a renderer. The reference mesh includes a grade warning at 1,140 m. Ground elevations need review wherever a road passes above or below another surface.
+
 ### Drive the test track
 
 [**Drive in Barmen**](https://onur160903.github.io/WupperMap/fahren.html) · [**Replay a missing road surface in rain**](https://onur160903.github.io/WupperMap/fahren.html?sky=rain&gap=1&review=1) · [**Try six bend designs**](https://onur160903.github.io/WupperMap/werkstatt.html?way=717470328&segment=1&at=40.89708&lab=1)
@@ -45,7 +51,7 @@ The simulation uses route-relative steering, simplified grip and a rigid wheelba
 1. [Open the wheel-track report](https://onur160903.github.io/WupperMap/atlas.html?review=1). Choose the first entry to jump to the [tight bend at 40.9 m](https://onur160903.github.io/WupperMap/werkstatt.html?way=717470328&segment=1&at=40.89708&lane=right). Tap **3D** to see it at road level. Use the pencil to return.
 2. On the six-metre strip, measured height errors there are **0.56 m left, 0.76 m centre and 0.96 m right**. Under **Bearbeiten**, set the width to 4 m. The inverted triangle and height errors disappear. Six other geometry warnings remain. This is a sensitivity test. Establish the intended width independently.
 3. Pick **+ Neue Straße** or **Strecke bearbeiten** on the atlas. Draw, drag, insert or remove points. The magnet snaps to nearby road nodes. Adjust elevation relative to terrain at each control point. Use **Vorher einblenden** to see the last shape in amber. Undo and redo work within the editor session.
-4. Save **GeoJSON** before closing the tab. For a game project, export the road as **OBJ**, plus the test plan and reference run as **JSON**. The comparison dialog accepts a modified OBJ in the same frame or two measurements from a fixed plan. **Radlücke simulieren** demonstrates a missing right-wheel hit.
+4. Save **GeoJSON** before closing the tab. **Spiel-Export · GLB** bundles the mesh, geographic origin and test plan. The workshop also exports **OBJ** and separate **JSON** plans and measurements. The comparison dialog accepts a modified OBJ in the same frame or two measurements from a fixed plan. **Radlücke simulieren** demonstrates a missing right-wheel hit.
 5. [Run the same comparison offline](./INTEGRATION.md#compare-a-mesh-or-two-builds). This repository includes the checker and a working mesh adapter. Connecting another game's collision engine requires its own hit query.
 
 <br clear="right">
@@ -198,4 +204,4 @@ This export is for tools that impose a maximum 3D step. It cannot determine whet
 
 - Street and background geometry © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), obtained via [Overpass](https://overpass-api.de/). Reference snapshot on 26 December 2026 at 21:20:18 UTC. City snapshot at 21:49:39 UTC.
 - Ground elevation from Geobasis NRW, [DGM1 Web Coverage Service](https://www.wcs.nrw.de/geobasis/wcs_nw_dgm?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCapabilities), [Data licence Germany – Zero 2.0](https://www.govdata.de/dl-de/zero-2-0).
-- The derived street and building database in [city](./city), [data.json](./data.json), [relief.json](./relief.json), [westkotter.xyz](./westkotter.xyz) and route sample exports is available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The map preview uses the same sources. These data terms apply to the data separately from the application code.
+- The derived street and building database in [city](./city), [data.json](./data.json), [relief.json](./relief.json), [westkotter.xyz](./westkotter.xyz), [westkotter.glb](./westkotter.glb) and route sample exports is available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The map preview uses the same sources. These data terms apply to the data separately from the application code.

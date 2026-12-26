@@ -3,6 +3,7 @@ import {blank,dist,geo,obj,fromGeo,fromWay,inspectDraft,surroundings,credit} fro
 import {editorMap} from './editor-map.mjs'
 import {compareRuns,samePlan} from './tracks.mjs'
 import {probeObj} from './mesh.mjs'
+import {roadGLB} from './road-glb.mjs'
 import {runLab} from './lab.mjs'
 
 const $=id=>document.getElementById(id)
@@ -21,7 +22,8 @@ function tell(text,keep=false){
   if(!keep)timer=setTimeout(()=>$('notice').hidden=true,2800)
 }
 function download(file,data){
-  const blob=new Blob([typeof data==='string'?data:JSON.stringify(data,null,2)],
+  const blob=data instanceof Uint8Array?new Blob([data],{type:'model/gltf-binary'}):
+    new Blob([typeof data==='string'?data:JSON.stringify(data,null,2)],
     {type:typeof data==='string'?'text/plain':'application/json'})
   const a=document.createElement('a')
   a.href=URL.createObjectURL(blob);a.download='wuppermap-'+file;a.click()
@@ -310,8 +312,17 @@ function boot(net){
     }catch{tell('Tab-Speicher nicht verfügbar. Entwurf als GeoJSON sichern.')}
   }
   $('export').onclick=()=>{
-    $('exportNote').textContent=draft.name+' · '+metres(analysis.length)+' · '+analysis.issues.length+' Hinweise. Vor dem Einbau in der Engine prüfen.'
+    const count=analysis.issues.length
+    $('exportNote').textContent=draft.name+' · '+metres(analysis.length)+' · '+(count===1?'1 Hinweis':count+' Hinweise')+'. Vor dem Einbau in der Engine prüfen.'
+    const fold=analysis.issues.find(i=>i.code==='FOLD')
+    $('glb').disabled=!!fold
+    $('glbNote').textContent=fold?'Fahrbahn bei '+metres(fold.s)+' gefaltet. Kurve korrigieren oder Fahrbahn als OBJ prüfen.':
+      '3D-Modell, Kartenursprung und Prüfplan in einer Datei'
     $('downloads').showModal()
+  }
+  $('glb').onclick=()=>{
+    try{download('fahrbahn.glb',roadGLB(analysis,draft.name))}
+    catch(e){$('glbNote').textContent=e.message}
   }
   $('geojson').onclick=()=>download('strasse.geojson',geo(draft))
   $('mesh').onclick=()=>download('fahrbahn.obj',obj(analysis))

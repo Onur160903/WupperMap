@@ -183,6 +183,56 @@ def check(browser, url, width, height):
     print(f"PASS {width} x {height}")
 
 
+def check_road_gl(p, glb):
+    import base64
+    result = p.evaluate("""async encoded => {
+        const {readRoadGLB,uploadRoad}=await import('./road-webgl.mjs')
+        const road=readRoadGLB(Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)).buffer)
+        const canvas=document.createElement('canvas')
+        canvas.width=canvas.height=33
+        const gl=canvas.getContext('webgl2',{antialias:false})
+        const program=gl.createProgram()
+        function shader(kind,source){
+            const s=gl.createShader(kind)
+            gl.shaderSource(s,source)
+            gl.compileShader(s)
+            if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s))
+            gl.attachShader(program,s)
+        }
+        shader(gl.VERTEX_SHADER,`#version 300 es
+            layout(location=0) in vec3 position;
+            layout(location=1) in vec3 normal;
+            layout(location=2) in vec2 uv;
+            uniform vec2 center;
+            out vec2 data;
+            void main(){
+              data=vec2(normal.y,uv.x);
+              gl_Position=vec4((position.xz-center)*vec2(.1,-.1),0.,1.);
+            }`)
+        shader(gl.FRAGMENT_SHADER,`#version 300 es
+            precision highp float;
+            in vec2 data;
+            out vec4 color;
+            void main(){color=vec4(data,0.,1.);}`)
+        gl.linkProgram(program)
+        if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
+        gl.useProgram(program)
+        const old=gl.createVertexArray()
+        gl.bindVertexArray(old)
+        gl.enable(gl.CULL_FACE)
+        const deck=uploadRoad(gl,road)
+        const [x,,z]=road.meta.plan.stations[1].center
+        gl.uniform2f(gl.getUniformLocation(program,'center'),x/2,z/2)
+        deck.draw()
+        const pixel=new Uint8Array(4)
+        gl.readPixels(16,16,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
+        deck.dispose()
+        return [road.indices.length/3,gl.getError(),gl.getParameter(gl.VERTEX_ARRAY_BINDING)===old,...pixel]
+    }""", base64.b64encode(glb).decode("ascii"))
+    assert result[:3] == [702, 0, True] and result[3] > 200 and 60 < result[4] < 195, result
+    print("PASS WebGL 2 road GLB", result, flush=True)
+
+
 def check_workshop(browser, url, width, height):
     import json
     errors = []
@@ -215,6 +265,10 @@ def check_workshop(browser, url, width, height):
     expect(el("#preview")).to_be_enabled(timeout=35000)
     assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
     expect(el("#issuesCount")).to_have_text("16")
+    click("export")
+    expect(el("#glb")).to_be_disabled()
+    expect(el("#glbNote")).to_contain_text("40,9 m gefaltet")
+    p.keyboard.press("Escape")
     click("seeAll")
     el("#list .issue").filter(has_text="Rechte Radspur · 0,96 m").first.click()
     expect(el("#station")).to_contain_text("41 m")
@@ -260,7 +314,11 @@ def check_workshop(browser, url, width, height):
     click("export")
     line = save("geojson")
     mesh = save("mesh")
+    glb = save("glb")
+    assert glb[:4] == b"glTF" and int.from_bytes(glb[8:12],"little") == len(glb)
+    doc = json.loads(glb[20:20+int.from_bytes(glb[12:16],"little")])
     plan = json.loads(save("plan"))
+    assert doc["nodes"][0]["extras"]["wuppermap"]["plan"]["stations"] == plan["stations"]
     report = save("report")
     assert json.loads(line)["properties"]["wuppermap"]["offsets"] == [0,0,1.5]
     assert len(plan["stations"])*2 == mesh.count(b"\nv ")
@@ -299,6 +357,12 @@ def check_workshop(browser, url, width, height):
     click("editTab")
     click("restore")
     expect(el("#issuesCount")).to_have_text("16")
+    if os.getenv("WUPPER_REQUIRE_GL") and width == 412:
+        p.goto(url+"werkstatt.html?way=241095951")
+        expect(el("#export")).to_be_enabled(timeout=35000)
+        click("export")
+        snap("game-export")
+        check_road_gl(p,save("glb"))
     assert not errors, errors
     p.close()
     print(f"PASS workshop {width} x {height}", flush=True)
@@ -435,7 +499,7 @@ def main():
         import shutil
         shutil.copytree(Path(__file__).with_name("city"), Path(folder)/"city")
         for name in ("index.html", "atlas.html", "atlas.mjs","sky.mjs","drive.mjs","audio.mjs","cinema.css","import.mjs","atlas.css","network.mjs", "style.css", "icon.svg", "map.mjs", "route.mjs", "data.json", "westkotter.xyz",
-                     "werkstatt.html","werkstatt.mjs","werkstatt.css","editor-map.mjs","draft.mjs","tracks.mjs","mesh.mjs",
+                     "werkstatt.html","werkstatt.mjs","werkstatt.css","editor-map.mjs","draft.mjs","tracks.mjs","mesh.mjs","road-glb.mjs","road-webgl.mjs",
                      "fahren.html","fahren.css","fahren.mjs","motorsport.mjs","trial.mjs","trial-view.mjs","lab.mjs","variants.mjs",
                      "relief.json", "scene.mjs", "buildings.mjs", "surface.mjs", "road-check.mjs", "probe.mjs"):
             (Path(folder) / name).write_bytes(Path(__file__).with_name(name).read_bytes())
