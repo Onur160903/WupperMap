@@ -7,14 +7,24 @@ export const xy = (net,i) => [net.nodes[2*i]/10,net.nodes[2*i+1]/10]
 export const metres = (n,a,b) => Math.hypot(n.nodes[a*2]-n.nodes[b*2],n.nodes[a*2+1]-n.nodes[b*2+1])/10
 export const length = (n,ids) => ids.reduce((s,v,i)=>i?s+metres(n,ids[i-1],v):0,0)
 export async function loadCity(full=false){
-  const read=async name=>{
-    const r=await fetch('./city/'+name)
-    if(!r.ok) throw Error(name+' '+r.status)
-    return r
+  const read=async (name,format='arrayBuffer')=>{
+    for(let i=0;i<3;i++){
+      try{
+        const r=await fetch('./city/'+name)
+        if(!r.ok)throw Error(name+' '+r.status)
+        return await r[format]()
+      }catch(error){
+        if(i===2)throw error
+        await new Promise(resolve=>setTimeout(resolve,300*(i+1)))
+      }
+    }
   }
-  const meta=await (await read('manifest.json')).json()
+  const meta=await read('manifest.json','json')
   async function unpack(key){
-    const files=await Promise.all(meta.packs[key].map(async name=>(await read(name)).arrayBuffer()))
+    const files=[]
+    for(let i=0;i<meta.packs[key].length;i+=2){
+      files.push(...await Promise.all(meta.packs[key].slice(i,i+2).map(name=>read(name))))
+    }
     return new Response(new Blob(files).stream().pipeThrough(new DecompressionStream('gzip'))).json()
   }
   const [net,blocks,ground]=await Promise.all([unpack('net'),full&&unpack('blocks'),full&&unpack('ground')])
