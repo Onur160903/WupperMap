@@ -21,4 +21,6 @@ jobs:
       - name: Check browser modules and connectivity tests
         run: |
           node --check map.mjs
-          node --test route.test.mjs
+          node --check scene.mjs
+          node --test *.test.mjs
+          node demo-check.mjs
