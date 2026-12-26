@@ -22,36 +22,64 @@ def check(browser, url, width, height):
     page.on("response", lambda r: errors.append(r.status) if r.status >= 400 else None)
     page.goto(url)
     select = page.locator
-    expect(select("#state")).to_have_text("Durchgehend verbunden")
-    expect(select("#count")).to_have_text("63")
+    expect(select("#load")).to_be_hidden(timeout=20000)
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert page.evaluate("document.getElementById('overlay').width > 100")
-    if folder := os.getenv("WUPPER_SHOTS"):
-        page.screenshot(path=str(Path(folder) / f"map-{width}.png"), full_page=True)
-    press = lambda name: select("#"+name).tap() if phone else select("#"+name).click()
-    press("nodes")
-    expect(select("#nodes")).to_have_attribute("aria-pressed", "true")
+    has_3d = select("#world").is_visible()
+    print("WebGL" if has_3d else "2D", width, flush=True)
+    if os.getenv("WUPPER_REQUIRE_GL"):
+        assert has_3d
+    folder = os.getenv("WUPPER_SHOTS")
+
+    def snap(label):
+        if folder:
+            page.screenshot(path=str(Path(folder) / f"{label}-{width}.png"), full_page=True)
+
+    def press(name):
+        if phone:
+            select("#"+name).tap()
+        else:
+            select("#"+name).click()
+
+    snap("city")
     press("plus")
     expect(select("#minus")).to_be_enabled()
     press("center")
     expect(select("#minus")).to_be_disabled()
-    press("rewind")
-    expect(select("#height")).to_have_text("157,2 m")
+    expect(select("#height")).to_contain_text("157,2 m")
     select("#position").press("ArrowRight")
     assert int(select("#position").input_value()) > 0
     select("#position").press("End")
-    expect(select("#height")).to_have_text("203,1 m")
+    expect(select("#height")).to_contain_text("203,1 m")
+    select("#position").press("Home")
     press("play")
-    expect(select("#play")).to_have_attribute("aria-label", "Pausieren")
+    expect(select("#play")).to_contain_text("Pause")
+    page.wait_for_function("document.querySelector('#position').valueAsNumber > 8", timeout=25000)
+    press("play")
+    snap("flight")
+    if has_3d:
+        press("dimension")
+        expect(select("#city")).to_be_visible()
+        press("dimension")
+    press("audit")
+    expect(select("#state")).to_have_text("251 von 251 Treffern")
     press("simulate")
-    expect(select("#state")).to_have_text("Strecke unterbrochen")
+    expect(select("#state")).to_have_text("5 Punkte ohne Boden")
     expect(select("#play")).to_be_disabled()
-    if folder:
-        page.screenshot(path=str(Path(folder) / f"gap-{width}.png"), full_page=True)
+    snap("fault")
+    with page.expect_download() as downloaded:
+        press("report")
+    import json
+    samples = json.loads(downloaded.value.path().read_bytes())
+    assert len(samples) == 251 and sum(p["hitZ"] is None for p in samples) == 5
     press("simulate")
     expect(select("#play")).to_be_enabled()
+    press("dismiss")
     press("info")
     expect(select("#about")).to_be_visible()
+    with page.expect_download() as downloaded:
+        select('a[download][href="westkotter.xyz"]').click()
+    assert downloaded.value.path().read_bytes() == Path(__file__).with_name("westkotter.xyz").read_bytes()
     page.keyboard.press("Escape")
     expect(select("#about")).not_to_be_visible()
     assert not errors, errors
@@ -61,14 +89,18 @@ def check(browser, url, width, height):
 
 def main():
     with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
-        for name in ("index.html", "style.css", "icon.svg", "map.mjs", "route.mjs", "data.json"):
+        for name in ("index.html", "style.css", "icon.svg", "map.mjs", "route.mjs", "data.json", "westkotter.xyz",
+                     "relief.json", "scene.mjs", "buildings.mjs", "surface.mjs", "road-check.mjs", "probe.mjs"):
             (Path(folder) / name).write_bytes(Path(__file__).with_name(name).read_bytes())
         handler = functools.partial(Handler, directory=folder)
         with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
             threading.Thread(target=server.serve_forever, daemon=True).start()
-            browser = pw.chromium.launch(executable_path=os.getenv("WUPPER_CHROME"))
+            browser = pw.chromium.launch(executable_path=os.getenv("WUPPER_CHROME"),
+                                         args=["--disable-webgl"] if os.getenv("WUPPER_FLAT") else [])
             try:
                 for w, h in [(1440, 900), (412, 884), (320, 640), (768, 1024), (1366, 768)]:
+                    if os.getenv("WUPPER_ONLY") and str(w) not in os.getenv("WUPPER_ONLY").split(","):
+                        continue
                     check(browser, f"http://127.0.0.1:{server.server_port}/", w, h)
             finally:
                 browser.close()

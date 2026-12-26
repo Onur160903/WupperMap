@@ -1,12 +1,14 @@
 import {inspect} from './route.mjs'
+import {sampleRoad} from './surface.mjs'
+import {createScene, camera, routeAt} from './scene.mjs'
 
 const $ = id => document.getElementById(id)
 const fmt = (n, digits = 0) => n.toLocaleString('de-DE', {
   minimumFractionDigits: digits, maximumFractionDigits: digits
 })
 const clamp = (n, a, b) => Math.min(b, Math.max(a, n))
-const lime = '#c7fa65'
-const warning = '#ff956f'
+const gold = '#ffae55'
+const warning = '#ff7354'
 const ink = '#0b161b'
 const map = $('overlay')
 const chart = $('chart')
@@ -14,9 +16,9 @@ const slider = $('position')
 
 $('info').onclick = () => $('about').showModal()
 try {
-  const request = await fetch('./data.json')
+  const [request,heights] = await Promise.all([fetch('./data.json'),fetch('./relief.json')])
   if (!request.ok) throw Error('HTTP ' + request.status)
-  start(await request.json())
+  start(await request.json(),await heights.json())
   $('load').hidden = true
 } catch (error) {
   console.error(error)
@@ -59,38 +61,33 @@ function disc(ctx, [x, y], radius, color, outline, weight = 1) {
   }
 }
 
-function start(data) {
+function start(data,relief) {
   const {route} = data
-  let check = inspect(route)
+  const check = inspect(route)
   const first = route[0], last = route.at(-1), total = last[3]
   const city = Object.fromEntries(['parks','water','buildings','rail','roads','major']
     .map((key,i) => [key, layer(data[key], i < 3)]))
-  let point = route[Math.floor(route.length * .51)]
-  let W, H, scale, zoom = 1, cx = 0, cy = 0, showNodes = false
-  let raf = 0
-  const screen = ([x,y]) => [W / 2 + (x - cx) * scale, H / 2 - (y - cy) * scale]
-  const world = ([x,y]) => [cx + (x - W / 2) / scale, cy - (y - H / 2) / scale]
+  let point=first, parts=[route], cut=null, samples, report, showNodes=false
+  let W, H, scale, zoom=1, cx=0, cy=0, angle=0, flight=0, raf=0, pan=[0,0]
+  let render
+  try { render=createScene($('world'),data,relief) }
+  catch (error) { console.error(error) }
+  let three=Boolean(render)
+  let screen
   const delta = last[2] - first[2]
   const low = Math.floor(Math.min(...route.map(p => p[2])) / 5) * 5
   const high = Math.ceil(Math.max(...route.map(p => p[2])) / 5) * 5
   $('distance').textContent = fmt(total / 1000, 2) + ' km'
-  $('length').textContent = fmt(total) + ' m'
   $('ascent').textContent = (delta > 0 ? '+' : '') + fmt(delta, 1) + ' m'
-  $('count').textContent = check.raw.length
   $('date').textContent = new Date(data.timestamp).toLocaleDateString('de-DE', {timeZone:'UTC'})
-  $('detail').textContent = check.over5 + ' von ' + (check.raw.length - 1) +
-    ' Abständen sind länger als fünf Meter. Auch auf geraden Straßen dürfen Knoten weit auseinanderliegen. Entscheidend ist, ob der nächste Knoten über eine Kante erreichbar ist.'
-  $('sampling').textContent = 'Für das Profil wurden die verbundenen Abschnitte auf höchstens fünf Meter Abstand unterteilt. An allen ' + route.length + ' Punkten wird die Geländehöhe abgefragt.'
+  $('detail').textContent = check.raw.length + ' Knoten bilden die Strecke. Der größte Abstand beträgt ' +
+    fmt(check.longest,1) + ' m. Auch auf geraden Straßen dürfen Knoten weit auseinanderliegen.'
+  $('sampling').textContent = 'Das Geländeprofil hat ' + route.length + ' Punkte mit höchstens fünf Metern horizontalem Abstand.'
   slider.max = total
   slider.step = '1'
-
-  function drawBase() {
-    W = map.clientWidth
-    H = map.clientHeight
-    scale = Math.min((H - (H < 450 ? 88 : 155)) / 930, (W - 174) / 450) * zoom
-    scale = Math.max(.15, scale)
-    cx = clamp(cx, -730, 730)
-    cy = clamp(cy, -690, 690)
+  function flatMap() {
+    scale = Math.max(.13, Math.min((H*.59) / 930, (W - 164) / 450)) * zoom
+    screen=([x,y])=>[W/2+(x-cx)*scale,H*.42-(y-cy)*scale]
     const ctx = surface($('city'))
     const stroke = (path, tone, size) => {
       ctx.lineWidth = size
@@ -98,7 +95,7 @@ function start(data) {
       ctx.stroke(path)
     }
     ctx.save()
-    ctx.translate(...screen([0,0]))
+    ctx.translate(...screen([0,0,0]))
     ctx.scale(scale, -scale)
     ctx.fillStyle = '#224239'
     ctx.fill(city.parks)
@@ -117,9 +114,9 @@ function start(data) {
     ctx.fillStyle = '#0f1d23'
     ctx.fill(city.buildings)
     ctx.restore()
-    ctx.fillStyle = '#2c3e47'
+    ctx.fillStyle = '#2a3b50'
     ctx.fill(city.buildings)
-    stroke(city.buildings, '#415661', .85)
+    stroke(city.buildings, '#465970', .85)
     ctx.restore()
     // OSM street labels relative to the published UTM origin.
     const labels = [
@@ -134,7 +131,7 @@ function start(data) {
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.lineWidth = 3
-    ctx.strokeStyle = '#17262c'
+    ctx.strokeStyle = '#17273c'
     ctx.fillStyle = '#acbdc7'
     for (const [i, [name,x,y,angle]] of labels.entries()) {
       if ((scale < .43 && i >= 4) || (scale < .6 && i >= 8) || (scale < .92 && i >= 10)) continue
@@ -145,64 +142,94 @@ function start(data) {
       ctx.fillText(name,0,0)
       ctx.restore()
     }
-    const metres = [200,100,50,20,10,5,2,1].find(m => m*scale <= (W < 480 ? 68 : 110)) || 1
-    $('scale').textContent = metres + ' m'
-    $('scale').style.width = metres*scale + 'px'
-    $('minus').disabled = zoom <= 1
-    $('plus').disabled = zoom >= 6
+
+  }
+  function drawBase() {
+    W=map.clientWidth
+    H=map.clientHeight
+    $('world').hidden=!three
+    $('city').hidden=three
+    $('dimension').hidden=!render
+    $('dimension').textContent=three?'2D':'3D'
+    $('viewNote').textContent=render?'':'2D-Ansicht · WebGL nicht verfügbar'
+    $('minus').disabled=zoom<=1
+    $('plus').disabled=zoom>=4
+    if(three) {
+      const cam=camera(route,point[3],W,H,flight,angle,zoom,pan)
+      render(cam)
+      screen=cam.project
+    } else flatMap()
     drawRoute()
   }
 
   function drawRoute() {
-    const ctx = surface(map)
-    const thin = W < 500 || H < 500
-    const width = thin ? 4 : 6
-    const line = layer(check.parts.map(segment => segment.map(screen)))
-    ctx.strokeStyle = '#0c1c22'
-    ctx.lineWidth = width + 4
-    ctx.stroke(line)
-    ctx.shadowColor = '#b4ff573b'
-    ctx.shadowBlur = 14
-    ctx.strokeStyle = lime
-    ctx.lineWidth = width
-    ctx.stroke(line)
-    ctx.shadowBlur = 0
-    if (showNodes) {
-      for (const p of check.raw) disc(ctx, screen(p), thin ? 2.7 : 3.6, ink, lime, 1.4)
+    const ctx=surface(map)
+    const thin=W<600
+    const width=flight>.5?6:thin?3.5:5
+    const valid=p=>p && p[0]>-W*3 && p[0]<W*4 && p[1]>-H*3 && p[1]<H*4
+    const lines=parts.map(part=>part.map(screen).filter(valid)).filter(l=>l.length>1)
+    const path=layer(lines)
+    ctx.lineWidth=width+3
+    ctx.strokeStyle='#4b2d26'
+    ctx.stroke(path)
+    ctx.shadowColor='#ff882edb'
+    ctx.shadowBlur=14
+    ctx.lineWidth=width
+    ctx.strokeStyle='#ff983a'
+    ctx.stroke(path)
+    ctx.shadowBlur=0
+    ctx.strokeStyle='#ffdd98'
+    ctx.lineWidth=width*.43
+    ctx.stroke(path)
+    if(showNodes) for(const node of check.raw) {
+      const pos=screen(node)
+      if(valid(pos)) disc(ctx,pos,3.8,ink,gold,1.7)
     }
-    if (check.gap) {
-      const [a,b] = check.gap.map(screen)
-      ctx.strokeStyle = warning
-      ctx.lineWidth = width
-      ctx.setLineDash([3,8])
-      ctx.stroke(layer([[a,b]]))
-      ctx.setLineDash([])
-      for (const edge of [a,b]) disc(ctx, edge, 6, warning, ink, 2)
+    if(cut) {
+      const gap=cut.map(screen)
+      if(gap.every(valid)) {
+        ctx.strokeStyle='#ff573f'
+        ctx.setLineDash([2,6])
+        ctx.lineWidth=6
+        ctx.stroke(layer([gap]))
+        ctx.setLineDash([])
+        for(const pos of gap) disc(ctx,pos,6,'#fa6348','#ffdac9',2)
+      }
     }
-    const mark = screen(point)
-    disc(ctx, mark, thin ? 13 : 18, '#c7fa6538', '#c7fa6580')
-    disc(ctx, mark, thin ? 6 : 8, '#fff', ink, 3)
-    function label(p, letter, name, side) {
-      const [x,y] = screen(p)
-      if (x < -5 || x > W+5 || y < -5 || y > H+5) return
-      const r = thin ? 11 : 13
-      ctx.font = '600 ' + (thin ? 11 : 13) + 'px "Segoe UI", sans-serif'
-      const len = Math.ceil(ctx.measureText(name).width)
-      const left = side < 0 ? x - len - r - 15 : x + r
-      ctx.fillStyle = '#11191ef5'
+    function caption(p, name, side, color='#f3f6fc') {
+      const pos=screen(p)
+      if(!valid(pos))return
+      const [x,y]=pos
+      if(y<55 || y>H*.81 || x<0 || x>W) return
+      ctx.font='600 '+(thin?11:13)+'px "Segoe UI", sans-serif'
+      const len=ctx.measureText(name).width+24
+      let left=side>0?x+12:x-12-len
+      if(left<5||left+len>W-50) left=side<0?x+12:x-12-len
+      left=clamp(left,6,W-len-8)
+      const top=y-(''+name).startsWith('Fehl')*25-16
+      ctx.fillStyle='#0a1322ec'
+      ctx.strokeStyle='#cedbf032'
+      ctx.lineWidth=1
       ctx.beginPath()
-      ctx.roundRect(left-6, y-r, len+26, 2*r, 7)
+      ctx.roundRect(left,top,len,32,12)
       ctx.fill()
-      ctx.textAlign = 'center'
-      ctx.textBaseline = 'middle'
-      ctx.fillStyle = '#fff'
-      ctx.fillText(name, left + len/2 + 7, y+.5)
-      disc(ctx,[x,y],r,lime,ink,2.4)
-      ctx.fillStyle = ink
-      ctx.fillText(letter,x,y+.5)
+      ctx.stroke()
+      ctx.fillStyle=color
+      ctx.textAlign='center'
+      ctx.textBaseline='middle'
+      ctx.fillText(name,left+len/2,top+15)
+      disc(ctx,[x,y],5,gold,ink,2)
     }
-    label(first,'A','Bachstraße',1)
-    label(last,'B','Märkische Straße',-1)
+    if(flight<.3) {
+      caption(first,'Bachstraße',1)
+      caption(last,'Märkische Straße',-1)
+    }
+    const pos=screen(point)
+    if(valid(pos)) {
+      if(cut) caption(point,'Fehlender Boden',1,'#ffb39d')
+      disc(ctx,pos,15,cut?'#ff574344':'#ffb35333',cut?warning:'#ffbe6299')
+      disc(ctx,pos,7,cut?warning:'#fff',ink,2.4)
+    }
   }
 
   function drawChart() {
@@ -215,19 +242,19 @@ function start(data) {
     for (const y of [10, h/2, h-2]) ctx.stroke(layer([[[0,y],[w,y]]]))
     ctx.setLineDash([])
     const gradient = ctx.createLinearGradient(0,0,0,h)
-    gradient.addColorStop(0, '#c7fa655a')
-    gradient.addColorStop(1, '#c7fa6504')
-    for (const part of check.parts) {
+    gradient.addColorStop(0, '#ffab525a')
+    gradient.addColorStop(1, '#ffab5204')
+    for (const part of parts) {
       const curve = part.map(toChart)
       const area = [...curve, [curve.at(-1)[0],h], [curve[0][0],h]]
       ctx.fillStyle = gradient
       ctx.fill(layer([area], true))
       ctx.lineWidth = 2
-      ctx.strokeStyle = lime
+      ctx.strokeStyle = gold
       ctx.stroke(layer([curve]))
     }
-    if (check.gap) {
-      const [a,b] = check.gap.map(toChart)
+    if (cut) {
+      const [a,b] = cut.map(toChart)
       ctx.fillStyle = '#ff956f25'
       ctx.fillRect(a[0],0,b[0]-a[0],h)
       for (const p of [a,b]) disc(ctx,p,3,warning)
@@ -239,150 +266,196 @@ function start(data) {
     disc(ctx,[x,y],4,'white',ink,2)
   }
 
-  function select(p, follow = false) {
-    point = p
-    if (follow && zoom > 1) {
-      const [x,y] = screen(point)
-      if (x < 32 || x > W-60 || y < 36 || y > H-36) {
-        cx = p[0]
-        cy = p[1]
-        drawBase()
-      }
-    }
-    slider.value = Math.round(p[3])
-    $('height').textContent = fmt(p[2],1) + ' m'
-    $('station').textContent = 'Bei ' + fmt(p[3]) + ' m von ' + fmt(total) + ' m'
-    slider.setAttribute('aria-valuetext', $('station').textContent + ', Höhe ' + $('height').textContent)
-    drawRoute()
+
+  function select(s) {
+    point=routeAt(route,clamp(s,0,total))
+    slider.value=Math.round(point[3])
+    $('height').textContent='Gelände '+fmt(point[2],1)+' m'
+    $('station').textContent=fmt(point[3])+' / '+fmt(total)+' m'
+    slider.setAttribute('aria-valuetext',$('station').textContent+', Gelände '+$('height').textContent)
+    if(three) drawBase()
+    else drawRoute()
     drawChart()
   }
-
-  function nearest(s) {
-    return check.parts.flat().reduce((a,b) => Math.abs(a[3]-s) <= Math.abs(b[3]-s) ? a : b)
-  }
-  function stop() {
+  function stop(){
     cancelAnimationFrame(raf)
-    raf = 0
-    $('play').setAttribute('aria-label','Profil abspielen')
+    raf=0
+    $('play').querySelector('span').textContent=three?(flight>.5&&point[3]<total?'Weiter':'Kamerafahrt'):'Profil abspielen'
     $('play').querySelector('path').setAttribute('d','M6 3.5v17l14-8.5z')
   }
-  $('play').onclick = () => {
-    if (raf) return stop()
-    if (!check.connected) return
-    const from = point === last ? 0 : point[3]
-    const startTime = performance.now()
-    $('play').setAttribute('aria-label','Pausieren')
-    $('play').querySelector('path').setAttribute('d','M5 4h5v16H5zM14 4h5v16h-5z')
-    function tick(now) {
-      const s = from + (now-startTime)*total/20000
-      const next = nearest(s)
-      if (next !== point) select(next,true)
-      if (s >= total) stop()
-      else raf = requestAnimationFrame(tick)
-    }
-    raf = requestAnimationFrame(tick)
-  }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stop() })
-  slider.oninput = () => { stop(); select(nearest(Number(slider.value)),true) }
-  slider.onkeydown = e => {
-    const step = {ArrowLeft:-1, ArrowRight:1, ArrowUp:1, ArrowDown:-1}[e.key]
-    if (!step) return
-    e.preventDefault()
+  function reset(){
+    flight=angle=cx=cy=0
+    zoom=1
+    pan=[0,0]
     stop()
-    const samples = check.parts.flat()
-    select(samples[clamp(samples.indexOf(point)+step,0,samples.length-1)],true)
-  }
-  $('rewind').onclick = () => { stop(); select(first,true) }
-
-  function reset() {
-    zoom = 1
-    cx = cy = 0
     drawBase()
   }
-  function simulate(enabled) {
-    stop()
-    check = inspect(route, enabled)
-    document.body.classList.toggle('broken', enabled)
-    $('state').textContent = check.connected ? 'Durchgehend verbunden' : 'Strecke unterbrochen'
-    $('mode').textContent = enabled ? 'Simulation' : 'Original'
-    $('reason').textContent = enabled
-      ? 'Zwischen Meter ' + fmt(check.gap[0][3]) + ' und ' + fmt(check.gap[1][3]) +
-        ' fehlt jetzt die Verbindung. Der rote Bereich markiert die Lücke.'
-      : 'Der größte Knotenabstand beträgt ' + fmt(check.longest,1) + ' m. Beide Punkte gehören zum selben Straßenabschnitt.'
-    $('simulate').textContent = enabled ? 'Original wiederherstellen' : 'Lücke simulieren'
-    $('simulate').setAttribute('aria-pressed',enabled)
-    $('play').disabled = !check.connected
-    reset()
-    select(enabled ? check.gap[0] : point)
+  function play(){
+    if(raf) return stop()
+    if(cut) return
+    $('result').hidden=true
+    const from=point[3]>=total-.1?0:point[3]
+    const transition=three&&flight<1&&!matchMedia('(prefers-reduced-motion: reduce)').matches?Math.max(800,(1-flight)*1550):0
+    const initial=flight, startAngle=angle, startZoom=zoom
+    let time=0, previous
+    $('play').querySelector('span').textContent='Pause'
+    $('play').querySelector('path').setAttribute('d','M5 4h5v16H5zM14 4h5v16h-5z')
+    function tick(now){
+      if(previous) time+=Math.min(now-previous,130)
+      previous=now
+      const t=transition?clamp(time/transition,0,1):1
+      const f=t*t*(3-2*t)
+      flight=three?initial+(1-initial)*f:0
+      angle=startAngle*(1-f)
+      if(three) zoom=1+(startZoom-1)*(1-f)
+      const s=from+Math.max(0,time-transition)*total/33000
+      select(s)
+      if(s>=total)stop()
+      else raf=requestAnimationFrame(tick)
+    }
+    raf=requestAnimationFrame(tick)
   }
-  $('simulate').onclick = () => simulate(!check.gap)
-  $('nodes').onclick = () => {
-    showNodes = !showNodes
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
+  $('play').onclick=play
+  slider.oninput=()=>{
+    stop()
+    if(cut) test(false)
+    if(three) { flight=1;angle=0;zoom=1 }
+    select(Number(slider.value))
+    stop()
+  }
+  $('dimension').onclick=()=>{three=!three;reset()}
+  $('center').onclick=()=>{reset();select(cut?cut[0][3]:0)}
+  function zoomBy(factor){
+    stop()
+    zoom=clamp(zoom*factor,1,4)
+    if(zoom===1)cx=cy=0
+    drawBase()
+  }
+  $('plus').onclick=()=>zoomBy(1.3)
+  $('minus').onclick=()=>zoomBy(1/1.3)
+  $('nodes').onclick=()=>{
+    showNodes=!showNodes
+    $('nodes').textContent=showNodes?'OSM-Knoten ausblenden':'OSM-Knoten einblenden'
     $('nodes').setAttribute('aria-pressed',showNodes)
+    $('about').close()
     drawRoute()
   }
-  $('center').onclick = reset
-  function zoomTo(factor, anchor) {
-    const [x,y] = world(anchor)
-    const next = clamp(zoom*factor,1,6)
-    if (next === 1) return reset()
-    cx = x - (x-cx)*zoom/next
-    cy = y - (y-cy)*zoom/next
-    zoom = next
-    drawBase()
-  }
-  $('plus').onclick = () => zoomTo(1.5,screen(point))
-  $('minus').onclick = () => zoomTo(1/1.5,screen(point))
-  map.onwheel = e => {
-    if (W <= 760 && !e.ctrlKey) return
-    e.preventDefault()
-    zoomTo(Math.exp(-clamp(e.deltaY,-150,150)/350), [e.offsetX,e.offsetY])
-  }
+  $('world').addEventListener('webglcontextlost',event=>{
+    event.preventDefault()
+    render=null
+    three=false
+    reset()
+  })
+  $('world').addEventListener('webglcontextrestored',()=>{
+    render=createScene($('world'),data,relief)
+    three=Boolean(render)
+    reset()
+  })
 
-  const fingers = new Map()
-  let moved = false, down
-  const gap = () => {
-    const [a,b] = [...fingers.values()]
+  function test(broken){
+    stop()
+    const inspection=sampleRoad(route,broken)
+    samples=inspection.samples
+    report=inspection.report
+    const missing=report.issues.filter(i=>i.code==='NO_SURFACE')
+    cut=null
+    parts=[route]
+    if(missing.length){
+      const a=missing[0].index-1, b=missing.at(-1).index+1
+      cut=[route[a],route[b]]
+      parts=[route.slice(0,a+1),route.slice(b)]
+    }
+    document.body.classList.toggle('broken',broken)
+    $('mode').textContent=broken?'Test mit entfernter Fahrbahn':'Fahrbahntest'
+    $('state').textContent=report.ok?report.checked+' von '+report.checked+' Treffern':missing.length+' Punkte ohne Boden'
+    $('reason').textContent=report.ok?
+      'An 251 Stellen trifft ein Prüfstrahl von oben die Fahrbahn. Entferne ein Stück, um zu sehen, wo ein Fahrzeug den Boden verlieren könnte.':
+      'Zwischen Meter '+fmt(missing[0].s)+' und '+fmt(missing.at(-1).s)+' treffen die Prüfstrahlen keine Fahrbahn. Die Straßenlinie allein würde diesen Fehler übersehen.'
+    $('simulate').textContent=broken?'Wiederherstellen':'Boden entfernen'
+    $('simulate').setAttribute('aria-pressed',broken)
+    $('play').disabled=broken
+    reset()
+    if(cut && three) flight=.94
+    select(cut?(cut[0][3]+cut[1][3])/2:0)
+  }
+  $('audit').onclick=()=>{
+    if(!$('result').hidden) return $('dismiss').click()
+    test(false)
+    $('result').hidden=false
+    $('dismiss').focus({preventScroll:true})
+  }
+  $('dismiss').onclick=()=>{
+    $('result').hidden=true
+    if(cut)test(false)
+    $('audit').focus({preventScroll:true})
+  }
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!$('result').hidden&&!$('about').open)$('dismiss').click()
+  })
+  $('simulate').onclick=()=>test(!cut)
+  $('report').onclick=()=>{
+    const blob=new Blob([JSON.stringify(samples)],{type:'application/json'})
+    const link=document.createElement('a')
+    link.href=URL.createObjectURL(blob)
+    link.download=cut?'westkotter-gap.json':'westkotter-road.json'
+    link.click()
+    setTimeout(()=>URL.revokeObjectURL(link.href),3000)
+  }
+  map.onwheel=e=>{
+    e.preventDefault()
+    zoomBy(Math.exp(-clamp(e.deltaY,-150,150)/350))
+  }
+  const fingers=new Map()
+  let moved=false, down
+  function spacing() {
+    const [a,b]=[...fingers.values()]
     return Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))
   }
-  map.onpointerdown = e => {
-    if (e.button !== 0 || fingers.size >= 2) return
+  map.onpointerdown=e=>{
+    if(e.button!==0||fingers.size>=2)return
     stop()
     map.setPointerCapture(e.pointerId)
     fingers.set(e.pointerId,[e.offsetX,e.offsetY])
-    down = [e.offsetX,e.offsetY]
-    moved = fingers.size > 1
+    down=[e.offsetX,e.offsetY]
+    moved=fingers.size>1
   }
-  map.onpointermove = e => {
-    const prev = fingers.get(e.pointerId)
-    if (!prev) return
-    const now = [e.offsetX,e.offsetY]
-    if (fingers.size === 2) {
-      const before = gap()
+  map.onpointermove=e=>{
+    const prev=fingers.get(e.pointerId)
+    if(!prev)return
+    const now=[e.offsetX,e.offsetY]
+    if(fingers.size===2) {
+      const before=spacing()
       fingers.set(e.pointerId,now)
-      const [a,b] = [...fingers.values()]
-      zoomTo(gap()/before,[(a[0]+b[0])/2,(a[1]+b[1])/2])
+      zoomBy(spacing()/before)
       return
     }
-    if (!moved && Math.hypot(now[0]-down[0],now[1]-down[1]) < 4) return
-    moved = true
+    if(!moved&&Math.hypot(now[0]-down[0],now[1]-down[1])<4)return
+    moved=true
     fingers.set(e.pointerId,now)
-    cx -= (now[0]-prev[0])/scale
-    cy += (now[1]-prev[1])/scale
+    if(three) {
+      angle+=(now[0]-prev[0])*.006
+      zoom=clamp(zoom*Math.exp((now[1]-prev[1])*.004),1,4)
+    } else {
+      cx=clamp(cx-(now[0]-prev[0])/scale,-760,760)
+      cy=clamp(cy+(now[1]-prev[1])/scale,-670,670)
+    }
     drawBase()
   }
-  map.onpointerup = e => {
-    if (!fingers.delete(e.pointerId) || moved) return
-    const dist = p => {
-      const [x,y] = screen(p)
-      return Math.hypot(e.offsetX-x,e.offsetY-y)
+  map.onpointerup=e=>{
+    if(!fingers.delete(e.pointerId)||moved||cut)return
+    const dist=p=>{
+      const pos=screen(p)
+      return pos?Math.hypot(e.offsetX-pos[0],e.offsetY-pos[1]):Infinity
     }
-    const picked = check.parts.flat().reduce((a,b) => dist(a)<dist(b) ? a : b)
-    if (dist(picked)<35) select(picked)
+    const picked=route.reduce((a,b)=>dist(a)<dist(b)?a:b)
+    if(dist(picked)<35)select(picked[3])
   }
-  map.onlostpointercapture = map.onpointercancel = e => fingers.delete(e.pointerId)
-  const resize = new ResizeObserver(() => { drawBase(); drawChart() })
+  map.onlostpointercapture=map.onpointercancel=e=>fingers.delete(e.pointerId)
+  const resize=new ResizeObserver(()=>{drawBase();drawChart()})
   resize.observe(map)
   resize.observe(chart)
-  simulate(false)
+  reset()
+  if(three) flight=.82
+  select(0)
 }
