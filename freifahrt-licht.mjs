@@ -1,6 +1,7 @@
 // Directional sun for the moving city. Encode depth in two colour channels
 // so WebGL 1 works without a depth texture extension. The projection is
-// independent of the camera. The car casts its own moving shadow separately.
+// independent of the camera. Moving objects share the same projection but
+// use a separate depth texture so we can reuse the static city for many ticks.
 export const sunlight=`
 uniform highp vec3 anchor;
 const highp vec2 sun=vec2(-1.04,.74);
@@ -9,8 +10,8 @@ highp vec3 fromSun(highp vec3 p){
   return vec3(.5+(r.xy-sun*r.z)/144.,.5-r.z/256.);
 }`
 
-export function sunlightMap(gl,eco){
-  const n=Math.min(eco?768:1536,gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE))
+export function sunlightMap(gl,eco,moving=false){
+  const n=Math.min(eco?768:moving?1024:1536,gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE))
   const program=gl.createProgram()
   for(const [type,source] of [[gl.VERTEX_SHADER,`
     attribute vec3 p;
@@ -49,10 +50,11 @@ export function sunlightMap(gl,eco){
   gl.bindFramebuffer(gl.FRAMEBUFFER,null)
   let centre
   return {
-    update(car,parts,mode){
+    get anchor(){return centre},
+    update(car,parts,mode,anchor){
       if(!ready||mode===1||mode===2)return
-      if(centre&&Math.abs(centre[0]-car.x)<24&&Math.abs(centre[1]-car.y)<24)return
-      centre=[Math.round(car.x/12)*12,Math.round(car.y/12)*12,Math.round(car.z)]
+      if(!moving&&centre&&Math.abs(centre[0]-car.x)<24&&Math.abs(centre[1]-car.y)<24)return
+      centre=anchor||[Math.round(car.x/12)*12,Math.round(car.y/12)*12,Math.round(car.z)]
       gl.bindFramebuffer(gl.FRAMEBUFFER,target)
       gl.viewport(0,0,n,n);gl.disable(gl.BLEND);gl.disable(gl.DITHER)
       gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
@@ -68,6 +70,14 @@ export function sunlightMap(gl,eco){
       gl.clearColor(.064,.102,.164,1)
     },
     bind(uniforms){
+      if(moving){
+        gl.activeTexture(gl.TEXTURE3)
+        gl.bindTexture(gl.TEXTURE_2D,texture)
+        gl.uniform1i(uniforms.dynamicDepth,3)
+        gl.uniform1f(uniforms.dynamicTexel,centre?1/n:0)
+        gl.activeTexture(gl.TEXTURE0)
+        return
+      }
       gl.bindTexture(gl.TEXTURE_2D,texture)
       gl.uniform3fv(uniforms.anchor,centre||[0,0,0])
       gl.uniform1f(uniforms.texel,centre?1/n:0)

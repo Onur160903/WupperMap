@@ -1,5 +1,7 @@
 import {makeSky} from './sky.mjs'
 import {sunlight,sunlightMap} from './freifahrt-licht.mjs'
+import {reflections} from './freifahrt-spiegel.mjs'
+import {shopSigns} from './freifahrt-viertel.mjs'
 import {buildings} from './buildings.mjs'
 import {borders,faces} from './surface.mjs'
 import {circuit,vehicleBuffer} from './motorsport.mjs'
@@ -18,18 +20,23 @@ uniform vec2 lens;
 uniform float lights;
 varying vec4 color;
 varying mediump vec4 surface;
+#ifdef FREE_CITY
+attribute vec3 smoothNormal;
+varying mediump vec3 polished;
+#endif
 #ifdef CIRCUIT
-varying highp vec3 xyz;
+varying highp vec3 relative;
 varying highp float material;
 #endif
 void main(){
 #ifdef CIRCUIT
-  xyz=p;
+  relative=p-eye;
   material=rgb.a;
 #endif
   vec3 v = p-eye;
   float d = dot(v,forward);
 #ifdef FREE_CITY
+  polished=smoothNormal;
   gl_Position = vec4(dot(v,right)*lens.x,dot(v,up)*lens.y,d*1.002-.6,d);
 #else
   gl_Position = vec4(dot(v,right)*lens.x,dot(v,up)*lens.y,d*1.001-3.0015,d);
@@ -78,6 +85,14 @@ void main(){
   }
 #endif
   if(rgb.a>.45&&rgb.a<.8)base+=rain?vec3(.09,.17,.21):vec3(.07,.04,.025);
+#ifdef FREE_CITY
+  if(tag==229.)surface.xy=rgb.rg;
+  if(tag>=64.&&tag<68.)surface.xy=vec2(mod(tag,2.),floor((tag-64.)*.5));
+  if(tag>=120.&&tag<152.){
+    float corner=mod(tag,4.);
+    surface=vec4(mod(corner,2.),(floor((tag-120.)*.25)+.966-floor(corner*.5)*.93)/8.,0.,1.);
+  }
+#endif
   color=vec4(mix(base,fog,max(haze,edge)),1.-edge);
   if(lights>0.) {
     gl_PointSize=clamp(15.*lights/max(2.,d),2.,78.);
@@ -91,25 +106,41 @@ varying mediump vec4 surface;
 uniform highp float lights;
 #ifdef FREE_CITY
 ${sunlight}
+varying mediump vec3 polished;
 uniform highp sampler2D shadows;
 uniform highp float texel;
-float occluded(highp vec3 p,highp vec2 off){
-  highp vec2 depth=texture2D(shadows,p.xy+texel*off).rg;
+uniform sampler2D shops;
+uniform sampler2D rear;
+#ifndef ECO
+uniform samplerCube cityCube;
+uniform highp sampler2D dynamicDepth;
+uniform highp float dynamicTexel;
+uniform float reflection;
+vec3 environment(vec3 ray){
+  return mix(vec3(.32,.44,.58),textureCube(cityCube,ray).rgb,reflection);
+}
+#else
+vec3 environment(vec3 ray){
+  return mix(vec3(.06,.075,.09),vec3(.55,.69,.8),smoothstep(-.1,.4,ray.z));
+}
+#endif
+float occluded(highp sampler2D source,highp vec3 p,highp vec2 off){
+  highp vec2 depth=texture2D(source,p.xy+off).rg;
   return smoothstep(.00065,.0021,p.z-dot(depth,vec2(1.,1./255.)));
 }
-float shadow(highp vec3 p){
+float shadow(highp sampler2D source,highp vec3 p,highp float size){
   highp vec3 v=fromSun(p);
   highp vec2 r=abs(v.xy-.5);
   float fade=1.-smoothstep(.365,.486,max(r.x,r.y));
-  if(fade==0.||texel==0.)return 0.;
-  highp vec2 f=fract(v.xy/texel-.5);
+  if(fade==0.||size==0.)return 0.;
+  highp vec2 f=fract(v.xy/size-.5);
   return fade*mix(
-    mix(occluded(v,-f),occluded(v,vec2(1.,0.)-f),f.x),
-    mix(occluded(v,vec2(0.,1.)-f),occluded(v,vec2(1.)-f),f.x),f.y);
+    mix(occluded(source,v,-f*size),occluded(source,v,(vec2(1.,0.)-f)*size),f.x),
+    mix(occluded(source,v,(vec2(0.,1.)-f)*size),occluded(source,v,(vec2(1.)-f)*size),f.x),f.y);
 }
 #endif
 #ifdef CIRCUIT
-varying highp vec3 xyz;
+varying highp vec3 relative;
 varying highp float material;
 uniform highp vec4 pilot;
 uniform highp vec3 eye;
@@ -119,8 +150,36 @@ highp float grain(highp vec2 p){
   q+=dot(q,q.yzx+33.33);
   return fract((q.x+q.y)*q.z);
 }
+#ifdef FREE_CITY
+float noiseAt(highp vec2 p){
+  highp vec2 u=floor(p),f=fract(p);
+  f=f*f*(3.-2.*f);
+  return mix(mix(grain(u),grain(u+vec2(1.,0.)),f.x),
+             mix(grain(u+vec2(0.,1.)),grain(u+vec2(1.)),f.x),f.y);
+}
+#endif
 #endif
 void main(){
+#ifdef CIRCUIT
+  // Interpolate small eye-relative coordinates before taking derivatives.
+  // World positions near 15 km otherwise give noisy normals on curved paint.
+  highp vec3 xyz=relative+eye;
+#endif
+#ifdef FREE_CITY
+  highp vec3 incident=normalize(relative);
+#ifdef NORMALS
+  highp vec3 normal=normalize(cross(dFdx(relative),dFdy(relative)));
+#else
+  highp vec3 normal=vec3(0.,0.,1.);
+#endif
+  if(dot(polished,polished)>.01){
+    normal=normalize(polished);
+    if(dot(normal,incident)>0.)normal=-normal;
+  }
+  vec3 ray=reflect(incident,normal);
+  float fresnel=pow(1.-clamp(-dot(incident,normal),0.,1.),4.);
+  float sunlit=max(dot(normal,normalize(vec3(sun,1.))),0.);
+#endif
   if(lights>0.) {
     float r=length(gl_PointCoord-.5)*2.;
     float glow=.255*exp(-r*r*6.);
@@ -157,7 +216,9 @@ void main(){
     // Hide only the obstruction between camera and driver. A wall right in
     // front of the bumper must stay visible, including in reverse.
     float tag=floor(material*255.+.5);
-    bool facade=(tag>=50. && tag<=53.) || (material>.37 && material<.425);
+    bool signboard=tag>=120.&&tag<152.;
+    if(signboard)gl_FragColor.rgb=mix(texture2D(shops,surface.xy).rgb,color.rgb,smoothstep(42.,130.,length(relative)));
+    bool facade=(tag>=50. && tag<=67.) || (material>.37 && material<.425) || signboard;
     if(facade || abs(material-.745)<.008 || (material>.995 && length(d)>2.6)){
       highp vec2 look=pilot.xy-eye.xy;
       highp float t=dot(xyz.xy-eye.xy,look)/max(.01,dot(look,look));
@@ -180,7 +241,30 @@ void main(){
       float grainy=grain(floor(uv))-.5;
       gl_FragColor.rgb*=1.+nearby*(.14*grainy-.25*seam);
     }
-    if(tag==47.)gl_FragColor.rgb*=1.+nearby*.095*(grain(floor(xyz.xy*15.))-.5);
+    if(tag==47.)gl_FragColor.rgb*=.94+nearby*(.19*(grain(floor(xyz.xy*15.))-.5)+.21*(noiseAt(xyz.xy*2.)-.5))+.17*(noiseAt(xyz.xy*.4)-.5);
+    if(tag==54. || tag==55.){
+      highp vec2 uv=vec2(tag==54.?xyz.x:xyz.y,xyz.z)*vec2(4.,8.);
+      uv.x+=.5*mod(floor(uv.y),2.);
+      vec2 shingle=fract(uv);
+      float ridge=.86+.19*shingle.y-.19*step(.91,shingle.x)+.16*grain(floor(uv));
+      gl_FragColor.rgb*=mix(1.,ridge,nearby)*(.81+.33*sunlit);
+    }
+    if(tag==56.){
+      highp vec2 leaf=xyz.xy+xyz.z*vec2(.5,.71);
+      float fleck=grain(floor(leaf*12.))-.5;
+      gl_FragColor.rgb*=.97+.19*sunlit+(.52*fleck+.34*(noiseAt(leaf*3.1)-.5))*(1.-smoothstep(20.,61.,length(relative)));
+    }
+    if(tag>=64.&&tag<68.){
+      vec2 uv=2.*surface.xy-1.;
+      float tip=grain(floor(surface.xy*21.));
+      float dist=length(uv)+.35*(noiseAt(uv*5.)-.5);
+      if(dist>.77+tip*.35)discard;
+      gl_FragColor.rgb*=.74+.4*tip+.21*uv.y+.15*sunlit;
+    }
+    if(tag==50.||tag==52.||tag==53.){
+      gl_FragColor.rgb*=.91+.18*sunlit+nearby*.092*(grain(floor(xyz.xy*31.+xyz.z*21.))-.5);
+    }
+    if(tag==57.)gl_FragColor.rgb=mix(gl_FragColor.rgb,environment(ray),.22+.43*fresnel);
 #endif
 #else
     if(abs(material-.196)<.014 || (material>.37 && material<.425)){
@@ -195,6 +279,26 @@ void main(){
       if(t>0. && t<.76 && distance(xyz.xy,eye.xy+t*look)<1.9)discard;
     }
 #endif
+#ifdef FREE_CITY
+    // Opaque base coat, reflective clear coat and a much narrower sun glint.
+    // Glass and brushed metal use the same local streetscape at other weights.
+    if(tag>=222.&&tag<=228.){
+      float day=step(2.5,mode),dusk=1.-step(.5,mode);
+      float spec=max(0.,dot(ray,normalize(vec3(sun,1.))));
+      vec3 key=vec3(1.,.96,.84)*day+vec3(1.,.53,.21)*dusk;
+      vec3 lit=color.rgb*(.62+.26*max(0.,normal.z)+(.21+.21*day)*sunlit);
+      if(tag==224.||tag==225.||tag==226.){
+        vec3 env=environment(ray);
+        float reflective=tag==225.?.45:tag==226.?.52:.16;
+        if(tag==224.)lit+=color.rgb*color.rgb*.21;
+        if(tag==225.)lit*=.62;
+        gl_FragColor.rgb=mix(lit,env,reflective+(1.-reflective)*fresnel*.87);
+        gl_FragColor.rgb+=key*(.26*pow(spec,14.)+.93*pow(spec,134.));
+      }else if(tag==223.)gl_FragColor.rgb=environment(ray)*1.12;
+      else if(tag!=228.)gl_FragColor.rgb=lit;
+    }
+    if(tag==229.)gl_FragColor.rgb=texture2D(rear,surface.xy).rgb*vec3(.96,1.,1.05);
+#else
     if(abs(material-.878)<.008){
       float sheen=smoothstep(.57,1.08,abs(across));
       float sunset=1.-step(.5,mode);
@@ -210,6 +314,7 @@ void main(){
       tint+=vec3(.33,.041,.016)*stop*braking*exp(-abs(across-.57)*5.);
       gl_FragColor=vec4(tint,1.);
     }
+#endif
     if(abs(material-.329)<.01){
       float wet=step(1.5,mode)-step(2.5,mode);
       float detail=1.-smoothstep(8.,70.,abs(along));
@@ -248,19 +353,30 @@ void main(){
         tint+=street*(.09+.28*pool)*exp(-ripple*8.)*(.42+.85*seam);
       }
 #ifdef FREE_CITY
+      if(wet>.5){
+        float rippleWave=noiseAt(xyz.xy*vec2(7.,15.))*2.-1.;
+        vec3 reflected=ray+vec3(d/24.,0.)+vec3(.02,-.023,.047)*(.45*rippleWave+.32*(seam-.5));
+        float puddle=smoothstep(.24,.76,.8*noiseAt(xyz.xy*.64)+.22*noiseAt(xyz.xy*2.1)+seam*.06);
+        float gloss=(.11+.42*puddle+.21*fresnel)*detail*smoothstep(1.,1.68,contact);
+        tint=mix(tint*.86,environment(reflected)*1.31,gloss);
+      }
       gl_FragColor=vec4(tint,color.a);
 #else
       gl_FragColor=vec4(tint,1.);
 #endif
     }
 #ifdef FREE_CITY
-    if((mode>2.5 || mode<.5) && tag<250.){
-      float shade=shadow(xyz);
+    if((mode>2.5 || mode<.5) && tag<250. && tag!=228. && tag!=229.){
+      float shade=shadow(shadows,xyz,texel);
+#ifndef ECO
+      if(tag<120.)shade=max(shade,shadow(dynamicDepth,xyz,dynamicTexel));
+#else
       if(tag==84. || (tag>=47. && tag<=49.)){
         vec2 shift=vec2(dot(sun,vec2(pilot.w,-pilot.z)),dot(sun,pilot.zw));
         vec2 body=abs(vec2(side,along)+shift*.63)-vec2(.93,2.1);
         shade=max(shade,1.-smoothstep(.0,.32,length(max(body,0.))));
       }
+#endif
       if(tag>103.&&tag<=107.&&mode<.5)shade=0.;
       vec3 ambient=mode>2.5?vec3(.55,.65,.79):vec3(.68,.75,.91);
       if(tag==224.)ambient=vec3(.85,.87,.94);
@@ -275,7 +391,9 @@ function program(gl,driving,eco,stream) {
   const result = gl.createProgram()
   for (const [type, source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]) {
     const shader = gl.createShader(type)
-    gl.shaderSource(shader,(driving?'#define CIRCUIT\n':'')+(eco?'#define ECO\n':'')+(stream?'#define FREE_CITY\n':'')+source)
+    const derivatives=stream&&type===gl.FRAGMENT_SHADER&&gl.getExtension('OES_standard_derivatives')
+    const prefix=derivatives?'#extension GL_OES_standard_derivatives : enable\n#define NORMALS\n':''
+    gl.shaderSource(shader,prefix+(driving?'#define CIRCUIT\n':'')+(eco?'#define ECO\n':'')+(stream?'#define FREE_CITY\n':'')+source)
     gl.compileShader(shader)
     if (!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
     gl.attachShader(result,shader)
@@ -375,7 +493,7 @@ export function meshWriter(course,initialSize=16*1024*1024,colors={}) {
         bytes[k+2]=0
         bytes[k+3]=type
       }else{
-        bytes[k+3]=corner===undefined?type:(light?104:96)+corner
+        bytes[k+3]=corner===undefined?type:(type===64||type>=120&&type<152?type:light?104:96)+corner
         bytes[k] = min(255, rgb[0]*amount)
         bytes[k+1] = min(255, rgb[1]*amount)
         bytes[k+2] = min(255, rgb[2]*amount)
@@ -590,9 +708,16 @@ export function createScene(canvas, data, relief, stream) {
   if (!gl) return null
   const sky=makeSky(gl,!!data.eco,!!stream)
   const sunlightPass=stream?sunlightMap(gl,data.eco):null
+  const movingPass=stream&&!data.eco?sunlightMap(gl,false,true):null
+  const mirrors=stream?reflections(gl,sky,data.eco):null
+  const signs=stream?shopSigns(gl):null
   const prog=program(gl,!!data.course,!!data.eco,!!stream)
-  const uniforms=Object.fromEntries(['eye','forward','right','up','lens','lights','mode','pilot','braking','anchor','texel'].map(k=>[k,gl.getUniformLocation(prog,k)]))
+  const uniforms=Object.fromEntries(['eye','forward','right','up','lens','lights','mode','pilot','braking','anchor','texel',
+    'dynamicDepth','dynamicTexel','cityCube','reflection','shops','rear'].map(k=>[k,gl.getUniformLocation(prog,k)]))
   const carBuffer=data.course?gl.createBuffer():null
+  const normalBuffer=stream?gl.createBuffer():null
+  const smooth=stream?gl.getAttribLocation(prog,'smoothNormal'):-1
+  const trafficBuffer=stream?gl.createBuffer():null
   const vehicle=stream?stream.vehicle:data.course?vehicleBuffer():null
   function upload(mesh){
     const buffer=gl.createBuffer()
@@ -624,11 +749,33 @@ export function createScene(canvas, data, relief, stream) {
       canvas.height=height
     }
     if(sunlightPass)sunlightPass.update(car,parts,mode)
+    let fleet
+    if(car?.traffic&&stream?.traffic){
+      const mesh=stream.traffic(car.traffic)
+      gl.bindBuffer(gl.ARRAY_BUFFER,trafficBuffer)
+      gl.bufferData(gl.ARRAY_BUFFER,mesh.bytes,gl.DYNAMIC_DRAW)
+      fleet={buffer:trafficBuffer,count:mesh.count,lampCount:mesh.bytes.byteLength/16-mesh.count}
+      visible.push(fleet)
+    }
+    mirrors?.update(car,fleet?[...parts,fleet]:parts,mode,view.cockpit)
+    const body=car&&vehicle?vehicle(car,!!view.cockpit):null
+    if(body){
+      gl.bindBuffer(gl.ARRAY_BUFFER,carBuffer)
+      gl.bufferData(gl.ARRAY_BUFFER,body.bytes,gl.DYNAMIC_DRAW)
+      if(movingPass){
+        const casters=[{buffer:carBuffer,count:body.count}]
+        if(fleet)casters.push(fleet)
+        movingPass.update(car,casters,mode,sunlightPass.anchor)
+      }
+    }
     gl.viewport(0,0,width,height)
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
     sky(view,mode)
     gl.useProgram(prog)
     if(sunlightPass)sunlightPass.bind(uniforms)
+    movingPass?.bind(uniforms)
+    mirrors?.bind(uniforms)
+    signs?.bind(uniforms)
     gl.uniform1f(uniforms.mode,mode)
     if(car){
       gl.uniform4f(uniforms.pilot,car.x,car.y,sin(car.yaw),cos(car.yaw))
@@ -653,15 +800,20 @@ export function createScene(canvas, data, relief, stream) {
     }
     gl.disable(gl.BLEND)
     gl.depthMask(true)
-    if(car&&vehicle){
-      const body=vehicle(car)
+    if(body){
       bind(carBuffer)
-      gl.bufferData(gl.ARRAY_BUFFER,body.bytes,gl.DYNAMIC_DRAW)
+      if(smooth>=0&&body.normals){
+        gl.bindBuffer(gl.ARRAY_BUFFER,normalBuffer)
+        gl.bufferData(gl.ARRAY_BUFFER,body.normals,gl.DYNAMIC_DRAW)
+        gl.enableVertexAttribArray(smooth)
+        gl.vertexAttribPointer(smooth,3,gl.FLOAT,false,0,0)
+      }
       gl.uniform1f(uniforms.lights,0)
       gl.drawArrays(gl.TRIANGLES,0,body.count)
+      if(smooth>=0)gl.disableVertexAttribArray(smooth)
       gl.uniform1f(uniforms.lights,height*view.lens[1]*(car.brake?.34:.145))
       gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE)
-      gl.drawArrays(gl.POINTS,body.count,2)
+      if(!view.cockpit&&body.bytes.byteLength>=16*(body.count+2))gl.drawArrays(gl.POINTS,body.count,2)
       gl.disable(gl.BLEND);gl.depthMask(true)
     }
   }
@@ -674,8 +826,13 @@ export function createScene(canvas, data, relief, stream) {
     gl.bindBuffer(gl.ARRAY_BUFFER,null)
     for(const part of parts)part.dispose()
     if(carBuffer)gl.deleteBuffer(carBuffer)
+    if(normalBuffer)gl.deleteBuffer(normalBuffer)
+    if(trafficBuffer)gl.deleteBuffer(trafficBuffer)
+    movingPass?.dispose()
     gl.deleteProgram(prog)
     sunlightPass?.dispose()
+    mirrors?.dispose()
+    signs?.dispose()
     sky.dispose()
   }
   return render
