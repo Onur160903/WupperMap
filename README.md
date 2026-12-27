@@ -4,7 +4,9 @@
 
 ### Catch a wheel losing contact
 
-[Start a local server](#run-locally) from this branch and [open Radcheck on Hipkendahl](http://127.0.0.1:8080/radcheck.html?way=35111852). The car drives itself. Leave **30 km/h** and **Trocken** selected. At 8× playback the first stop takes about seven seconds after loading.
+[**Watch the car stop on Hipkendahl**](https://onur160903.github.io/WupperMap/radcheck.html?way=35111852) · [Run locally](#run-locally)
+
+The car drives itself. Leave **30 km/h** and **Trocken** selected. At 8× playback the first stop takes about seven seconds after loading.
 
 1. Look at the red **Vorne rechts** marker. At 456.96 m the right front wheel has no road beneath it. The left front wheel still has contact.
 2. Select **Nachher** with **Öffnende Kurve**. The nearest drive sample is at 457.04 m. The road now sits 0.6 cm below the expected wheel height. Toggle **Vorher** and **Nachher** to inspect both surfaces in a fixed overhead view. Tap another wheel to inspect it.
