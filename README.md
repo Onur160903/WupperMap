@@ -2,6 +2,8 @@
 
 **Find a broken road, reproduce the failure and hand the geometry to a game developer.** WupperMap is an independent browser tool for Wuppertal. The demo uses its own road surfaces and vehicle model.
 
+[**Compare two road surfaces**](https://onur160903.github.io/WupperMap/physik.html?way=35111852) · [**Scan 100 streets**](https://onur160903.github.io/WupperMap/gebiet.html?way=35111852&n=100) · [Deutsche Kurzanleitung](./PHYSIK.md)
+
 ### Catch a wheel losing contact
 
 [**Watch the car stop on Hipkendahl**](https://onur160903.github.io/WupperMap/radcheck.html?way=35111852) · [Run locally](#run-locally)
@@ -16,6 +18,26 @@ The car drives itself. Leave **30 km/h** and **Trocken** selected. At 8× playba
 ![Radcheck paused on the first front-right miss, with the original surface and proposed curve controls](./radcheck.png)
 
 The pilot measures at 20 Hz. Speeding up playback preserves every check. The comparison pairs samples by distance from the start, so the two clocks can differ. The app warns when the nearest sample is at least a metre away. Steering and grip warnings alone do not stop the car. Without WebGL, the overhead view works throughout. Width experiments leave the original road and exports unchanged.
+
+### Isolate a change to the collision surface
+
+Open **Fahrphysik in Zeitlupe** from the wheel check. The car rolls freely in [Cannon](./vendor/cannon-es/README.md) for a quarter second. The first comparison starts each vehicle on its own driving line. Hipkendahl gets 67 of 124 wheel ray hits on the original and 124 on the revision. The start points are 1.61 m apart.
+
+Select [**Gleicher Start**](https://onur160903.github.io/WupperMap/physik.html?way=35111852&same=1) to keep the original position, speed, steering and heading. The revision now gets 99 hits and initially misses two wheels. This makes the old driving line worth testing in the game. The built-in comparison runs in a separate test scene.
+
+Download the [measurement plans](./PHYSIK.md) and [diagnostic meshes](./RADFLAECHE.md) to reproduce the collision queries. The browser accepts the results of 124 casts against an external scene and highlights discrepancies. Keep the two surfaces and the two start modes separate.
+
+### Pick the next street to test
+
+The [area check](./GEBIET.md) ranks nearby road sections and links each finding back to a recorded drive. Run these from the project root using Node.js 22 or newer.
+
+```sh
+node gebiet-cli.mjs --way 35111852 --n 100 --summary
+node gebiet-cli.mjs --n city --summary
+node --test gebiet.test.mjs fahrphysik.test.mjs radflaeche.test.mjs
+```
+
+Append `--strict` to return exit code 1 on a failed drive. Omit `--summary` to get all the individual records. On the local server, open [the area](http://127.0.0.1:8080/gebiet.html) or [the physics comparison](http://127.0.0.1:8080/physik.html).
 
 ### Review the proposed curve
 

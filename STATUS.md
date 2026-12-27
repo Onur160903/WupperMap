@@ -1,5 +1,15 @@
 # WupperMap validation · 2026-12-27
 
+## Area scan and independent vehicle test
+
+The [area workflow](./GEBIET.md) passed the browser, worker and command-line comparison. The [full run](./README.md#pick-the-next-street-to-test) at a target of 30 km/h in dry conditions made 17,406,793 wheel checks over 17,442 sections. Of these, 16,055 passed, 1,047 produced warnings and 340 failed. The first 100 around Hipkendahl returned 90 / 7 / 3. These are findings in a generated model, with the original 6 m width and one direction per section.
+
+In the [independent Cannon experiment](./PHYSIK.md) the two driving lines start 1.61 m apart. Hipkendahl had 67 of 124 ray hits on the original and 124 on the proposed surface. Holding the original pose, speed and steering fixed reduced the revised result to 99 hits and initially left two wheels without contact. The geometry change alone did not remove the fault on that line. A second world rebuilt from the [diagnostic meshes](./RADFLAECHE.md) reproduced the contact series. A shifted mesh, missing surface, mismatched start mode and inconsistent plan were detected.
+
+Local checks passed with 161 Node tests, 22 Python tests and 251 demo checks. Chrome verified the wheel replay, both start modes, JSON downloads, external measurement import, mismatch navigation and the return to another selected street. The physics page was checked at 320, 390, 768, 1366 and 1440 pixels. These are desktop browser viewports.
+
+Next, cast the same segments against an independently loaded game road and drive both lines in the target vehicle. No target game scene or vehicle was available. The [existing driving model](#automatic-wheel-check) remains separate from the new short Cannon test.
+
 ## Automatic wheel check
 
 [Reproduce the drive locally](./README.md#catch-a-wheel-losing-contact). The search indexes 17,442 individual ways at least 4 m long. The driver records every 50 ms, including the final contact checks. Each new wheel fault or aborted run pauses playback. The comparison uses the nearest measured station from the other run and keeps the selected wheel, camera and scale fixed for paired samples.
