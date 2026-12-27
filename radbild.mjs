@@ -106,7 +106,7 @@ export function inspectWheels(canvas,track,pair,side,focus){
     const right=x>=w/2,dir=right?1:-1
     const label=names[i],result=shortHit(p)
     const pad=w<360?7:13
-    c.font='800 '+(w<360?11:13)+'px Manrope, sans-serif'
+    c.font='800 '+(w<360?11:13)+'px Archivo, sans-serif'
     const size=Math.ceil(Math.max(c.measureText(label).width,c.measureText(result).width))+2*pad
     const left=right?w-size-pad:pad
     const top=Math.max(56,Math.min(h-101,y+(y>h*.55?-68:18)))

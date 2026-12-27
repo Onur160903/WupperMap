@@ -95,7 +95,7 @@ function drawJoin({x,y,radius,incoming,outgoing,continuous},miss,merged){
   }
   c.fillStyle='#07111eee';c.fillRect(16,canvas.height-72,198,56)
   c.fillStyle='#f2f7fc';c.fillRect(32,canvas.height-46,scale,5)
-  c.font='600 32px Manrope, sans-serif';c.fillText('1 m',128,canvas.height-32)
+  c.font='600 32px Archivo, sans-serif';c.fillText('1 m',128,canvas.height-32)
   const key='Quadrat · Netzknoten'+(visible?'   /   Kreis · Radmesspunkt':miss?'   /   Radmesspunkt außerhalb des Ausschnitts':'')
   $('planKey').textContent=key
   canvas.setAttribute('aria-label',(merged?'Durchgehende Fahrfläche':'Zwei getrennte Fahrflächen')+' am Endknoten, Norden oben. '+key)

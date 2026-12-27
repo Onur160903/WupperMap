@@ -4,6 +4,20 @@
 
 [**Compare two road surfaces**](https://onur160903.github.io/WupperMap/physik.html?way=35111852) · [**Scan 100 streets**](https://onur160903.github.io/WupperMap/gebiet.html?way=35111852&n=100) · [Deutsche Kurzanleitung](./PHYSIK.md)
 
+### Test your own car on Hipkendahl
+
+[**Open the wheel comparison**](https://onur160903.github.io/WupperMap/spieltest.html?way=35111852&v=opening&same=1&limit=30&weather=dry) · [Vehicle adapter and local recording](./SPIELAUTO.md)
+
+Start **Kontrollfahrt** and select **Zur ersten Abweichung**. Each pair of strips puts the 120 Hz model above the independent 60 Hz replay. On the original surface, three of the 64 compared wheel samples disagree. To test a real vehicle, export each plan and surface, run the car in an isolated scene, then open the matching recording with **Messung öffnen**. The browser reads the file locally.
+
+[![Hipkendahl wheel comparison at the first discrepancy in the independent control run](./spieltest.png)](https://onur160903.github.io/WupperMap/spieltest.html?way=35111852)
+
+| Question | Try it | What to check |
+| --- | --- | --- |
+| Where do test drives fail? | [City map](https://onur160903.github.io/WupperMap/stadtcheck.html?filter=fail) | Open a grid cell, pick a section, replay the first failure. [How map revisions are compared](./STADTCHECK.md) |
+| Could a third road hide a gap? | [Junction 26889](https://onur160903.github.io/WupperMap/knotencheck.html?way=92881194) | Switch between two arms and all arms. [Junction method](./KNOTENCHECK.md) |
+| Does the fix work for another vehicle? | [Sports car on Hipkendahl](https://onur160903.github.io/WupperMap/fahrzeugtest.html?way=35111852&vehicle=sport&v=opening&limit=30&weather=dry) | The revised approach still misses nine front-left samples. [Proposal ranking and four test vehicles](./FAHRZEUGTEST.md) |
+
 ### Catch a wheel losing contact
 
 [**Watch the car stop on Hipkendahl**](https://onur160903.github.io/WupperMap/radcheck.html?way=35111852) · [Run locally](#run-locally)
@@ -264,6 +278,8 @@ Run the offline checks with Python and Node.js 20 or later.
 ```sh
 python -B -m unittest -v
 node --test
+node stadtcheck-cli.mjs
+node fahrzeugtest-batch.mjs --summary
 node demo-check.mjs
 node repair-batch.mjs --check
 node pulse.mjs --check
@@ -276,6 +292,10 @@ Optional browser checks use Playwright in a Python virtual environment. They exe
 python -m pip install playwright
 python -m playwright install chromium
 python browser_check.py
+python gebiet_browser.py
+python stadtcheck_browser.py
+python knotencheck_browser.py
+python spieltest_browser.py
 ```
 
 To test just the automatic wheel check in PowerShell, run the following in the same environment. The second pass disables WebGL.
@@ -318,7 +338,7 @@ This export is for tools that impose a maximum 3D step. It cannot determine whet
 
 ### Sources and rights
 
-- The interface bundles [Manrope](./OFL-Manrope.txt) and [Barlow Condensed](./OFL-Barlow.txt) under the SIL Open Font License 1.1. Sound effects are synthesized locally with Web Audio and start muted.
+- The interface bundles [Archivo](./OFL-archivo.txt) and [IBM Plex Mono](./OFL-ibm-plex-mono.txt) under the SIL Open Font License 1.1. Sound effects are synthesized locally with Web Audio and start muted.
 - The [Bachstraße example](./bachstrasse.zip) includes the original line, two independent road models, contact measurements and open map data under the same terms as the other exports below.
 
 - Street and background geometry © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), obtained via [Overpass](https://overpass-api.de/). Reference snapshot on 26 December 2026 at 21:20:18 UTC. City snapshot at 21:49:39 UTC.

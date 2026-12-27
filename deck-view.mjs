@@ -99,7 +99,7 @@ function draw(canvas,net,site,model,angle,section,selected){
     // exaggerated profile. Labels refer to model NHN, never surveyed levels.
     const increment=[1,2,5,10,20,50,100].find(d=>d*exaggeration*scale>=35)??100
     const ticks=Math.ceil(lo/increment)*increment
-    g.font='600 10px Manrope, sans-serif';g.textAlign='left'
+    g.font='600 10px Archivo, sans-serif';g.textAlign='left'
     for(let z=ticks;z<=hi;z+=increment){
       const y=point([0,0,z,0])[1]
       g.fillStyle='#cee8ee';g.fillText(fmt(z,0)+' m',10,y+3)
@@ -191,12 +191,12 @@ function draw(canvas,net,site,model,angle,section,selected){
   g.setLineDash([4,3]);path([u,v],null,ink,1.7);g.setLineDash([])
   for(const p of [u,v]){g.beginPath();g.arc(...point(p),4.6,0,Math.PI*2);g.fillStyle=ink;g.fill();g.strokeStyle='#091825';g.lineWidth=1.5;g.stroke()}
   const text=cut?gap(cut.available):'Δ Gelände '+m(z-dgm)
-  g.font='700 13px Manrope, sans-serif'
+  g.font='700 13px Archivo, sans-serif'
   const tw=g.measureText(text).width+24,tx=cap(px-tw*.5,8,w-8-tw),ty=cap(Math.min(py,gy)-46,48,base-35)
   g.strokeStyle=ink;g.beginPath();g.moveTo(px,Math.min(py,gy)-6);g.lineTo(tx+tw*.5,ty+30);g.stroke()
   g.beginPath();g.roundRect(tx,ty,tw,30,7);g.fillStyle='#071420';g.fill();g.strokeStyle=ink+'99';g.stroke()
   g.fillStyle=ink;g.textAlign='center';g.fillText(text,tx+tw*.5,ty+20)
-  g.textAlign='left';g.font='600 11px Manrope, sans-serif';g.fillStyle='#a8bed0'
+  g.textAlign='left';g.font='600 11px Archivo, sans-serif';g.fillStyle='#a8bed0'
   g.fillText('Höhen × '+fmt(exaggeration)+'   ·   '+m(length)+' mit Rampen',16,h-49)
 }
 

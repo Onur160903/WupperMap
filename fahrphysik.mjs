@@ -17,27 +17,38 @@ export function collisionWorld(triangles, origin) {
   return world
 }
 
+// Dimensions describe a simplified collision box and wheel centres in metres.
+export const referenceProfile=Object.freeze({
+  mass:1200,width:1.72,length:3.86,height:.38,rideHeight:.57,trackWidth:1.6,wheelbase:2.64,
+  radius:.32,restLength:.45,travel:.4,stiffness:32,compression:4.4,relaxation:3.2
+})
+
 // Keep initial XY, heading and speed from the recorded frame. Subsequent
 // positions are solved by Cannon with free suspension and a fixed steering angle.
-export function roll(track, f, wet=false) {
+export function roll(track, f, wet=false, profile=referenceProfile) {
+  const p={...referenceProfile,...profile}
+  if(!profile||typeof profile!=='object'||Array.isArray(profile)||
+     Object.keys(referenceProfile).some(k=>!Number.isFinite(p[k])||p[k]<=0)||
+     p.trackWidth>p.width||p.wheelbase>p.length||p.rideHeight<=p.height/2)
+    throw Error('Ungültiges Fahrzeugprofil.')
   const origin=track.route[0]
   const refs=f.hits.map(h=>h.reference).filter(Number.isFinite)
   if(!refs.length) throw Error('Kein Messpunkt auf diesem Abschnitt.')
   const z=refs.reduce((a,b)=>a+b)/refs.length
   const world=collisionWorld(track.triangles,origin)
   const chassisBody=new Body({
-    mass:1200, shape:new Box(new Vec3(.86,1.93,.19)),
-    position:new Vec3(f.x-origin[0],f.y-origin[1],z+.57-origin[2]),
+    mass:p.mass, shape:new Box(new Vec3(p.width/2,p.length/2,p.height/2)),
+    position:new Vec3(f.x-origin[0],f.y-origin[1],z+p.rideHeight-origin[2]),
     velocity:new Vec3(Math.sin(f.yaw)*f.kmh/3.6,Math.cos(f.yaw)*f.kmh/3.6,0)
   })
   chassisBody.quaternion.setFromAxisAngle(new Vec3(0,0,1),-f.yaw)
   const car=new RaycastVehicle({chassisBody,indexRightAxis:0,indexForwardAxis:1,indexUpAxis:2})
   for(let i=0;i<4;i++){
     car.addWheel({
-      chassisConnectionPointLocal:new Vec3(i%2?.8:-.8,i<2?1.32:-1.32,0),
+      chassisConnectionPointLocal:new Vec3((i%2?1:-1)*p.trackWidth/2,(i<2?1:-1)*p.wheelbase/2,0),
       directionLocal:new Vec3(0,0,-1), axleLocal:new Vec3(-1,0,0),
-      radius:.32,suspensionRestLength:.45,maxSuspensionTravel:.4,
-      suspensionStiffness:32,dampingCompression:4.4,dampingRelaxation:3.2,
+      radius:p.radius,suspensionRestLength:p.restLength,maxSuspensionTravel:p.travel,
+      suspensionStiffness:p.stiffness,dampingCompression:p.compression,dampingRelaxation:p.relaxation,
       frictionSlip:wet?1.5:2.5
     })
     if(i<2) car.setSteeringValue(-f.steer*Math.PI/180,i)

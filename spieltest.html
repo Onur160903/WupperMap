@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spieltest · WupperMap</title>
+<link rel="icon" href="icon.svg">
+<link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="identity.css">
+<link rel="stylesheet" href="spieltest.css">
+<script type="module" src="spieltest.mjs"></script>
+</head>
+<body class="game-check">
+<header>
+  <a class="brand" href="./"><img src="icon.svg" width="38" height="38" alt="">WupperMap</a>
+  <nav aria-label="Prüfungen">
+    <a id="city" href="stadtcheck.html">Fehlerkarte</a>
+    <a id="joins" href="knotencheck.html">Kreuzungen</a>
+    <a id="cars" href="fahrzeugtest.html">Fahrzeugtest</a>
+    <a href="#import" aria-current="page">Spieltest</a>
+  </nav>
+</header>
+<section class="head">
+  <div>
+    <div class="over">Spieltest <span>/</span> Wuppertal</div>
+    <h1 id="street">Radkontakt</h1>
+    <div id="section" class="minor">Lade Straßen und Höhen …</div>
+  </div>
+  <div class="finder">
+    <label for="query">Abschnitt wechseln</label>
+    <input id="query" type="search" autocomplete="off" placeholder="Straße oder OSM-Nummer" disabled>
+    <div id="results" hidden></div>
+  </div>
+</section>
+<div id="error" role="alert" hidden></div>
+<main hidden>
+  <section class="bench" aria-label="Einzelmessung">
+    <div class="viewer">
+      <div class="choose">
+        <button id="before" aria-pressed="true">Vorher</button>
+        <button id="after" aria-pressed="false">Nachher</button>
+        <a id="slow" href="physik.html">Beide in Zeitlupe ↗</a>
+      </div>
+      <div class="stage">
+        <canvas id="car" aria-label="WupperMap-Referenzfahrzeug mit Radkontakten"></canvas>
+        <div class="caption"><span>Modell · Cannon</span><output id="station"></output></div>
+        <div class="caption bottom"><output id="speed"></output><output id="time"></output></div>
+      </div>
+      <input id="seek" type="range" min="0" max="30" value="0" aria-label="Zeit der Messung">
+      <div class="readout"><strong id="count"></strong><span id="score"></span></div>
+    </div>
+    <div class="compare">
+      <h2>Welches Rad verliert Kontakt?</h2>
+      <p>Wähle ein Rad oder ziehe den Zeitregler. Die obere Spur zeigt das Modell, die untere deine Messung.</p>
+      <div id="traces"></div>
+      <div class="legend"><span>Kontakt</span><span>Kein Kontakt</span><span>Keine Messung</span></div>
+      <div id="selected"></div>
+      <div id="import">
+        <div class="actions">
+          <button id="demo">Kontrollfahrt starten</button>
+          <button id="open">Messung öffnen</button>
+          <input type="file" id="file" accept=".json,application/json" hidden>
+        </div>
+        <div id="verdict" role="status"></div>
+        <div class="actions" id="more" hidden>
+          <button id="diff">Zur ersten Abweichung</button><button id="reset">Messung entfernen</button>
+        </div>
+        <small>Die Kontrollfahrt nutzt eine zweite Testszene mit 60 Hz. Dateien werden nur im Browser gelesen.</small>
+      </div>
+    </div>
+  </section>
+  <section class="setup">
+    <div>
+      <h2>Dein Auto testen</h2>
+      <p>Exportiere für Vorher und Nachher jeweils Fahrplan und Fläche. Lass dein Fahrzeug in einer lokalen Szene 250 ms fahren. Öffne anschließend die passende Messung oben.</p>
+      <a href="https://github.com/Onur160903/WupperMap/blob/main/SPIELAUTO.md">Anleitung zur Aufnahme ↗</a>
+    </div>
+    <div>
+      <div class="fields">
+        <label>Variante für Nachher<select id="variant"></select></label>
+        <label>Start<select id="start"><option value="fixed">Gleicher Start</option><option value="driver">Eigene Anfahrt</option></select></label>
+        <label>Zieltempo<select id="limit"><option value="30">30 km/h</option><option value="50">50 km/h</option><option value="70">70 km/h</option></select></label>
+        <label>Fahrbahn<select id="weather"><option value="dry">Trocken</option><option value="wet">Nass</option></select></label>
+      </div>
+      <p id="planInfo"></p>
+      <div class="actions">
+        <button id="plan">Fahrplan laden</button>
+        <button id="surface">Fläche laden</button>
+        <a href="spielauto.mjs" download>Adapter laden ↓</a>
+      </div>
+    </div>
+  </section>
+  <nav class="routes" aria-label="Weiter prüfen">
+    <a id="rad" href="radcheck.html">Straße abfahren <span>Automatisch am Fehler stoppen</span></a>
+    <a id="repair" href="fahrzeugtest.html">Reparatur prüfen <span>Vier Fahrzeuge vergleichen</span></a>
+    <a href="https://github.com/Onur160903/WupperMap/actions/workflows/stadtcheck.yml">Kartenänderungen <span>Automatische Prüfungen auf GitHub</span></a>
+  </nav>
+</main>
+<footer><span>WupperMap · Testszene in Cannon</span><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap-Mitwirkende</a> · <a href="https://github.com/Onur160903/WupperMap#sources-and-rights">Geobasis NRW und Datenlizenzen</a></footer>
+</body>
+</html>

@@ -3,12 +3,12 @@
 .pilot .p-head,.pilot .p-key,.pilot .p-line,.pilot .p-strip {display:flex;align-items:center;justify-content:space-between;gap:12px}
 .pilot .p-head {padding:20px 24px 12px}
 .pilot .p-head>div {min-width:0}
-.pilot h2 {margin:2px 0 0;font:700 clamp(24px,2.1vw,36px)/1.1 Barlow,sans-serif;overflow-wrap:anywhere}
-.pilot .p-kicker {font:700 11px/1.3 Manrope,sans-serif;color:var(--mint);letter-spacing:.1em;text-transform:uppercase}
+.pilot h2 {margin:2px 0 0;font:700 clamp(24px,2.1vw,36px)/1.1 Archivo,sans-serif;overflow-wrap:anywhere}
+.pilot .p-kicker {font:700 11px/1.3 Archivo,sans-serif;color:var(--mint);letter-spacing:.1em;text-transform:uppercase}
 .pilot #pilot-map {display:block;width:100%;height:100%;min-height:0;min-width:0}
 .pilot .p-controls {padding:14px 24px 20px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
 .pilot .p-strip {gap:8px;font-size:13px;color:var(--muted)}
-.pilot .p-strip strong {font:700 26px/1.2 Barlow,sans-serif;color:var(--ink)}
+.pilot .p-strip strong {font:700 26px/1.2 Archivo,sans-serif;color:var(--ink)}
 .pilot .p-key {justify-content:start;flex-wrap:wrap;font-size:11px;color:var(--muted);gap:10px;margin:9px 0 3px}
 .pilot .p-key span:before {display:inline-block;content:'';background:var(--mint);width:10px;height:3px;vertical-align:middle;margin-right:5px}
 .pilot .p-key span:nth-child(2):before {background:var(--orange)}
@@ -29,7 +29,7 @@
 .pilot input[type=range] {flex:1;min-width:0;margin:0;height:40px}
 .pilot #pilot-run {background:var(--mint);color:#08241c;font-weight:700;min-width:103px}
 .pilot #pilot-result {display:grid;gap:4px;padding:12px 0 14px;border-top:1px solid var(--line);color:var(--muted);font-size:13px}
-.pilot #pilot-result strong {font:700 21px Barlow,sans-serif}
+.pilot #pilot-result strong {font:700 21px Archivo,sans-serif}
 .pilot #pilot-events {display:grid;gap:6px;max-height:232px;overflow:auto}
 .pilot #pilot-events button {text-align:left;font-size:13px}
 .pilot #pilot-save {width:100%;margin:16px 0;color:var(--mint)}

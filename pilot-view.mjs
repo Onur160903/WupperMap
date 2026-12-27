@@ -81,7 +81,7 @@ function paint(canvas,track,run,i,zoom,streets){
   c.shadowBlur=0;c.fillStyle='#152838';c.fillRect(-.8,-1.3,1.6,.7);c.fillRect(-.78,.85,1.56,.54)
   c.fillStyle=a[9]?red:mint;c.fillRect(-.75,1.72,1.5,.25)
   c.restore()
-  c.fillStyle='#a8bed0';c.font='11px Manrope, sans-serif';c.fillText(step+' m',14,h-14)
+  c.fillStyle='#a8bed0';c.font='11px Archivo, sans-serif';c.fillText(step+' m',14,h-14)
   c.fillRect(14,h-9,step*scale,1.5)
 }
 

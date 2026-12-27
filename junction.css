@@ -4,7 +4,7 @@
 }
 .jLab *{min-width:0}
 .jLab :is(h2,h3,p){margin:0}
-.jLab :is(h2,h3){font:700 19px/1.15 Barlow,Manrope,sans-serif}
+.jLab :is(h2,h3){font:700 19px/1.15 Archivo,sans-serif}
 .jLab :is(select,button,input[type=search]){
   color:var(--ink);background:#162636;border:1px solid #33495b;border-radius:10px;
   min-height:40px;padding:8px 11px;font-size:13px;font-weight:650
@@ -39,7 +39,7 @@
 .jLab #jToggle:hover{background:#ffd096}
 .jLab #jSpeed{padding:7px;min-width:62px}
 .jLab .jStat{flex:1;display:grid;gap:2px;font-size:11px;text-align:center;color:var(--muted);white-space:nowrap;line-height:1.15}
-.jLab .jStat strong{font:700 20px/1 Barlow,sans-serif;color:var(--ink)}
+.jLab .jStat strong{font:700 20px/1 Archivo,sans-serif;color:var(--ink)}
 .jLab #jServed{color:var(--mint)}
 .jLab .jPanel{
   min-height:0;overflow:auto;overscroll-behavior:contain;border-left:1px solid var(--line);

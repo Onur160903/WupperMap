@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08121d">
+<title>Fahrzeugtest · WupperMap</title>
+<link rel="icon" href="icon.svg">
+<link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="ibm-plex-mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="identity.css">
+<link rel="stylesheet" href="radcheck.css">
+<link rel="stylesheet" href="fahrzeugtest.css">
+<script type="module" src="fahrzeugtest.mjs"></script>
+</head>
+<body class="instrument">
+<header>
+  <a class="brand" href="./"><img src="icon.svg" width="36" height="36" alt="">WupperMap</a>
+  <div class="finder">
+    <label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m16 16 6 6"/></svg>
+      <input id="query" type="search" aria-label="Straße oder OSM-Nummer suchen" placeholder="Straße oder OSM-Nummer" autocomplete="off">
+    </label>
+    <div id="results" hidden></div>
+  </div>
+  <a id="atlas" href="spieltest.html">Zum Spieltest <span aria-hidden="true">→</span></a>
+</header>
+<div id="loading" role="status">Straße laden, Varianten berechnen und Räder prüfen …</div>
+<main hidden>
+  <section class="headline" aria-label="Straße und Bedingungen">
+    <div>
+      <div class="kicker">Fahrzeugtest <span>/</span> Wuppertal</div>
+      <h1 id="street"></h1>
+      <p id="segment"></p>
+    </div>
+    <div class="settings">
+      <label id="variantLabel">Reparaturvorschlag<select id="variant"></select></label>
+      <label>Zieltempo<select id="limit"><option value="30">30 km/h</option><option value="50">50 km/h</option><option value="70">70 km/h</option></select></label>
+      <label>Fahrbahn<select id="weather"><option value="dry">Trocken</option><option value="wet">Nass</option></select></label>
+    </div>
+  </section>
+  <section id="decision" aria-live="polite">
+    <div><h2 id="verdict"></h2><p id="why"></p><p id="warnings"></p></div>
+    <div class="score"><strong id="score"></strong><p>von 12 sauberen Referenzfahrten</p></div>
+  </section>
+  <div class="testbench">
+    <div>
+      <h2>Radkontakt im Vergleich</h2>
+      <p id="point"></p>
+      <div class="matrix">
+        <div class="columns"><span>Fahrzeug wählen</span><span>Vorher</span><span>Gleicher Start</span><span>Neue Anfahrt</span></div>
+        <div id="fleet"></div>
+      </div>
+      <p id="approach"></p>
+      <section id="wheelDetail" aria-live="polite">
+        <h2 id="vehicle"></h2><p id="spec"></p>
+        <div id="trace"></div>
+        <p class="legend"><span>Treffer</span><span>Kein Treffer</span>VL / VR vorn, HL / HR hinten</p>
+        <p id="scan"></p>
+      </section>
+    </div>
+    <section id="alternatives">
+      <h2 id="count"></h2>
+      <p id="ranking"></p>
+      <div id="options"></div>
+    </section>
+  </div>
+  <details id="method">
+    <summary>Wie kommen Urteil und Messwerte zustande?</summary>
+    <p>Die Werkstatt prüft Anschlüsse, Geometrie und die exportierte 3D-Fläche. Der Referenzpilot fährt jeweils hin und zurück, bei Nässe und Trockenheit, mit 30, 50 und 70 km/h Zieltempo. Schon eine Warnung verhindert die Wertung als fehlerfreie Fahrt.</p>
+    <p>Die Tabelle zeigt für jedes Fahrzeug 31 Zeitpunkte mit je vier Radstrahlen über 250 ms. Die linke Messung nutzt die ursprüngliche Straße. In der Mitte startet das Auto auf der geänderten Fläche mit derselben Position, Richtung, Geschwindigkeit und Lenkung. Rechts kommt es auf der neuen Fahrlinie des Referenzpiloten an. Ein Strahltreffer belegt keine Radlast.</p>
+    <p>Die längere Streckenprüfung setzt die Räder aller vier Profile alle 50 ms auf die aufgezeichnete Fahrlinie. Fehlender Boden oder über 35 cm Höhenabweichung zählt als Fehler. Räder jenseits der Streckenenden bleiben ungewertet. Die Fahrt kann vor dem Ziel enden.</p>
+    <p>Ein Vorschlag gilt hier als fahrbar, wenn der kritische Befund verschwindet, 12 Fahrten sauber bleiben und alle vier Profile in beiden kurzen Physiktests und auf der neuen Fahrlinie bestehen. Über 1 m Stationsabweichung sowie Brücken oder Tunnel erfordern eine Nachprüfung. Bei Gleichstand zählen zuerst weniger Hinweise, dann geringerer Versatz und geringere Längenänderung.</p>
+    <p>Die Profile sind frei gewählte Testmodelle. Der Versuch bildet weder vier eigenständige Fahrer noch die Fahrzeugphysik des Spiels ab. Gebäudehinweise sind Grundrissprüfungen. Keine Freigabe für Spiel oder Straßenverkehr.</p>
+  </details>
+  <nav class="labs" aria-label="Weiter prüfen">
+    <a id="rad" href="radcheck.html">Radcheck ansehen</a>
+    <a id="physics" href="physik.html">Referenz in 3D</a>
+    <a id="repair" href="reparatur.html">Zur Werkstatt</a>
+    <button id="save">Messdaten als JSON</button>
+  </nav>
+  <footer><span><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> (ODbL 1.0) · Geobasis NRW (dl-de/zero-2-0)</span><a href="https://github.com/Onur160903/WupperMap/blob/main/FAHRZEUGTEST.md">Anleitung</a></footer>
+</main>
+</body>
+</html>

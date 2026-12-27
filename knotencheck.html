@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#08121d">
+<title>Knotencheck · WupperMap</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="identity.css">
+<link rel="stylesheet" href="gebiet.css">
+<link rel="stylesheet" href="knotencheck.css">
+<script type="module" src="knotencheck.mjs"></script>
+</head>
+<body class="instrument">
+<header>
+  <a class="brand" href="./"><img src="icon.svg" width="36" height="36" alt="">WupperMap</a>
+  <div class="finder">
+    <label>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m16 16 6 6"/></svg>
+      <input type="search" id="query" placeholder="Straße oder OSM-Nummer" aria-label="Straße suchen" autocomplete="off" disabled>
+    </label>
+    <div id="matches" hidden></div>
+  </div>
+  <a class="back" id="game" href="spieltest.html">Spieltest ↗</a>
+</header>
+<main>
+  <section class="headline" aria-label="Straße und Kreuzung">
+    <div>
+      <p class="kicker">Knotencheck <span>/</span> Wuppertal</p>
+      <h1 id="way">Übergänge prüfen</h1>
+      <p id="subtitle">Wo fehlt Boden unter einem Rad? Welche Lücke verdeckt ein weiterer Straßenast?</p>
+    </div>
+    <div class="choices">
+      <nav aria-label="Beispiele"><a href="?way=92881194">Drei Äste</a> · <a href="?way=154867857&amp;node=73311">Oststraße</a> · <a href="?way=24404254&amp;node=3909">Übergang</a></nav>
+      <select aria-label="Netzknoten auswählen" id="node" hidden></select>
+    </div>
+  </section>
+  <div id="status" role="status">Straßen und Gelände werden geladen …</div>
+  <div id="workspace" hidden>
+    <section class="viewer" aria-label="Fahrweg und Radpositionen">
+      <div class="map">
+        <canvas id="canvas" aria-label="Draufsicht mit Nordrichtung oben. Die Buchstaben kennzeichnen die Straßenäste der Fahrwegliste."></canvas>
+        <div class="layers"><button id="pair" aria-pressed="false">Zwei Äste</button><button id="all" aria-pressed="true">Alle Äste</button></div>
+        <div id="seam"></div>
+        <div id="scale">2 m</div>
+        <a class="credit" href="https://www.openstreetmap.org/copyright">© OpenStreetMap-Mitwirkende</a>
+      </div>
+      <div class="scrub">
+        <label for="frame" id="step">Position</label>
+        <input type="range" min="0" max="32" id="frame" aria-label="Position auf der Modellspur">
+        <button id="jump">Zum Fund</button>
+      </div>
+      <div class="selection" aria-live="polite">
+        <p id="outcome"></p>
+        <h2 id="movement"></h2>
+        <p id="detail"></p>
+        <p id="limitations"></p>
+      </div>
+    </section>
+    <section class="queue" aria-label="Alle Fahrwege am Knoten">
+      <div class="queuehead"><h2 id="count">Fahrwege</h2><button id="download">Bericht ↓ JSON</button></div>
+      <p class="hint">Je 33 Positionen mit vier Rädern. Rot bleibt offen, Orange wird durch einen weiteren Ast verdeckt.</p>
+      <div id="rows"></div>
+    </section>
+  </div>
+  <section id="comparison" hidden>
+    <button id="run">Anschlussfahrt prüfen</button>
+    <p id="result" role="status"></p>
+  </section>
+  <footer>
+    <details>
+      <summary>Wie liest man die Modellprobe?</summary>
+      <p>Jeder gemeinsame Netzknoten verbindet die dort endenden und durchgehenden Wege. Wir testen alle Richtungen außer dem Wenden auf demselben Ast. Einbahnstraßen, Abbiegeverbote und Vorfahrt bleiben unberücksichtigt.</p>
+      <p>Die violette Linie verbindet die äußeren Ränder der beiden Fahrbahnen. Die Zahl gibt an, wie viel davon die zwei direkt angrenzenden Flächen nicht abdecken. Eine offene Kante kann auch dann bestehen, wenn alle Räder auf der Modellspur Boden finden.</p>
+      <p>Die gestrichelte Kreislinie markiert 3 m um den Knoten. Die Modellspur folgt den ersten Richtungen der Äste. Bei engen Kurven kann sie schon auf der Zufahrt aus der 6 m breiten Modellfläche führen. Prüfe solche Funde gesondert. Ein Treffer zeigt nur eine Fläche unter dem Rad. Er belegt weder eine glatte Naht noch eine Fahrt im Spiel.</p>
+      <p>Die zusätzliche Anschlussfahrt verwendet eine andere Spur und exportierte Fahrbahnen. Sie steht für passende Übergänge am Wegende mit geprüftem Vorschlag bereit. Der Bericht enthält alle Knoten der Straße und bereits berechnete Anschlussfahrten.</p>
+    </details>
+    <a href="KNOTENCHECK.md">Messverfahren ↗</a>
+  </footer>
+</main>
+</body>
+</html>

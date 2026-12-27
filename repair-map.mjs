@@ -248,7 +248,7 @@ export function repairMap(host,net){
     if(a)outline(before,red,b)
     c.restore()
     c.textAlign='center';c.textBaseline='middle'
-    c.font='600 11px Manrope, sans-serif'
+    c.font='600 11px Archivo, sans-serif'
     const shown=[]
     for(const [name,x,y,angle] of labels){
       const [u,v]=screen([x,y])
@@ -297,7 +297,7 @@ export function repairMap(host,net){
         c.beginPath();c.arc(x,y,12,0,Math.PI*2)
         c.lineWidth=5;c.strokeStyle=ink;c.stroke()
         c.lineWidth=2;c.strokeStyle='#f7fcff';c.stroke()
-        c.font='700 12px Manrope, sans-serif'
+        c.font='700 12px Archivo, sans-serif'
         const label='Prüfstelle · '+number.format(s)+' m'
         const size=c.measureText(label).width+21
         const u=clamp(x,10+size/2,w-60-size/2),v=y<105?y+40:y-40

@@ -89,7 +89,7 @@ function heat(canvas,base,sites,chosen,result){
     if(active)circle(size+4,'#f9fcff',1.8)
     circle(size,'#0c1928')
     circle(size,color,1.8)
-    c.font='800 '+(size<15?10:12)+'px Manrope,sans-serif'
+    c.font='800 '+(size<15?10:12)+'px Archivo,sans-serif'
     c.fillStyle=color;c.fillText(row?String(Math.round(row.fps)):String(index+1),x,y+.5,size*1.72)
   }
   return markers

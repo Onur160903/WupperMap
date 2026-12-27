@@ -50,7 +50,7 @@ export function backdrop(net,w,h,dpr){
   }
   layer(net.river,'#327997',1.8)
   if(w>360&&h>260){
-    c.font='650 11px Manrope, sans-serif';c.textAlign='center'
+    c.font='650 11px Archivo, sans-serif';c.textAlign='center'
     c.lineWidth=4;c.strokeStyle='#0a1521';c.fillStyle='#b8c8d8'
     for(const [name,a,b] of [['Barmen',14439,13612],['Elberfeld',10767,11923],
       ['Vohwinkel',5042,9289],['Cronenberg',9367,6284],['Ronsdorf',14316,8608]]){

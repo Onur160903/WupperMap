@@ -1,7 +1,7 @@
 :root{color-scheme:dark;--ink:#f2f7fc;--muted:#a9bfd4;--orange:#ffb35f;--red:#ff8475;--mint:#64edcf;--line:#293d50;--panel:#101d2b}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;color:var(--ink);background:#08111c;font:550 14px/1.5 Manrope,sans-serif}
+body{margin:0;color:var(--ink);background:#08111c;font:550 14px/1.5 Archivo,sans-serif}
 header,.word,.line,.switch,.arrows,.actions,.filters,#share{display:flex;align-items:center;gap:10px}
 header{height:68px;font-weight:700;gap:26px;padding:0 2.45vw;border-bottom:1px solid var(--line);background:#0b1521}
 .word{font-weight:800;font-size:21px;letter-spacing:-.9px}
@@ -20,7 +20,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(375px,31vw,468px);he
 #map{position:relative;overflow:hidden;border-block:1px solid var(--line)}
 .top{display:flex;align-items:center;justify-content:space-between;padding:clamp(16px,2vw,28px);gap:10px}
 h1,h2,p{margin:0}
-h1,h2,.metrics strong,#score{font:700 clamp(38px,4.2vw,62px)/1.08 Barlow,sans-serif;letter-spacing:-.02em}
+h1,h2,.metrics strong,#score{font:700 clamp(38px,4.2vw,62px)/1.08 Archivo,sans-serif;letter-spacing:-.02em}
 h1{margin-top:5px;overflow-wrap:anywhere}
 h2,#score{font-size:24px}
 .arrows{gap:6px}

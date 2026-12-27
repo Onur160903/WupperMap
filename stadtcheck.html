@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#08121d">
+<title>Stadtcheck · WupperMap</title>
+<link rel="icon" href="icon.svg">
+<link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="ibm-plex-mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="identity.css">
+<link rel="stylesheet" href="gebiet.css">
+<link rel="stylesheet" href="stadtcheck.css">
+<script type="module" src="stadtcheck.mjs"></script>
+</head>
+<body class="instrument">
+<header>
+  <a class="brand" href="./"><img src="icon.svg" width="36" height="36" alt="">WupperMap</a>
+  <div class="finder">
+    <label>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m16 16 6 6"/></svg>
+      <input type="search" id="query" placeholder="Straße oder OSM-Nummer" aria-label="Alle Abschnitte durchsuchen" autocomplete="off" disabled>
+    </label>
+    <div id="matches" hidden></div>
+  </div>
+  <a class="back" href="gebiet.html" id="area">Gebiet prüfen <span aria-hidden="true">↗</span></a>
+</header>
+<main>
+  <p id="status" role="status">Die Karte und die Ergebnisse der Testfahrten werden geladen …</p>
+  <div id="ready" hidden>
+    <section class="headline" aria-label="Prüfbedingungen und Filter">
+      <div>
+        <h1>Stadtcheck Wuppertal</h1>
+        <p id="subtitle">Modellfahrt · 30 km/h Zieltempo · trocken · 6 m Breite</p>
+      </div>
+      <div id="filters" role="group" aria-label="Abschnitte auf der Karte filtern">
+        <button data-filter="all">Alle <b></b></button>
+        <button data-filter="fail">Fehler <b></b></button>
+        <button data-filter="warn">Hinweise <b></b></button>
+        <button data-filter="pass">Befundfrei <b></b></button>
+      </div>
+    </section>
+    <div id="workspace">
+      <section class="viewer" aria-label="Stadtkarte und ausgewählter Abschnitt">
+        <div class="map">
+          <canvas id="canvas" aria-label="Radprüfung aller Abschnitte. Straße antippen oder über Suche und Liste auswählen."></canvas>
+          <div class="tools">
+            <button id="reset" title="Ganze Stadt zeigen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>Ganz Wuppertal</button>
+            <span id="context" hidden></span>
+          </div>
+          <div class="zoom">
+            <button id="plus" aria-label="Vergrößern">+</button>
+            <button id="minus" aria-label="Verkleinern">−</button>
+            <button id="locate" aria-label="Zum gewählten Abschnitt" title="Zum gewählten Abschnitt">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><circle cx="12" cy="12" r="1"/></svg>
+            </button>
+          </div>
+          <span id="scale"></span>
+          <a class="credit" href="https://www.openstreetmap.org/copyright">© OpenStreetMap-Mitwirkende</a>
+        </div>
+        <div class="selection">
+          <div aria-live="polite">
+            <p id="streetId"></p>
+            <h2 id="name"></h2>
+            <p id="outcome"></p>
+          </div>
+          <div class="actions">
+            <a id="replay">Radcheck <span aria-hidden="true">↗</span></a>
+            <a id="game">Spieltest <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+      </section>
+      <section class="queue" aria-label="Prioritäten nach Rasterfeld">
+        <div class="queuehead">
+          <h2 id="heading"></h2>
+          <button id="back" hidden>Alle Felder</button>
+        </div>
+        <p id="hint"></p>
+        <div id="rows"></div>
+      </section>
+    </div>
+    <footer>
+      <details>
+        <summary>Wie liest man die Karte?</summary>
+        <p>Wähle eine Straße oder ein Rasterfeld. Rot zeigt eine fehlgeschlagene Fahrt, Orange eine Lenk- oder Haftgrenze und Grün eine Fahrt ohne Befund. Ein Punkt markiert den ersten Fehler oder Hinweis. Zum Vergrößern nutze die Tasten auf der Karte oder das Mausrad.</p>
+        <p>Jeder Abschnitt zählt einmal. Maßgeblich ist der erste Fehler, sonst der erste Hinweis oder die Streckenmitte. Die Felder sind 1 km breit und hoch. Sie zeigen absolute Zahlen, keine Fehlerquote und keine Stadtteile.</p>
+        <p id="conditions"></p>
+        <p>Diese Ergebnisse gelten für das Straßenmodell in gespeicherter Fahrtrichtung. Sie sagen nichts über die Sicherheit echter Straßen aus. Die Messung im Spiel steht aus.</p>
+      </details>
+      <a href="stadtcheck-baseline.json" download>Prüfstand herunterladen · JSON</a>
+      <a href="https://github.com/Onur160903/WupperMap/blob/main/STADTCHECK.md">Methodik · Geobasis NRW</a>
+    </footer>
+  </div>
+</main>
+</body>
+</html>

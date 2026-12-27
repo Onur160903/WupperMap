@@ -1,6 +1,6 @@
 :root{color-scheme:dark;--bg:#08111c;--panel:#101c29;--line:#2a3c4d;--ink:#f2f7fb;--muted:#a8bed0;--mint:#63edce;--orange:#ffaf58;--red:#ff796b}
 *{box-sizing:border-box}
-body{margin:0;font:14px/1.5 Manrope,sans-serif;background:var(--bg);color:var(--ink)}
+body{margin:0;font:14px/1.5 Archivo,sans-serif;background:var(--bg);color:var(--ink)}
 button,input,select{font:inherit}
 button,select{cursor:pointer}
 a{color:inherit}

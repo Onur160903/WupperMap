@@ -9,15 +9,16 @@ header{height:auto;min-height:68px;gap:22px;padding:12px 0}
 .intro h1{font-size:clamp(34px,4vw,48px);margin-top:4px}
 .intro p{max-width:390px}
 .modes{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 16px}
-.modes a{justify-content:center;min-height:44px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:0 14px}
-.modes a[aria-current]{color:var(--ok);border-color:var(--ok)}
+.modes a{justify-content:center;min-height:44px;background:var(--panel);border:1px solid var(--control-line);border-radius:10px;padding:0 14px}
+.modes a:hover{border-color:currentColor;text-decoration:underline;text-underline-offset:3px}
+.modes a[aria-current]{color:var(--ok);border:2px solid currentColor;background:color-mix(in srgb,var(--ok) 9%,var(--panel))}
 .modes p{flex:1 1 270px;margin:0 6px}
-@media(max-width:480px){.modes a{flex:auto;font-size:12px;padding:0 4px}}
+@media(max-width:480px){.modes a{flex:auto;font-size:13px;padding:0 4px}}
 .lanes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .lanes section,#bridge{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden;padding:15px 0 12px}
 h2,.lanes p{padding:0 18px}
 h2{font-size:24px;margin-bottom:4px}
-h2 span{font:800 16px Manrope,sans-serif;color:var(--ok)}
+h2 span{font:800 16px Archivo,sans-serif;color:var(--ok)}
 h2 .lost{color:var(--bad)}
 canvas{cursor:crosshair;position:static;height:clamp(250px,35vh,360px);margin:12px 0}
 .ticks{display:flex;gap:3px;margin:15px 18px 9px}
@@ -32,13 +33,18 @@ canvas{cursor:crosshair;position:static;height:clamp(250px,35vh,360px);margin:12
 #bridge{padding:15px 18px}
 #bridge summary{font-size:16px}
 #bridge p{margin:14px 0}
-#bridge a,#result{color:var(--ok)}
+#bridge a{color:var(--ok);text-decoration:underline;text-underline-offset:3px}
+#bridge #result{color:var(--text);font-size:14px;font-weight:600;overflow-wrap:anywhere}
+#bridge #result:empty{margin:0}
+#bridge:has(#jump:not([hidden])) #result{color:var(--warn)}
 .actions{flex-wrap:wrap;gap:10px}
 .actions label{font-weight:750;max-width:100%}
-.actions input{font-size:13px;width:min(250px,100%);display:block}
+.actions input{font-size:13px;width:min(268px,100%);display:block;margin-top:4px;color:var(--text)}
+.actions input::file-selector-button{background:var(--panel);border:1px solid var(--control-line);border-radius:4px;min-height:44px;color:var(--text);font:inherit;cursor:pointer;margin-right:8px;padding:0 10px}
+.actions input::file-selector-button:hover{border-color:currentColor;color:var(--ok)}
 @media(max-width:750px){
-  header{gap:10px;font-size:12px}
-  .brand{font-size:16px}
+  header{gap:10px;font-size:13px}
+  body.instrument .brand{font-size:18px}
   .brand img{width:26px;height:26px}
   .intro{display:block;margin:14px 0}
   .intro p{margin-top:7px;max-width:none}
@@ -49,7 +55,7 @@ canvas{cursor:crosshair;position:static;height:clamp(250px,35vh,360px);margin:12
   .lanes{gap:8px}
   h2{flex-wrap:wrap;gap:3px 8px}
   h2,.lanes p{padding:0 10px}
-  .lanes p{font-size:12px}
+  .lanes p{font-size:13px}
   h2 span{font-size:14px}
 }
 @media(max-width:580px){

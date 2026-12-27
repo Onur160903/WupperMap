@@ -1,6 +1,16 @@
 # WupperMap validation · 2026-12-27
 
-## Area scan and independent vehicle test
+## Wheel recordings, city changes and junctions
+
+- In the [vehicle comparison](./SPIELAUTO.md), local JSON recordings stay separate for the two surfaces. The 60 Hz control differs from the 120 Hz reference on 3 of 64 wheel samples. The exported Hipkendahl package reproduced both 120 Hz series in Chrome with zero disagreements after allowing for machine rounding of the heading. The model hits 67 of 124 wheel samples before and 99 after at the same initial pose.
+- The [city check](./STADTCHECK.md) found 340 failing sections in 123 of the 211 populated cells. Replaying all 17,406,793 wheel samples matched the saved reference. A changed fixture exposed two new failures, one cleared, one shifted and one removed. The workflow compares the previous Git revision and checks whether the committed snapshot is current.
+- The [junction check](./KNOTENCHECK.md) covered 30 paths across five junctions on way 92881194. At node 26889 one edge of A to C has an uncovered length of 1.308 m. The model does not check turn restrictions.
+- The [vehicle batch](./FAHRZEUGTEST.md) evaluated 1,344 proposals across 169 sections at a dry target speed of 30 km/h. Of the 169, 16 passed, 7 need review, 143 had only rejected proposals and 3 had none. The four chassis are tested locally for 250 ms. They also sample the recorded approach. The improved approach gives the sports car 115 contacts out of 124 on Hipkendahl.
+- 189 Node tests, 22 Python tests and 251 demo checks passed. Chrome checked the street selection, both starting modes, invalid recording rejection, downloads, control run and per-wheel navigation at 320–1440 px in both colour schemes. The layout checks use browser viewports.
+
+Next, run both plans with a vehicle in a permitted isolated game scene and compare position drift before interpreting wheel differences. No game code or measurements are included.
+
+## Earlier area scan and independent vehicle test
 
 The [area workflow](./GEBIET.md) passed the browser, worker and command-line comparison. The [full run](./README.md#pick-the-next-street-to-test) at a target of 30 km/h in dry conditions made 17,406,793 wheel checks over 17,442 sections. Of these, 16,055 passed, 1,047 produced warnings and 340 failed. The first 100 around Hipkendahl returned 90 / 7 / 3. These are findings in a generated model, with the original 6 m width and one direction per section.
 
