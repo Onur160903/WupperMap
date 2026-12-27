@@ -104,7 +104,7 @@ export function streetMap(canvas,net,sections,pick){
         const u=px+item.point[0]*zoom,v=py-item.point[1]*zoom
         if(u>0&&u<w&&v>0&&v<h)occupied.push([u-8,v-8,u+8,v+8])
       }
-      c.font='750 12px Manrope';c.textAlign='center';c.textBaseline='middle'
+      c.font='750 12px Archivo';c.textAlign='center';c.textBaseline='middle'
       c.lineWidth=4;c.strokeStyle=ink;c.fillStyle='#d2e7ec'
       for(const item of named){
         if(item.metres*zoom<48||used.size>12)break
@@ -123,9 +123,9 @@ export function streetMap(canvas,net,sections,pick){
       c.beginPath();c.arc(x,y,10,0,Math.PI*2)
       c.fillStyle=palette[row.status];c.fill()
       c.strokeStyle='white';c.lineWidth=2;c.stroke()
-      c.font='800 14px Manrope';c.textAlign='center';c.textBaseline='middle'
+      c.font='800 14px Archivo';c.textAlign='center';c.textBaseline='middle'
       c.fillStyle=ink;c.fillText(row.status==='pass'?'✓':'!',x,y)
-      c.font='800 13px Manrope'
+      c.font='800 13px Archivo'
       const width=Math.min(c.measureText(row.name).width+22,w-88)
       const left=clamp(x-width/2,8,w-width-64),top=y<92?y+18:y-48
       c.beginPath();c.roundRect(left,top,width,29,6)

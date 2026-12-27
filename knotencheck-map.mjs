@@ -109,7 +109,7 @@ export function drawPlan(canvas,site,move,frames,index,showAll){
     }
     labels.push([x,y])
     circle(x,y,radius,active(a)?pass:'#172536',active(a)?'#0d202a':'#a2b9cb',1.8)
-    ctx.font='800 '+(14/scale)+'px Manrope, sans-serif'
+    ctx.font='800 '+(14/scale)+'px Archivo, sans-serif'
     ctx.textAlign='center'
     ctx.textBaseline='middle'
     ctx.fillStyle=active(a)?'#09251e':'#f4faff'

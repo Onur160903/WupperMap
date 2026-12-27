@@ -77,7 +77,7 @@ export function areaMap(canvas,{cx,cy,data,lines,centres},report,onPick){
       c.fillStyle=colors[status];c.fill()
       c.lineWidth=2;c.strokeStyle=active?'white':ink;c.stroke()
       if(status==='fail'||active){
-        c.fillStyle=ink;c.font='800 '+(active?14:11)+'px Manrope'
+        c.fillStyle=ink;c.font='800 '+(active?14:11)+'px Archivo'
         c.textAlign='center';c.textBaseline='middle'
         c.fillText(status==='pass'?'✓':'!',0,0)
       }
@@ -87,7 +87,7 @@ export function areaMap(canvas,{cx,cy,data,lines,centres},report,onPick){
     marker(focus,true)
     const x=px+focus.point[0]*zoom,y=py-focus.point[1]*zoom
     const name=selected.name
-    c.font='800 13px Manrope'
+    c.font='800 13px Archivo'
     const width=Math.min(c.measureText(name).width+24,w-92)
     const left=Math.max(8,Math.min(x-width/2,w-width-((y<150)?68:8)))
     const top=y<50?y+18:y-48
