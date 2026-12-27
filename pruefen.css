@@ -96,6 +96,8 @@ h3{font-size:16px;letter-spacing:-.025em}
 #save:hover{background:white}
 #save span{font-size:11px;border:1px solid #8394a8;padding:1px 5px;border-radius:4px}
 #contents{display:block;margin:10px 0 0;text-align:center;line-height:1.4}
+#repairLink:not([hidden]){display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:8px;color:#65edcf;background:#133331;border:1px solid #347a72;border-radius:10px;font-weight:700;font-size:14px}
+#repairLink:hover{background:#1b4543}
 #communityActions{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:10px}
 #communityActions :is(a,button){background:none;border:none;color:#95e5d7;font-weight:700;font-size:13px;min-height:36px;padding:0 6px}
 #communityActions :is(a,button):hover{text-decoration:underline}

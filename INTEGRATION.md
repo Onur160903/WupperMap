@@ -2,6 +2,33 @@
 
 The checker can run outside the renderer. It accepts actual measurements from a physics engine or a map builder. Only the host knows which collision surface is drivable and which deck belongs to a lane.
 
+## Road repair check
+
+Open [Hipkendahl](https://onur160903.github.io/WupperMap/reparatur.html?way=35111852) and switch between the original, overlay and proposed road. Click a drive to compare its first wheel event. Choose **Ecke abrunden** to see a rejected alternative that loses a protected junction. The maximum centreline deviation for this rejected shape is 8.11 m. The **In Werkstatt öffnen** button copies the selected winner to a new session slot. It leaves the map and any imported draft intact.
+
+Run these commands from the repository root with Node.js. The ZIP command requires a new output path.
+
+```sh
+node repair-batch.mjs --check
+node repair-batch.mjs --way 35111852
+node repair-batch.mjs --way 35111852 --zip hipkendahl-review.zip
+```
+
+For a deliberate baseline update, run `node repair-batch.mjs --write`, inspect the changed rows in [repairs.json](./repairs.json), then run `node pulse.mjs`. Review the example package and expected way IDs before accepting a new baseline. Run `node --test repair.test.mjs` to verify both. A CI check rebuilds the result from the source packs. The browser checks the selected row locally and disables geometry handoff when it differs. A worker can repeat the entire sweep without blocking the map.
+
+### Eligibility and accounting
+
+1. Start from the individual failed ways in `city/release.json.gz`. Keep the original width of 6 m, terrain heights, endpoints, repeated nodes and shared junctions. Reject new centreline crossings. Limit bidirectional centreline distance to 3 m, length change to 5% and heading change at each end to 5°.
+2. Round-trip the candidate through GeoJSON. Require zero critical geometry findings and a simple strip boundary. Match remaining warnings by type, strength and position within 5 m. Reject more building sample hits, a higher peak grade above 14% or a longer distance above that threshold. Buildings are sampled at the road centre and edges. A full intersection or building collision check still requires the host.
+3. Emit GLB, read back its binary vertices and indices, check triangle orientation and cast the measurement plan against the decoded mesh. Use the same triangles for both directions. Require a completed, warning-free model drive for each combination of dry or wet, forward or reverse, and target speeds of 30, 50 and 70 km/h. The driver can slow down. Both directions are a geometry stress test independent of traffic rules.
+4. Prefer fewer remaining warnings, then smaller displacement and finally a smaller absolute length change. Only the highest ranked passing candidate is available as a geometry package. Rejected candidates retain their reasons.
+
+The snapshot contains 1,320 alternatives, including diagnostic cuts. 253 reached the driving check. The 169 original surfaces plus 253 candidate surfaces account for 5,064 drives and 6,253,023 wheel checks. The 18 recommendations are proposed changes to individual ways. The original city, the 400-way pilot run and the connected reference routes keep their independent results.
+
+### Test a candidate in a host engine
+
+The [example package](./hipkendahl.zip) contains `original.geojson`, `candidate.geojson`, `candidate.glb`, `probes.json`, `review.json` and `Bericht.md`. Load the candidate in a separate test scene, align it using the embedded measurement plan and run the [host adapter](#use-the-adapter) against the actual collision surface. Compare the returned heights and misses with the candidate probes. Check the building footprints and grades in the review. Drive across both ends and each junction from adjoining streets without resetting the car. WupperMap cannot infer those results from an isolated model.
+
 ## Traffic lab
 
 Use [the connected Bachstraße replay](https://onur160903.github.io/WupperMap/labor.html?tool=pilot&way=477145551&s=130.3534) to establish a reproducible failure before editing anything. The ID in this example identifies a connected route seeded by one way. Add `&segment=1` for the individual way. All station values use metres along the tested route. The model's accumulated path length can differ.

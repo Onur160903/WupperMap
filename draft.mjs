@@ -157,7 +157,7 @@ export function inspectRoute(route,width=6,context){
     if(signed(l,r,u)<=0||signed(r,v,u)<=0)flag('FOLD',i)
   }
   issues.sort((a,b)=>a.s-b.s)
-  return {route,edges,plan,run,grades,steepest,length,issues,checked:report.checked}
+  return {route,edges,plan,run,grades,steepest,buildingHits,length,issues,checked:report.checked}
 }
 
 // OBJ vertex pairs alternate left and right. Preserve the same diagonal used by faces().

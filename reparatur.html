@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>WupperMap · Straßenreparatur</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08111c">
+<link rel="icon" href="icon.svg">
+<link rel="preload" href="manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="barlow.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="identity.css">
+<link rel="stylesheet" href="reparatur.css">
+<link rel="stylesheet" href="repair-map.css">
+<script type="module" src="reparatur.mjs"></script>
+</head>
+<body>
+<header>
+  <a class="word" href="./"><img src="icon.svg" width="32" height="32" alt="">WupperMap</a>
+  <span class="section">Straßenreparatur</span>
+  <a class="lab" href="labor.html">Labor</a><a href="bericht.html">Prüfbericht</a>
+  <button id="all" disabled>Alle Abschnitte</button>
+</header>
+<div id="loading" role="status">Prüfergebnisse werden geladen …</div>
+<main hidden>
+  <section class="view">
+    <div class="top">
+      <div><div class="tag" id="location"></div><h1 id="street"></h1></div>
+      <div class="arrows"><button id="prev" aria-label="Voriger Abschnitt">‹</button><button id="next" aria-label="Nächster Abschnitt">›</button></div>
+    </div>
+    <div id="map"></div>
+    <div class="switch" role="group" aria-label="Kartendarstellung">
+      <button data-mode="before">Original</button><button data-mode="both" aria-pressed="true">Vergleich</button><button data-mode="after">Variante</button>
+      <button id="share" aria-label="Vergleichslink kopieren" title="Link kopieren"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 16 16 8m-6 0 3-3a4.25 4.25 0 0 1 6 6l-3 3m-2 2-3 3a4.25 4.25 0 0 1-6-6l3-3"/></svg><span>Link kopieren</span></button>
+    </div>
+  </section>
+  <aside>
+    <div class="line"><span class="tag">Modellprüfung</span><strong id="verdict"></strong></div>
+    <label for="variant" id="choice">Entwurf</label>
+    <select id="variant"></select>
+    <p id="why" role="status"></p>
+    <div class="metrics">
+      <div><small>Geometriefehler</small><strong id="faults"></strong></div>
+      <div><small>Max. Versatz</small><strong id="shift"></strong></div>
+      <div><small>Fixpunkte</small><strong id="fixed"></strong></div>
+    </div>
+    <div class="line"><h2>Testfahrten</h2><strong id="score"></strong></div>
+    <p class="muted" id="profile">Beide Richtungen · 30, 50 und 70 km/h Zieltempo</p>
+    <div id="matrix"></div>
+    <p id="details"></p>
+    <div class="actions"><button id="apply" class="primary">In Werkstatt öffnen</button><button id="pack">Prüfpaket ↓</button></div>
+    <p class="muted" id="handover"></p>
+    <details id="warnings">
+      <summary id="remaining"></summary>
+      <p id="slopes"></p>
+      <ol id="observations"></ol>
+    </details>
+    <div class="line more"><a id="origin">Original prüfen ↗</a><button id="export">Protokoll ↓</button></div>
+    <details><summary>Prüfregeln und Grenzen</summary>
+      <p>Breite 6 m, gleiche Endpunkte und gemeinsame Knoten. Die Achse darf sich höchstens 3 m verschieben, die Länge höchstens 5 % ändern. An den Enden sind 5° Richtungsänderung erlaubt.</p>
+      <p>Keine neuen Achsenkreuzungen, gefalteten Dreiecke oder zusätzlichen Warnungen an den Messpunkten. Ein Vorschlag muss den GeoJSON- und GLB-Import sowie alle zwölf Fahrten bestehen.</p>
+      <p>Oberhalb von 14 % dürfen weder die maximale Steigung noch die Länge steiler Abschnitte zunehmen. Die Anzahl der Messpunkte in Gebäudegrundrissen darf nicht steigen.</p>
+      <p>Jeweils ein Abschnitt im WupperMap-Modell. Gebäudeprüfung an Stichproben. Nachbarflächen, Verkehrsregeln und Kollisionen im Zielspiel separat prüfen. Der Kartenbestand bleibt unverändert.</p>
+    </details>
+  </aside>
+</main>
+<dialog id="picker" aria-labelledby="listTitle">
+  <div class="line"><h2 id="listTitle">Straßenreparatur</h2><button id="close" aria-label="Schließen">×</button></div>
+  <p id="stats"></p>
+  <div class="filters"><button data-filter="all">Alle</button><button data-filter="ready">Vorschläge</button><button data-filter="review">Offen</button></div>
+  <input id="query" type="search" aria-label="Straße oder Weg-ID" placeholder="Straße oder Weg-ID suchen">
+  <div id="results"></div>
+  <div class="line run"><button id="rerun">Alle erneut prüfen</button><button id="batch">Gesamtbericht ↓</button></div>
+  <p id="progress" role="status"></p>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>

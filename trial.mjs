@@ -25,7 +25,7 @@ export function pose(route,car){
   return {x:p[0]+uy*car.offset,y:p[1]-ux*car.offset,z:p[2],yaw:yaw+car.angle,grade}
 }
 
-function rayIndex(triangles){
+export function rayIndex(triangles){
   const index=new Map(),cell=x=>Math.floor(x/10)
   const key=(a,b)=>a*10000+b
   for(const tri of triangles){
@@ -49,16 +49,17 @@ function rayIndex(triangles){
 
 // A fixed-size car samples a rigid 2.64 m wheelbase, with 1.60 m between wheels.
 // The optional fault removes a strip on the right, with independent triangles.
-export function course(route,width=6,gap=false){
+export function course(route,width=6,gap=false,surface=null){
+  if(surface&&gap)throw Error('Keine Testlücke auf einem importierten Mesh.')
   if(route.length<2||width<3||width>14||!Number.isFinite(width))throw Error('Ungültige Teststrecke')
   const length=route.at(-1)[3],edges=borders(route,width)
   const gates=[]
   for(let s=100;s<length-15;s+=100)gates.push(s)
   gates.push(length)
-  const triangles=[]
+  const triangles=surface??[]
   let missing=null
   const gapStart=Math.min(75,length*.42)
-  for(let i=1;i<route.length;i++){
+  if(!surface)for(let i=1;i<route.length;i++){
     const a=route[i-1],b=route[i],s=(a[3]+b[3])/2
     const cut=gap&&s>=gapStart-2.5&&s<=gapStart+Math.min(length*.24,9)
     const pair=(p,j)=>cut?[edges[j][0],p]:edges[j]

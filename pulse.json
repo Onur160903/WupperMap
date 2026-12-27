@@ -16,6 +16,15 @@
     "bridges": 389,
     "tunnels": 200
   },
+  "repairs": {
+    "sections": 169,
+    "candidates": 1320,
+    "roadTests": 253,
+    "drives": 5064,
+    "wheelChecks": 6253023,
+    "recommended": 18,
+    "review": 151
+  },
   "pilot": {
     "ways": 400,
     "metres": 222746.5326,

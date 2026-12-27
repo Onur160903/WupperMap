@@ -643,6 +643,86 @@ def check_observations(p,url,width,height):
     assert len(json.loads(save('#frameJSON'))['samples'])==2
 
 
+def check_repairs(browser,url,width,height):
+    import json
+    from zipfile import ZipFile
+    from urllib.parse import parse_qs, urlsplit
+    p=browser.new_page(viewport=dict(width=width,height=height),locale="de-DE",
+                       is_mobile=width<760,has_touch=width<760)
+    errors=[]
+    p.on("pageerror",lambda e: errors.append(str(e)))
+    p.on("response",lambda r: errors.append((r.status,r.url)) if r.status>=400 else None)
+    el=p.locator
+    try:
+        p.goto(url+"reparatur.html?way=35111852")
+        expect(el("#street")).to_have_text("Hipkendahl", timeout=25000)
+        expect(el("#verdict")).to_have_text("Vorschlag")
+        expect(el("#score")).to_have_text("0 → 12 / 12")
+        expect(el("#matrix button")).to_have_count(12)
+        expect(el("#fixed")).to_have_text("6")
+        expect(el("#pack")).to_be_enabled()
+        expect(el("#apply")).to_be_enabled()
+        assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        p.evaluate("document.fonts.ready")
+        if os.getenv("WUPPER_SHOTS"):
+            p.screenshot(path=str(Path(os.environ["WUPPER_SHOTS"])/f"repair-{width}.png"))
+        for mode in ("before","after","both"):
+            switch=el("[data-mode="+mode+"]")
+            switch.click()
+            expect(switch).to_have_attribute("aria-pressed","true")
+        for action in ("fit","in","out","focus"):
+            el("[data-rm="+action+"]").click()
+        el("#matrix button").last.click()
+        expect(el("#details")).to_contain_text("Rück · nass · 70")
+        el("#variant").select_option("cut")
+        expect(el("#why")).to_contain_text("Netzknoten")
+        expect(el("#shift")).to_have_text("8,11 m")
+        expect(el("#pack")).to_be_disabled()
+        expect(el("#apply")).to_be_disabled()
+        assert parse_qs(urlsplit(p.url).query)["v"]==["cut"]
+        el("#next").click()
+        expect(el("#street")).not_to_have_text("Hipkendahl")
+        el("#prev").click()
+        expect(el("#street")).to_have_text("Hipkendahl")
+        el("#all").click()
+        expect(el("#results button")).to_have_count(169)
+        el("[data-filter=review]").click()
+        el("#results button").first.click()
+        expect(el("#pack")).to_be_disabled()
+        el("#all").click()
+        el("[data-filter=ready]").click()
+        el("#query").fill("Hipkendahl")
+        expect(el("#results button")).to_have_count(1)
+        if width==412:
+            el("#rerun").click()
+            expect(el("#progress")).to_contain_text("Bestätigt",timeout=120000)
+        el("#results button").first.click()
+        expect(el("#pack")).to_be_enabled()
+        with p.expect_download() as job:
+            el("#export").click()
+        review=json.loads(job.value.path().read_bytes())
+        assert review["modelOnly"] and review["way"]==35111852
+        with p.expect_download() as job:
+            el("#pack").click()
+        with ZipFile(job.value.path()) as z:
+            assert z.testzip() is None and len(z.namelist())==6
+            assert json.loads(z.read("review.json"))==review
+            assert z.read("candidate.glb").startswith(b"glTF")
+            line=json.loads(z.read("candidate.geojson"))
+            assert json.loads(z.read("original.geojson"))!=line
+        p.evaluate("sessionStorage.setItem('line','preserve')")
+        el("#apply").click()
+        p.wait_for_url("**/werkstatt.html?**")
+        expect(el("#drive")).to_be_enabled(timeout=18000)
+        key=parse_qs(urlsplit(p.url).query)["piece"][0]
+        assert p.evaluate("sessionStorage.getItem('line')")=="preserve"
+        assert p.evaluate("k=>JSON.parse(sessionStorage.getItem(k))","line/"+key)==line
+        assert not errors,errors
+        print("repairs",width,"ok",flush=True)
+    finally:
+        p.close()
+
+
 def check_digest(browser,url,width,height):
     import json
     from urllib.parse import parse_qs, urlsplit
@@ -663,6 +743,8 @@ def check_digest(browser,url,width,height):
     el=p.locator
     try:
         p.goto(url+"bericht.html",wait_until="networkidle")
+        expect(el("#fixLink")).to_have_attribute("href","reparatur.html")
+        expect(el("#fixLink")).to_contain_text("Reparaturvorschläge")
         for selector,value in [("#cityFail","169"),("#batchFail","7"),("#openJoins","75")]:
             expect(el(selector)).to_have_text(value)
         replay=parse_qs(urlsplit(el("#replay").get_attribute("href")).query)
@@ -824,6 +906,8 @@ def main():
                      "junction.mjs","junction-view.mjs","junction.css","deck.mjs","deck-view.mjs","deck.css","observe.css",
                      "observe.mjs","observations.mjs","frames.mjs","frames.css","pulse.json","seam.mjs",
                      "bericht.html","bericht.css","bericht.mjs",
+                     "reparatur.html","reparatur.css","reparatur.mjs","repair-core.mjs","repairs.json",
+                     "repair-map.mjs","repair-map.css","repair-worker.mjs","guard.mjs","fixes.mjs",
                      "diorama.mjs","queue.mjs","queue.css","release-core.mjs","handoff.mjs",
                      "relief.json", "scene.mjs", "buildings.mjs", "surface.mjs", "road-check.mjs", "probe.mjs"):
             (Path(folder) / name).write_bytes(Path(__file__).with_name(name).read_bytes())
@@ -839,6 +923,9 @@ def main():
                     if os.getenv("WUPPER_ONLY") and str(w) not in os.getenv("WUPPER_ONLY").split(","):
                         continue
                     url = f"http://127.0.0.1:{server.server_port}/"
+                    if os.getenv("WUPPER_REPAIR_ONLY"):
+                        check_repairs(browser,url,w,h)
+                        continue
                     if os.getenv("WUPPER_LAB_ONLY"):
                         check_lab(browser,url,w,h)
                         continue
@@ -856,6 +943,7 @@ def main():
                             check_review(browser,url,w,h)
                             check_drive(browser, url, w, h)
                             if w in (1440,412):
+                                check_repairs(browser,url,w,h)
                                 check_lab(browser,url,w,h)
             finally:
                 browser.close()

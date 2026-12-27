@@ -2,6 +2,16 @@
 
 **Find a broken road, reproduce the failure and hand the geometry to a game developer.** WupperMap is an independent browser tool for Wuppertal. The demo uses its own road surfaces and vehicle model.
 
+[**Compare Hipkendahl**](https://onur160903.github.io/WupperMap/reparatur.html?way=35111852) · [**Download the tested road**](https://onur160903.github.io/WupperMap/hipkendahl.zip) · [**See why the corner cut fails**](https://onur160903.github.io/WupperMap/reparatur.html?way=35111852&v=cut)
+
+**Hipkendahl went from 0 to 12 clean model drives out of 12.** At a target of 30 km/h in dry conditions, the original loses wheel contact at 456.96 m. The proposed curve keeps all six protected points. Its centreline moves by at most 2.97 m. Three slope warnings and four building warnings remain. Check these and the adjoining roads before using the proposal in a game.
+
+[![The original road in red, the proposed curve in mint and all twelve drive results on Hipkendahl](./repair.png)](https://onur160903.github.io/WupperMap/reparatur.html?way=35111852)
+
+The [repair check](./INTEGRATION.md#road-repair-check) covers all **169** critical individual ways in the snapshot. **18** have a proposal ready for review. The other **151** remain open. The original city data stays unchanged. Use **169 Abschnitte** to search the results or rerun the comparison in your browser.
+
+### Connected roads
+
 [**Open the mobile report**](https://onur160903.github.io/WupperMap/bericht.html) · [**Replay the first lost contact**](https://onur160903.github.io/WupperMap/labor.html?tool=pilot&way=477145551&s=130.3534) · [**Inspect the open seam**](https://onur160903.github.io/WupperMap/pruefen.html?way=477145551&ref=1&split=1&at=128.675) · [**Get the evidence ZIP**](https://onur160903.github.io/WupperMap/bachstrasse.zip)
 
 <p align="center">
