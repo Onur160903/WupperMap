@@ -29,7 +29,7 @@ function project(route,x,y,prior){
 // Pure pursuit at the rear axle, rate-limited bicycle steering and bounded grip.
 // The car evolves freely in XY. Use the projection for steering and reference
 // stations only. A smoothed road normal cannot reconstruct the driven centre.
-export function pilot(track,{wet=false,limit=50}={}){
+export function pilot(track,{wet=false,limit=50,onMiss}={}){
   const {route,length,width}=track
   if(length<4)throw Error('Für den Testfahrer mindestens 4 m wählen.')
   if(!Number.isFinite(limit)||limit<10||limit>100)throw Error('Tempo zwischen 10 und 100 km/h wählen.')
@@ -48,7 +48,7 @@ export function pilot(track,{wet=false,limit=50}={}){
     const body={x:x+base*sin/2,y:y+base*cos/2,yaw}
     center=project(route,body.x,body.y,center)
     const car={s:center.s,offset:center.offset,angle:angle(yaw-center.yaw)}
-    const hits=track.contact(car,body)
+    const hits=track.contact(car,body,onMiss)
     checks+=hits.filter(h=>h.reference!==null).length
     const missing=hits.map((h,i)=>h.code?wheels[i]:null).filter(Boolean)
     if(missing.length)badTicks++

@@ -47,10 +47,20 @@ export function compareConnection(net,item,way,context){
   const full=inspect({...first,points:[...first.points,...next.points.slice(1)]})
   // Both comparisons drive the same continuous route without a reset. Only
   // the triangles change. No third arm can silently cover an open seam.
-  const separate=[...surface(a,first.name),...surface(b,next.name)]
+  const incoming=surface(a,first.name),outgoing=surface(b,next.name)
+  const separate=[...incoming,...outgoing]
   const continuous=surface(full,first.name)
+  // Keep the original decoded vertices for the junction plan. A triangle can
+  // span the viewport even when all its vertices are outside the crop.
+  const [x,y]=a.route.at(-1),radius=6
+  const crop=tris=>tris.filter(t=>![0,1].some(i=>{
+    const c=i?y:x
+    return t.every(p=>p[i]<c-radius)||t.every(p=>p[i]>c+radius)
+  }))
   return {schema:'wuppermap/connection/1',modelOnly:true,credit,source:net.meta.sources.streets,
     way:item.way,variant:item.winner.key,next:option,width:first.width,
-    separate:drives(full,separate),continuous:drives(full,continuous),
+    crs:'EPSG:25832',origin:[360000,5668000],axes:'east, north, elevation (NHN), metres',
+    plan:{x,y,radius,incoming:crop(incoming),outgoing:crop(outgoing),continuous:crop(continuous)},
+    separate:drives(full,separate,{recordMiss:true}),continuous:drives(full,continuous,{recordMiss:true}),
     length:full.length,at:a.length,issues:full.issues.map(p=>p.code)}
 }

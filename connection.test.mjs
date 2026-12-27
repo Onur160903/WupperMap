@@ -7,7 +7,7 @@ import {fromWay,inspectDraft,surroundings} from './draft.mjs'
 import {roadGLB} from './road-glb.mjs'
 import {drives,readSurface,repairEngine} from './repair-core.mjs'
 import {seamReport} from './seam.mjs'
-import {course,wheels} from './trial.mjs'
+import {course,wheels,rayIndex} from './trial.mjs'
 import {pilot} from './pilot.mjs'
 import {connections,compareConnection} from './connection.mjs'
 
@@ -99,6 +99,15 @@ test('the browser comparison follows only the selected road past the repaired en
   const dry=result.separate.find(r=>!r.reverse&&!r.wet&&r.limit===30)
   assert.deepEqual(dry.first,{code:'MISS',s:151.4853})
   assert.equal(dry.checks,1948)
+  // The marker is the actual front wheel sample. The vehicle centre is
+  // still on the approach when the probe misses the two separate surfaces.
+  const {x,y,wheel,s}=dry.miss
+  assert.equal(wheel,'VL')
+  assert.equal(s,dry.first.s)
+  const {incoming,outgoing,continuous}=result.plan
+  assert.equal(rayIndex([...incoming,...outgoing])(x,y),null)
+  assert.ok(Math.abs(rayIndex(continuous)(x,y)-248.3167)<.0001)
+  assert.ok(result.continuous.every(r=>r.miss===null))
   assert.deepEqual(result.continuous.map(r=>r.checks),result.separate.map(r=>r.checks))
   assert.equal(result.continuous.filter(r=>r.status==='pass').length,3)
   assert.equal(result.continuous.filter(r=>r.status==='warn'&&r.codes.join()==='GRIP').length,9)
