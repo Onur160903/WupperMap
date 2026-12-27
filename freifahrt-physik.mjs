@@ -1,5 +1,6 @@
 // East / north in metres, yaw clockwise from north. One input sample per tick.
 // The vehicle has no route parameter. Only the tyres' grip uses the street map.
+import {updateWheels,tyreBudget,radius} from './freifahrt-federung.mjs'
 const dt=1/90, axle=2.64
 const clamp=(v,a,b)=>Math.max(a,Math.min(v,b))
 const approach=(a,b,d)=>a+clamp(b-a,-d,d)
@@ -86,8 +87,8 @@ function cast(scene,x,y,yaw,dx=0,dy=0,padding=0){
     const f=len?clamp(((px-a)*(u-a)+(py-b)*(v-b))/(len*len),0,1):0
     first={kind,id,time:enter,nx,ny,x:ax+f*(u-a),y:ay+f*(v-b)}
   }
-  for(const {ring,id} of scene.buildings){
-    for(let i=0,j=ring.length-1;i<ring.length;j=i++)edge(ring[j],ring[i],'building',id,0)
+  for(const {ring,id,kind} of scene.buildings){
+    for(let i=0,j=ring.length-1;i<ring.length;j=i++)edge(ring[j],ring[i],kind||'building',id,0)
   }
   for(const {a,b,id} of scene.rails){
     edge(a,b,'rail',id,railRadius)
@@ -128,9 +129,11 @@ function terrain(car,world){
 export function createCar(x,y,yaw,world){
   if(blocked(world,x,y,yaw))throw new RangeError('Startposition belegt oder außerhalb der Karte')
   const car={x,y,yaw,v:0,steer:0,brake:false,s:0,distance:0,t:0,hit:null,
+    gear:1,rpm:850,shiftTime:0,
     ax:0,ay:0,pitch:0,pitchRate:0,roll:0,rollRate:0,settling:false,
-    yawRate:0,lateral:0,tyreYaw:0,tyreSide:0}
+    yawRate:0,lateral:0,tyreYaw:0,tyreSide:0,frontSlip:0,rearSlip:0}
   terrain(car,world)
+  updateWheels(car,world,axle/2,dt)
   return car
 }
 
@@ -179,36 +182,41 @@ function move(car,world,dx,dy,angle){
 }
 
 // At parking speeds use the axle midpoint of a rolling bicycle. At road
-// speeds blend in a dynamic single-track model. Keep a direct component
+// speeds blend in the four contact forces. Keep a direct component
 // for short keyboard taps, including the first tick of an evasive turn.
-function cornering(car,grip,blend,traction){
+function cornering(car,{grip,fractions,imbalance},blend,traction,acceleration){
   const v=car.v,arm=axle/2,delta=car.steer*.34
   const tangent=Math.tan(delta),slip=Math.atan(tangent*.5)
   const yaw=v*Math.cos(slip)*tangent/axle,side=v*Math.sin(slip)
-  car.yawRate=yaw
-  car.lateral=side
+  car.yawRate=grip?yaw:0
+  car.lateral=grip?side:0
   if(!blend){
-    car.tyreYaw=yaw
-    car.tyreSide=side
-    car.ay=v*yaw
+    car.tyreYaw=car.yawRate
+    car.tyreSide=car.lateral
+    car.ay=v*car.yawRate
     return
   }
-  // Axle forces per unit mass. The friction circle leaves less capacity
-  // for cornering while braking. Forward load transfer follows body pitch.
+  // Contact forces per unit mass. The friction circle leaves less capacity
+  // for cornering while braking. Each tyre sees its own forward velocity.
   const capacity=10.4*grip*Math.sqrt(1-traction**2)
-  const frontLoad=clamp(.5-car.pitch*4,.36,.64)
-  const frontSlip=delta-Math.atan2(car.tyreSide+arm*car.tyreYaw,v)
-  const rearSlip=-Math.atan2(car.tyreSide-arm*car.tyreYaw,v)
-  const force=(angle,load,stiffness)=>capacity*load*Math.tanh(angle*stiffness/(capacity*load))
-  const front=force(frontSlip,frontLoad,61),rear=force(rearSlip,1-frontLoad,72)
+  function force(i,along,stiffness){
+    const limit=capacity*fractions[i]
+    if(!limit)return 0
+    const speed=v-(i%2?.8:-.8)*car.tyreYaw
+    const angle=(i<2?delta:0)-Math.atan2(car.tyreSide+along*car.tyreYaw,speed)
+    return limit*Math.tanh(angle*stiffness/limit)
+  }
+  const front=force(0,arm,30.5)+force(1,arm,30.5)
+  const rear=force(2,-arm,36)+force(3,-arm,36)
   // Body-fixed lateral velocity includes the rotating frame term.
   // Bound deep slides for keyboard recovery, even on a wet verge.
   car.tyreSide=clamp(car.tyreSide+dt*(front+rear-v*car.tyreYaw),-.16*v,.16*v)
   const reserve=Math.min(1,capacity/Math.max(.001,Math.abs(v*yaw)))
   // Brake stability assist. A loaded front axle can otherwise keep
   // rotating the car after the player has already released the wheel.
-  const assist=Math.max(0,traction-.6)*12*(reserve*yaw-car.tyreYaw)
-  car.tyreYaw=clamp(car.tyreYaw+dt*(arm*(front-rear)/1.9+assist),-12/v,12/v)
+  const assist=Math.max(0,traction-.6)*18*(reserve*yaw-car.tyreYaw)
+  const moment=arm*(front-rear)+acceleration*imbalance
+  car.tyreYaw=clamp(car.tyreYaw+dt*(moment/1.9+assist),-12/v,12/v)
   const dynamic=.55*blend
   const direct=(1-dynamic)*(1+blend*(reserve-1))
   car.yawRate=direct*yaw+dynamic*car.tyreYaw
@@ -216,8 +224,7 @@ function cornering(car,grip,blend,traction){
   car.ay=direct*v*yaw+dynamic*(front+rear)
 }
 
-// Separate damped springs for pitch and roll. The tyres stay on the
-// terrain. Only the sprung body responds to longitudinal/lateral loads.
+// Inertial pitch and roll modes transfer load between the four struts.
 function suspension(car){
   const pitch=clamp(car.ax*.0032,-.048,.03),roll=clamp(-car.ay*.0055,-.06,.06)
   car.pitchRate+=dt*(143*(pitch-car.pitch)-14*car.pitchRate)
@@ -229,27 +236,62 @@ function suspension(car){
   if(!car.settling&&!car.v)car.pitch=car.roll=car.pitchRate=car.rollRate=0
 }
 
+// Five-speed automatic. A centre differential follows the mean of both
+// axles. Separate up/down thresholds keep a gear engaged on a long climb.
+const ratios=[3.4,3.25,2.42,2,1.65,1.36],finalDrive=4.12
+function transmission(car,pedal){
+  const [fl,fr,rl,rr]=car.wheels
+  const rpm=Math.abs((fl.omega+fr.omega)+(rl.omega+rr.omega))*finalDrive*60/(8*Math.PI)
+  let gear=car.gear
+  car.shiftTime=Math.max(0,car.shiftTime-dt)
+  if(car.v<0)gear=-1
+  else if(car.v<1)gear=1
+  else if(!car.shiftTime){
+    while(gear<5&&rpm*ratios[gear]>6200)gear++
+    if(gear>1&&rpm*ratios[gear]<(pedal?3400:2700))gear--
+  }
+  if(gear!==car.gear){
+    car.shiftTime=gear>0&&car.gear>0&&car.v>1&&car.t>0 ? .12 : 0
+    car.gear=gear
+  }
+  // Slip the clutch at launch, then follow wheel speed with engine inertia.
+  const idle=pedal&&!car.brake?1650:850
+  const target=clamp(rpm*ratios[Math.max(0,gear)],idle,6950)
+  car.rpm=car.t?approach(car.rpm,target,dt*(car.shiftTime?14000:22000)):target
+}
+
 export function stepCar(car,input,world){
   const {gas,brake,left,right,handbrake,wet}=input
   const demand=(gas?1:0)-(brake?1:0)
-  const grip=(car.onRoad?1:.56)*(wet?.72:1)
+  // Rolling starts must synchronise the hubs and gearbox before the first
+  // contact step, including the vertical component on a sloped road.
+  if(!car.t&&car.v){
+    car.heaveRate=car.v*car.grade/Math.hypot(1,car.grade)
+    car.wheels=car.wheels.map(w=>({...w,omega:car.v/radius,vz:car.heaveRate}))
+    transmission(car,demand)
+  }
+  const k=clamp((car.v-8.5)/6,0,1)
+  const budget=tyreBudget(car,wet,k*k*(3-2*k))
+  const {grip}=budget
   const braking=demand*car.v<0
   car.brake=!!(handbrake||braking||(gas&&brake))
   const initial=car.v
   const target=car.brake?0:demand>0?(car.onRoad?36:7):demand<0?-7:0
   // Torque-limited launch, then a power-limited engine and aerodynamic drag.
-  const power=Math.min(5.7*grip,95/Math.max(1,initial))
+  const clutch=car.shiftTime?1-.32*Math.sin(Math.PI*car.shiftTime/.12):1
+  const power=Math.min(5.7*grip,95/Math.max(1,initial))*clutch
   const accel=car.brake?11*grip:Math.abs(car.v)>Math.abs(target)?
     (car.onRoad?1.8:5.7):demand>0?power:3.7*grip
-  car.v=approach(car.v,target,accel*dt)
-  const traction=Math.min(.94,Math.abs(car.v-initial)/(dt*11*grip))
+  if(grip)car.v=approach(car.v,target,accel*dt)
+  const acceleration=(car.v-initial)/dt
+  const traction=grip?Math.min(.94,Math.abs(acceleration)/(11*grip)):0
   if(car.v&&!car.brake){
     const sign=Math.sign(car.v)
     const grade=clamp(car.grade,-.35,.35)
     const drag=.0036*car.v**2-.0022*Math.max(0,car.v**2-15**2)
     // Crawl assist for manoeuvring out of steep verges. Without the reserve
     // a reverse start on a wet uphill slope can remain stuck at exactly zero.
-    const slope=sign*9.81*grade
+    const slope=grip?sign*9.81*grade:0
     const load=demand===sign?Math.min(slope,accel*.82+Math.abs(initial)*2):slope
     car.v=sign*clamp(Math.abs(car.v)-dt*(drag+load),0,sign>0?36:7)
   }
@@ -259,7 +301,7 @@ export function stepCar(car,input,world){
   const direction=(right?1:0)-(left?1:0)
   car.steer=approach(car.steer,direction*maxAngle/.34,dt*(direction?4:6))
   const t=clamp((car.v-8.5)/6,0,1)
-  cornering(car,grip,t*t*(3-2*t),traction)
+  cornering(car,budget,t*t*(3-2*t),traction,acceleration)
   const travel=car.v*dt/Math.hypot(1,car.grade)
   const slip=car.v?Math.asin(clamp(car.lateral/car.v,-1,1)):0
   const angle=car.yawRate*dt/Math.hypot(1,car.grade)
@@ -277,6 +319,17 @@ export function stepCar(car,input,world){
   car.ax=(car.v-initial)/dt
   suspension(car)
   car.t+=dt
+  const previous={height:car.z+car.heave,slope:car.grade+car.bodySlope}
   if(travel)terrain(car,world)
+  updateWheels(car,world,axle/2,dt,previous,demand,wet)
+  // Signed slip angles at the axle centres in radians. A hanging axle
+  // or the low-speed kinematic steering assist has no tyre slip to show.
+  const [fl,fr,rl,rr]=car.wheels
+  const yawSpeed=car.tyreYaw*axle/2
+  car.frontSlip=car.v>8.5&&(fl.grip||fr.grip)
+    ? car.steer*.34-Math.atan2(car.tyreSide+yawSpeed,car.v) : 0
+  car.rearSlip=car.v>8.5&&(rl.grip||rr.grip)
+    ? Math.atan2(yawSpeed-car.tyreSide,car.v) : 0
+  transmission(car,demand)
   return car.hit
 }

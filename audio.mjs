@@ -130,21 +130,23 @@ function motion(context,bus,noise,play){
   wind.start();engine.start();body.start()
   let previous=-1,velocity=0,gear=-1,shifted=-1,lastBrake=false,lastGas=false
   const ratios=[4.1,2.4,1.74,1.36,1.08,.88]
-  function update(v,brake,slip,gas,wet,fly,grade=0){
+  function update(v,brake,slip,gas,wet,fly,grade=0,rpm,selectedGear){
     const t=context.currentTime,dt=t-previous
     if(dt<.025&&brake===lastBrake&&gas===lastGas)return
     const acceleration=previous<0?0:(v-velocity)/Math.max(.01,dt)
     velocity=v;previous=t;lastBrake=brake;lastGas=gas
     const rolling=clamp(v/35),travel=clamp(v/3)
     const load=brake?0:gas==null?clamp(.19+acceleration*.15+grade*2):Number(gas)
-    const next=Math.min(5,Math.floor(v/6.4))
+    const speedGear=Math.min(5,Math.floor(v/6.4))
+    const next=selectedGear??speedGear
     if(!fly&&gear>=0&&gear!==next&&t-shifted>.28){
       play('shift')
       shifted=t
     }
     gear=fly?-1:next
-    // Four cylinders, four-stroke, ~2 m tyre circumference and 4.12 final drive.
-    const firing=Math.max(29,4.12*v*ratios[next])+load*10
+    // Four cylinders, four-stroke: two firing pulses per crank revolution.
+    // Guided rides without a drivetrain retain the speed-based envelope.
+    const firing=Number.isFinite(rpm)?rpm/30:Math.max(29,4.12*v*ratios[speedGear])+load*10
     const torque=fly?0:(t-shifted<.09?.48:1)*(.034+load*.079+rolling*.022)
     aim(engine.frequency,2*firing,.048)
     aim(body.frequency,firing,.055)
@@ -223,8 +225,8 @@ export function createAudio(button,volume){
   return {effect,carry,dispose(){halt();out.dispose()},travel(active,rain){
     moving=active;wet=rain
     if(!moving)halt()
-  },drive(speed,braking,slip,gas){
-    sound()?.update(clamp(speed,35),braking,clamp(slip),gas,wet,false)
+  },drive(speed,braking,slip,gas,rpm,gear){
+    sound()?.update(clamp(speed,35),braking,clamp(slip),gas,wet,false,0,rpm,gear)
   },update(pace,slope,speed=30,follow=false){
     sound()?.update(clamp(pace)*clamp(speed,35),false,0,null,wet,!follow,clamp(slope+.2,.4)-.2)
   }}

@@ -131,3 +131,26 @@ test('speed, throttle, rain and braking control a reused graph that stops on pau
   audio.drive(14,false,0,true)
   assert.equal(ctx.sources.length,count)
 })
+
+test('free driving follows the measured shaft speed and shifts only on a gear change',async t=>{
+  const contexts=fixture(t)
+  const button={setAttribute(){}}
+  const audio=createAudio(button,{value:'32'})
+  audio.travel(true,false)
+  await button.onclick()
+  const ctx=contexts[0]
+  audio.drive(10,false,0,true,3600,2)
+  const [engine,body]=ctx.sources.slice(-2)
+  assert.equal(engine.frequency.value,240)
+  assert.equal(body.frequency.value,120)
+  const voices=ctx.sources.length
+  ctx.currentTime+=.4
+  audio.drive(14,false,0,true,4500,2)
+  assert.equal(body.frequency.value,150)
+  assert.equal(ctx.sources.length,voices)
+  ctx.currentTime+=.4
+  audio.drive(14,false,0,true,3000,3)
+  assert.equal(body.frequency.value,100)
+  assert.equal(ctx.sources.length,voices+1)
+  audio.dispose()
+})
