@@ -1,6 +1,7 @@
 import {viewFor} from './trial-view.mjs'
 import {orbit} from './fahrwelt-core.mjs'
 import {corners} from './freifahrt-physik.mjs'
+import {trafficWorld} from './freifahrt-verkehr.mjs'
 
 // A line of sight can pass through a house when the car reverses into a wall.
 // Check intersections against footprints and raise the view over the car.
@@ -24,14 +25,34 @@ export function obscured(city,car,[u,v,z]){
 }
 
 export function sight(city,car,w,h,mode,pan){
+  if(mode===4){
+    const side=-.38,range=.25
+    const lean=(car.bodyLean??0)-car.roll,slope=(car.bodySlope??0)+car.pitch
+    const view=viewFor(null,car,w,h,false,car.yaw,{range,rise:1.13,pitch:.1-slope*.74})
+    // Keep the eye on the driver's seat even when climbing or braking.
+    const a=Math.atan(car.grade??0)+car.pitch,ht=1.13-car.roll*side
+    const f=-range*Math.cos(a)-ht*Math.sin(a),z=-range*Math.sin(a)+ht*Math.cos(a)
+    const s=Math.sin(car.yaw),c=Math.cos(car.yaw)
+    Object.assign(view.eye,[car.x+s*f+c*side,car.y+c*f-s*side,
+      car.z+.84+z+(car.heave??0)+(car.bodyLean??0)*side+(car.bodySlope??0)*f])
+    for(let i=0;i<3;i++){
+      const roll=lean*.65,r=view.right[i],u=view.up[i]
+      view.right[i]=r*Math.cos(roll)+u*Math.sin(roll)
+      view.up[i]=u*Math.cos(roll)-r*Math.sin(roll)
+    }
+    view.lens[1]=Math.min(1.38,1.52*w/h)
+    view.lens[0]=view.lens[1]*h/w
+    view.cockpit=true
+    return view
+  }
   if(mode===3)return viewFor(null,car,w,h,false,car.yaw,{
     range:-.82,rise:1.39+car.pitch*.82,pitch:.115-car.pitch*.7
   })
   const narrow=w/h<1.04,pace=Math.abs(car.v)/36
   const chase={
-    range:(narrow?9:8.1)+pace*1.28,
-    rise:(narrow?3.25:2.96)+pace*.5,
-    pitch:(narrow?.156:.148)-car.pitch*.16
+    range:(narrow?8.35:6.95)+pace*1.45,
+    rise:(narrow?3.05:2.53)+pace*.63,
+    pitch:(narrow?(h<710?.222:.166):.143)-car.pitch*.16
   }
   const view=mode===2?orbit(car,w,h,pan):mode===1?viewFor(null,car,w,h,true,car.yaw)
     :viewFor(null,car,w,h,false,pan.followYaw??car.yaw,chase)
@@ -46,7 +67,7 @@ export function sight(city,car,w,h,mode,pan){
 }
 
 export function outlines(ctx,city,car,view,hit){
-  const area=city.near(car.x,car.y,32)
+  const area=trafficWorld(city,car.traffic).near(car.x,car.y,32)
   function project([x,y],z){
     return view.project([x,y,city.ground(x,y)+.84+z])
   }
@@ -59,7 +80,7 @@ export function outlines(ctx,city,car,view,hit){
     ctx.lineWidth=4;ctx.strokeStyle='#091824a0';ctx.stroke()
     ctx.lineWidth=2;ctx.strokeStyle=colour;ctx.stroke()
   }
-  for(const h of area.buildings)line(h.ring,hit?.kind==='building'&&hit.id===h.id?'#ff5252':'#ffb96a',.6)
+  for(const h of area.buildings)line(h.ring,hit?.kind===(h.kind||'building')&&hit.id===h.id?'#ff5252':h.kind==='traffic'?'#96cdff':'#ffb96a',.6)
   for(const r of area.rails)line([r.a,r.b],hit?.kind==='rail'&&hit.id===r.id?'#ff5252':'#ffeb69',.7,false)
   line(corners(car),'#50ffe2',.1)
   if(hit){

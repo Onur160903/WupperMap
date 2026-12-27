@@ -15,6 +15,19 @@ const house=world.near(start.x,start.y,15).buildings.find(b=>b.id===28168)
 const original=structuredClone(house.ring)
 const desktop=freeTile(world,146,141),eco=freeTile(world,146,141,true)
 
+test('street furniture, shop signs and foliage stay put when the tile streams back in',()=>{
+  assert.deepEqual(freeTile(world,146,141).bytes,desktop.bytes)
+  const tags=new Set()
+  for(let offset=15;offset<desktop.count*16;offset+=16)tags.add(desktop.bytes[offset])
+  assert.ok(tags.has(59)&&tags.has(60))
+  const plaques=[...tags].filter(t=>t>=120&&t<152)
+  assert.ok(plaques.length>=4)
+  for(const tag of [64,...plaques]){
+    const base=tag&~3
+    for(let i=0;i<4;i++)assert.ok(tags.has(base+i))
+  }
+})
+
 // Inspect the actual packed WebGL output in metres.
 function* points({bytes,count},filter){
   const data=new Float32Array(bytes.buffer,bytes.byteOffset,count*4)

@@ -1079,7 +1079,8 @@ def main():
         shutil.copytree(Path(__file__).with_name("city"), Path(folder)/"city")
         for name in ("index.html", "atlas.html", "atlas.mjs","sky.mjs","drive.mjs","audio.mjs","cinema.css","import.mjs","atlas.css","network.mjs", "style.css", "icon.svg", "map.mjs", "route.mjs", "data.json", "westkotter.xyz",
                      "werkstatt.html","werkstatt.mjs","werkstatt.css","editor-map.mjs","draft.mjs","tracks.mjs","mesh.mjs","road-glb.mjs","road-webgl.mjs",
-                     "fahren.html","fahren.css","fahren.mjs","motorsport.mjs","trial.mjs","trial-view.mjs","lab.mjs","variants.mjs",
+                     "fahren.html","fahren.css","fahren.mjs","motorsport.mjs","auto-coupe.mjs","trial.mjs","trial-view.mjs","lab.mjs","variants.mjs",
+                     "freifahrt-licht.mjs","freifahrt-spiegel.mjs","freifahrt-viertel.mjs",
                      "identity.css","archivo.woff2","ibm-plex-mono.woff2","pruefen.html","pruefen.css","pruefen.mjs","community.mjs",
                      "labor.html","labor.css","labor.mjs","pilot.mjs","pilot-view.mjs","pilot.css","pilot.json",
                      "junction.mjs","junction-view.mjs","junction.css","deck.mjs","deck-view.mjs","deck.css","observe.css",

@@ -68,6 +68,20 @@ export function cartography(city){
       const route=path(plan.points)
       stroke(route,'#183b43',6);stroke(route,'#52ffe2',3.5)
     }
+    if(car.traffic&&scale>.34){
+      for(const a of car.traffic.vehicles){
+        ctx.save();ctx.translate(a.x,a.y);ctx.rotate(-a.yaw)
+        ctx.fillStyle=a.parked?'#53677a':'#225692'
+        ctx.fillRect(-1,-2.16,2,4.32)
+        ctx.strokeStyle=a.parked?'#9dacb4':'#e6f4ff';ctx.lineWidth=1/scale
+        ctx.strokeRect(-1,-2.16,2,4.32);ctx.restore()
+      }
+      for(const l of car.traffic.lights){
+        ctx.beginPath();ctx.arc(l.x,l.y,Math.max(.32,2.4/scale),0,2*Math.PI)
+        ctx.fillStyle={green:'#61ffc7',amber:'#ffcc50',red:'#f95055'}[l.color];ctx.fill()
+        ctx.lineWidth=1/scale;ctx.strokeStyle='#18242d';ctx.stroke()
+      }
+    }
     ctx.restore()
     if(full){
       const placed=[]

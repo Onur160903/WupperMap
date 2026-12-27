@@ -7,6 +7,8 @@ import {home,startOn} from './freifahrt-weg.mjs'
 import {createCity} from './freifahrt-stadt.mjs'
 import {createCar,stepCar,corners} from './freifahrt-physik.mjs'
 import {obscured,sight} from './freifahrt-blick.mjs'
+import {rearView} from './freifahrt-spiegel.mjs'
+import {trafficStart,createTraffic,trafficWorld} from './freifahrt-verkehr.mjs'
 import {example,recorder,packet,brakeTrial} from './freifahrt-probe.mjs'
 
 const read=f=>readFileSync(new URL(f,import.meta.url))
@@ -14,6 +16,43 @@ const meta=JSON.parse(read('city/manifest.json'))
 const load=key=>JSON.parse(gunzipSync(Buffer.concat(meta.packs[key].map(f=>read('city/'+f)))))
 const city=createCity({...load('net'),ground:decode(load('ground')),blocks:load('blocks')})
 const spawn=p=>createCar(p.x,p.y,p.yaw,city)
+
+test('the rear mirror looks backwards and keeps the driver’s left on the left',()=>{
+  const car=spawn(home(city))
+  const dot=(a,b)=>a.reduce((n,x,i)=>n+x*b[i],0)
+  for(const grade of [-.12,0,.2])for(const yaw of [-1,.4,2.1]){
+    Object.assign(car,{grade,yaw,bodySlope:grade,roll:.04})
+    const view=sight(city,car,1280,720,4,{}),rear=rearView(car)
+    assert.ok(dot(view.right,rear.right)>.99)
+    assert.ok(dot(view.forward,rear.forward)<-.95)
+    assert.ok(dot(view.up,rear.up)>.95)
+    assert.ok(rear.eye.every(Number.isFinite))
+  }
+})
+
+test('braking before a traffic collision reuses the recorded vehicles up to the final sample',()=>{
+  const car=spawn(trafficStart(city,home(city))),history=recorder(),input={gas:true}
+  const sim=createTraffic(city)
+  sim.reset(car)
+  history.add(car,{},3)
+  for(let i=0;i<450&&!car.hit;i++){
+    sim.step(car)
+    stepCar(car,input,trafficWorld(city,car.traffic))
+    history.add(car,input,3)
+  }
+  history.capture()
+  const early=brakeTrial(history.clip,city,90),late=brakeTrial(history.clip,city,18)
+  assert.equal(car.hit.kind,'traffic')
+  assert.equal(late.hit.id,car.hit.id)
+  assert.ok(late.hit.speed<car.hit.speed)
+  assert.ok(early.stopped)
+  assert.equal(early.hit,null)
+  assert.ok(early.frames.length>history.clip.length)
+  for(const [i,frame] of early.frames.entries()){
+    assert.equal(frame.car.traffic,history.clip[Math.min(i,history.clip.length-1)].car.traffic)
+  }
+  assert.ok(history.clip[0].car.traffic.tick<history.clip.at(-1).car.traffic.tick)
+})
 
 test('the driving example uses keyboard controls and comes to rest in Wuppermannstraße',()=>{
   const car=spawn(home(city))

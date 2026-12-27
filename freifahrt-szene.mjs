@@ -1,6 +1,8 @@
 import {createScene,meshWriter} from './scene.mjs'
 import {buildings} from './buildings.mjs'
 import {vehicleBuffer} from './motorsport.mjs'
+import {trafficMesh} from './freifahrt-verkehr.mjs'
+import {districtColors,streetFront,furniture} from './freifahrt-viertel.mjs'
 
 // Grid boundaries at 50 + 100*n coincide with the DGM's 10 + 20*n samples.
 // The vehicle and the circuit renderer both put tyre contact at z + 84 cm.
@@ -17,11 +19,16 @@ function facade(a,b,c){
   return [154,129,103]
 }
 const colors={
-  earth:[75,88,68,47],parks:[52,81,48,47],leaves:[55,94,49],bark:[57,48,40],
-  lime:[86,112,52,50],ash:[44,78,56,50],
+  ...districtColors,
+  earth:[71,88,53,47],parks:[52,81,48,47],leaves:[55,94,39,56],bark:[57,48,40],
+  lime:[88,118,43,56],ash:[44,78,47,56],
+  sprig:[71,106,38,64],shoot:[96,127,45,64],
   zinc:[58,66,74,51],stone:[139,132,118,51],skirt:[94,91,86,51],
   glass:[26,48,57,51],door:[22,37,41,51],brass:[178,139,73,51],
-  wall:facade,roof:[78,81,91],ridge:[175,166,153],window:[26,48,69],
+  wall:facade,roof:(a,b,c)=>{
+    const tag=Math.abs(b[0]-a[0])>Math.abs(b[1]-a[1])?54:55
+    return Math.sin(Math.max(a[2],b[2],c[2])*4)<-.3?[111,59,43,tag]:[65,74,85,tag]
+  },ridge:[175,166,153],window:[26,48,69],
   rail:[115,128,142],pole:[65,75,91],slate:[97,107,117],stripe:[195,197,196,49],
   pavement:[82,87,98,48]
 }
@@ -74,7 +81,7 @@ function frontage(world,emit,eco){
       }
       for(let i=0;i<n;i++)quad(emit,paver(i,-1),paver(i,1),paver(i+1,-1),paver(i+1,1),'pavement',1.17)
     }
-    let first=true
+    let first=true,decorate
     return (p,q,r)=>{
       if(first){
         first=false
@@ -97,6 +104,7 @@ function frontage(world,emit,eco){
           }
         }
         if(entrance){
+          decorate=streetFront({base,top,entry,length,point,front,ledge,emit,eco,world,major:road.road.major})
           path()
           const s=entry
           front(s-1.08,s+1.08,base-.42,2.95,.15,'stone',.87)
@@ -112,6 +120,7 @@ function frontage(world,emit,eco){
       }
       const along=v=>(v[0]-a[0])*dx+(v[1]-a[1])*dy
       const l=along(p),u=along(q)
+      if(decorate?.(l,u,p[2]))return true
       if(entrance&&Math.abs((l+u)/2-entry)<.1&&p[2]<base+2.6)return true
       if(!eco){
         front(l-.13,u+.13,p[2]-.13,.12,.17,'stone',1.06)
@@ -154,11 +163,27 @@ function tree(world,emit,x,y,eco){
       emit(b,c,d,paint,tone*.84)
       emit(c,d,top,paint,tone*1.16)
     }
+    // Soft, broken silhouettes on the outer limbs. Use the same positions
+    // at every camera angle, even in the cubemap and the sun pass.
+    if(!eco)for(let i=0;i<14;i++){
+      const a=i*2.4+seed+u,t=i/7-.88,e=Math.sqrt(1-t*t)
+      const dx=Math.cos(a),dy=Math.sin(a),w=r*(.25+.06*Math.sin(i+v))
+      const px=u+dx*r*e*.82,py=v+dy*r*e*.82,pz=h+r*t*.89
+      const point=(b,c)=>[px+w*(b*dy-c*.22*dx),py-w*(b*dx+c*.22*dy),pz+w*c]
+      const l=point(-1,-1),m=point(1,-1),q=point(-1,1),p=point(1,1)
+      const hue=seed<-.4?'shoot':'sprig',bright=.83+t*.3+(dy-dx)*.14
+      emit(l,m,q,hue,bright,[0,1,2])
+      emit(q,m,p,hue,bright,[2,1,3])
+    }
   }
   crown(x,y,z+4.95+seed*.5,2.35)
   if(!eco){
     crown(x+1.28,y+seed,z+3.93,1.5)
     crown(x-1.42,y-seed,z+4.31,1.69)
+    for(let i=0;i<5;i++){
+      const a=i*2.4+seed
+      crown(x+1.53*Math.cos(a),y+1.53*Math.sin(a),z+4.2+i*.42,.97+.21*Math.sin(a))
+    }
   }
 }
 
@@ -259,6 +284,11 @@ function street(road,owns,world,degree,emit,lamps,eco){
   const period=major?32:43
   spans(a,b,owns,world.ground,(point,lo,hi,length)=>{
     const n=Math.ceil((hi-lo)/1.8)
+    if(!eco&&length>9){
+      for(let s=5.1;s<length-3;s+=20)if(s>=lo&&s<hi){
+        furniture(world,point,s,road.id%2?1:-1,r,emit,road.id+Math.floor(s))
+      }
+    }
     if(major&&length>=11){
       const trees=Math.ceil(length/23)
       for(let j=0;j<trees;j++){
@@ -425,13 +455,15 @@ export function cityStream(world,eco=false){
 // The circuit car already follows longitudinal grade. Account for the local
 // cross slope under each tyre as well. Keep the XY collision footprint fixed
 // and fit one plane to the four heights for the body, lights and spoiler.
-export function freeVehicle(world){
-  const vehicle=vehicleBuffer()
-  return car=>{
-    const body=vehicle(car),{bytes}=body
+export function freeVehicle(world,detail=false){
+  const vehicle=vehicleBuffer({detail})
+  return (car,cockpit=false)=>{
+    const body=vehicle(car,cockpit),{bytes}=body
     const points=new Float32Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/4)
     const s=Math.sin(car.yaw),c=Math.cos(car.yaw),axle=1.32/Math.hypot(1,car.grade)
     function support(side,along){
+      const wheel=car.wheels?.[(along>0?0:2)+(side<0?0:1)]
+      if(wheel)return wheel.z-car.z-along*car.grade
       const x=car.x+s*along+c*side,y=car.y+c*along-s*side
       const street=world.locate(x,y)
       const edge=street?street.distance-street.road.width/2:Infinity
@@ -444,7 +476,8 @@ export function freeVehicle(world){
     for(let i=0;i<points.length;i+=4){
       const x=points[i]-car.x,y=points[i+1]-car.y
       const side=c*x-s*y,along=s*x+c*y,tyre=bytes[i*4+15]===222
-      points[i+2]+=lift+lean*side+pitch*along+(tyre?Math.sign(side*along)*twist:0)
+      if(!tyre&&car.wheels)points[i+2]+=car.heave+car.bodyLean*side+car.bodySlope*along
+      else points[i+2]+=lift+lean*side+pitch*along+(tyre?Math.sign(side*along)*twist:0)
     }
     return body
   }
@@ -452,5 +485,5 @@ export function freeVehicle(world){
 
 export function createFreeScene(canvas,world,eco=false){
   return createScene(canvas,{course:true,eco},null,
-    {tiles:cityStream(world,eco),vehicle:freeVehicle(world)})
+    {tiles:cityStream(world,eco),vehicle:freeVehicle(world,true),traffic:state=>trafficMesh(world,state,eco)})
 }

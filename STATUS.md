@@ -1,6 +1,14 @@
 # WupperMap validation · 2026-12-27
 
-## Free drive · 27 December 2026
+## City traffic and suspension · 27 December 2026
+
+- The [WM 26 coupé](./FREIFAHRT.md) has four independent springs and dampers, a five-speed automatic, wheel speed and load readings, a working cockpit mirror and five camera views. The graphics tests cover wheel separation, brake lights, signs, foliage, streamed tiles and camera alignment. Full detail adds local reflections and moving shadows. Touch and narrow windows use a lighter scene.
+- The [traffic experiment](https://onur160903.github.io/WupperMap/freifahrt.html?demo=verkehr) hits the stopped oncoming car after 347 steps at 90 Hz. The test car reaches it at 62 km/h, or 39 km/h with 0.5 s earlier braking. Starting 1 s earlier stops the test car in 8.66 m without contact. The two traffic detail levels produced the same result. Traffic positions freeze after the last recorded frame in the comparison.
+- All 2,038 named starts remained clear in a local sweep. The model found 1,771 safe rightward shifts and 2,020 starts with moving traffic. Signals and priorities are generated. Collisions transfer no impulse to other cars. Pedestrians are scenery. Coarse terrain can cause excessive lift, so the suspension limits vertical separation.
+- Local checks passed all 274 Node tests, 22 Python tests, 251 demo checks and the city repair consistency check. The separate 17,406,793-probe city scan kept its 340 known failing sections with zero changes. Chrome passed the 1280 and 390 px WebGL drives and 320 px map fallback, including export and replay. The older wheel experiment passed at 1366, 360 and 320 px. The legacy drive passed at 1440, 412 and 320 px.
+- Next step with the target car is to compare braking and lift-off in the same bend at equal entry speeds. Record time, position, yaw, throttle, brake, steering, wheel loads and contact. The current parameters are experimental. Physical phone performance and parity with the target game remain unverified.
+
+## Initial free drive · 27 December 2026
 
 - [Free drive](./FREIFAHRT.md) covers 17,603 ways and 77,336 road segments. All 2,038 named search results have a clear starting pose. The city has 108,319 mapped building footprints and 7,036 generated barrier segments. These are test barriers. Traffic rules, separate bridge decks and tunnel levels are outside this model.
 - The left turn from Westkotter Straße stops in Wuppermannstraße after 693 steps at 90 Hz, 53.56 m on the road with zero impacts. The day demos hit building 28168 at 25 km/h and barrier 4702 at 26 km/h. Moving the brake onset 18 steps earlier still results in contact. At 45 steps earlier, both stop clear after 3.30 m and 1.02 m respectively. The original recording survives the comparison.

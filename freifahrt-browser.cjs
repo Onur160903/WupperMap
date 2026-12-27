@@ -12,6 +12,7 @@ async function verify(){
       const touch=width<600,errors=[]
       const p=await browser.newPage({viewport:{width,height},hasTouch:touch})
       p.on('pageerror',e=>errors.push(e.message))
+      p.on('console',m=>{if(/GL_INVALID|WebGL: INVALID|Framebuffer is incomplete/i.test(m.text()))errors.push(m.text())})
       p.on('response',r=>{if(r.status()>=400)errors.push([r.status(),r.url()])})
       if(fallback)await p.addInitScript(()=>{
         const get=HTMLCanvasElement.prototype.getContext
@@ -28,22 +29,29 @@ async function verify(){
       }
       const sizes=async()=>{
         const ok=await p.evaluate(()=>{
-          const visible=[...document.querySelectorAll('header button,#locator,#dash,#nav,#pedals button')]
+          const visible=[...document.querySelectorAll('header button,#locator,#dash,#nav,#wheels,#pedals button')]
             .map(el=>el.getBoundingClientRect()).filter(r=>r.width)
           return !visible.some((a,i)=>a.right>innerWidth+.1||a.bottom>innerHeight+.1||a.left<0||a.top<0||
             visible.slice(i+1).some(b=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top))
         })
         assert.ok(ok,'HUD overlap at '+JSON.stringify(p.viewportSize()))
       }
-      await p.goto(url.href)
+      await p.goto(url.href+'?fahrwerk=an')
       await shown('cockpit')
       assert.equal(await at('cockpit').getAttribute('data-view'),fallback?'2d':'3d')
       assert.equal(await txt('street'),'Westkotter Straße')
       assert.equal(await txt('next'),'Wuppermannstraße')
+      assert.equal(await at('wheels').locator('div').count(),4)
+      assert.match(await txt('wheels'),/\d+ N/)
+      assert.match(await txt('signal'),/Rot · 23 m/)
       await sizes()
       if(touch){
         await p.setViewportSize({width:height,height:width})
         await sizes()
+        if(fallback){
+          await p.setViewportSize({width:568,height:320})
+          await sizes()
+        }
         await p.setViewportSize({width,height})
       }
       await click('map')
@@ -72,7 +80,7 @@ async function verify(){
       await p.waitForFunction(()=>document.querySelector('#street').innerText==='Hipkendahl')
       await click('camera')
       if(!fallback){
-        for(const name of ['Freie Kamera','Motorhaube','Verfolgerkamera']){
+        for(const name of ['Freie Kamera','Motorhaube','Cockpit','Verfolgerkamera']){
           await click('camera')
           assert.ok((await txt('message')).startsWith(name))
         }
@@ -87,8 +95,12 @@ async function verify(){
         assert.equal(await txt('hits'),'0 Kontakte')
         assert.equal(await txt('speed'),'0')
         await p.keyboard.press('Escape')
+        await at('traffic').uncheck()
         await click('restart')
-      }else await click('guard')
+      }else{
+        await at('traffic').uncheck()
+        await click('guard')
+      }
 
       let release
       if(touch){
@@ -148,6 +160,30 @@ async function verify(){
       await click('restart')
       if(!fallback)assert.equal(await at('world').evaluate(c=>c.getContext('webgl').getError()),0)
       if(!touch){
+        await p.goto(url.href+'?kamera=cockpit')
+        await shown('cockpit')
+        await p.keyboard.down('w')
+        await p.waitForFunction(()=>document.querySelector('#hits').innerText==='1 Kontakt',null,{timeout:45000})
+        await p.keyboard.up('w')
+        await click('pause')
+        assert.match(await txt('report'),/Fahrzeug/)
+        const trafficDownload=p.waitForEvent('download')
+        await click('save')
+        const impact=JSON.parse(readFileSync(await (await trafficDownload).path(),'utf8'))
+        assert.equal(impact.obstacle.kind,'traffic')
+        assert.equal(impact.samples.at(-1).car.wheels.length,4)
+        assert.ok(impact.samples.at(-1).car.traffic.vehicles.some(v=>v.id===impact.obstacle.id))
+        await click('review')
+        await at('earlier').selectOption('90')
+        assert.match(await txt('outcome'),/Stopp nach|Kontakt nach/)
+        assert.equal(await at('world').evaluate(c=>c.getContext('webgl').getError()),0)
+        await p.goto(url.href+'?demo=verkehr')
+        await shown('replay')
+        assert.match(await txt('replayTitle'),/Fahrzeug · 62 km/)
+        await at('earlier').selectOption('45')
+        assert.match(await txt('outcome'),/^Kontakt nach/)
+        await at('earlier').selectOption('90')
+        assert.match(await txt('outcome'),/Stopp nach 8,66 m ohne Kontakt/)
         await p.goto(url.href+'?from=241095951&way=34073651')
         await shown('cockpit')
         assert.equal(await txt('next'),'Alfredstraße · 34 m')
