@@ -1,3 +1,5 @@
+import {coupeBuffer} from './auto-coupe.mjs'
+
 // Local road furniture and a procedural fastback, in metres. Car space is
 // right, forward, up. The static city and the vehicle share one depth buffer.
 const sin=Math.sin,cos=Math.cos
@@ -268,7 +270,8 @@ function model(){
   return parts
 }
 
-export function vehicleBuffer(){
+export function vehicleBuffer({detail=false}={}){
+  if(detail)return coupeBuffer()
   const [chassis,...tires]=model()
   const array=new ArrayBuffer(16*4096)
   const f=new Float32Array(array),c=new Uint8Array(array)
