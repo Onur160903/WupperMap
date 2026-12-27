@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#08121d">
+<title>Gebietsprüfung · WupperMap</title>
+<link rel="icon" href="icon.svg">
+<link rel="preload" href="manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="barlow.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="identity.css">
+<link rel="stylesheet" href="gebiet.css">
+<script type="module" src="gebiet.mjs"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="./"><img src="icon.svg" width="36" height="36" alt="">WupperMap</a>
+  <div class="finder">
+    <label>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m16 16 6 6"/></svg>
+      <input type="search" id="query" placeholder="Straße oder OSM-Nummer" aria-label="Mittelpunkt suchen" autocomplete="off" disabled>
+    </label>
+    <div id="matches" hidden></div>
+  </div>
+  <a class="back" href="radcheck.html" id="single">Radcheck <span aria-hidden="true">↗</span></a>
+</header>
+<main>
+  <section class="headline" aria-label="Prüfbedingungen">
+    <div>
+      <p class="kicker">Gebietsprüfung <span>/</span> Wuppertal</p>
+      <h1 id="area">Straßen prüfen</h1>
+      <p id="subtitle" aria-live="polite">Wähle die Straße im Zentrum des Gebiets.</p>
+    </div>
+    <fieldset id="settings" disabled>
+      <legend>Prüfbedingungen</legend>
+      <label>Umfang
+        <select id="n">
+          <option value="25">25 Abschnitte</option>
+          <option value="100" selected>100 Abschnitte</option>
+          <option value="250">250 Abschnitte</option>
+          <option value="1km">1 km Radius</option>
+        </select>
+      </label>
+      <label>Zieltempo
+        <select id="limit"><option value="30">30 km/h</option><option value="50">50 km/h</option><option value="70">70 km/h</option></select>
+      </label>
+      <label>Fahrbahn
+        <select id="weather"><option value="dry">Trocken</option><option value="wet">Nass</option></select>
+      </label>
+    </fieldset>
+  </section>
+  <div id="status" role="status">Straßen und Gelände werden geladen …</div>
+  <div id="workspace" hidden>
+    <section class="viewer" aria-label="Ergebniskarte">
+      <div class="map">
+        <canvas id="canvas" aria-label="Straßen von oben, Norden oben. Alle Ergebnisse sind auch in der Prüfliste wählbar."></canvas>
+        <div class="zoom">
+          <button id="plus" aria-label="Zum gewählten Abschnitt zoomen">+</button>
+          <button id="minus" aria-label="Herauszoomen">−</button>
+        </div>
+        <div id="scale"></div>
+        <a class="credit" href="https://www.openstreetmap.org/copyright">© OpenStreetMap-Mitwirkende</a>
+      </div>
+      <div class="selection">
+        <div>
+          <p id="outcome" aria-live="polite"></p>
+          <h2 id="name"></h2>
+          <p id="detail"></p>
+        </div>
+        <a id="replay" href="radcheck.html">Fahrt ansehen <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+    <section class="queue" aria-label="Ergebnisse">
+      <div class="queuehead">
+        <h2>Prüfliste</h2>
+        <button id="download" title="Alle Ergebnisse als JSON speichern" aria-label="Bericht mit allen Ergebnissen als JSON speichern">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Bericht
+        </button>
+      </div>
+      <div id="filters" role="group" aria-label="Nach Ergebnis filtern">
+        <button data-filter="all">Alle <b></b></button>
+        <button data-filter="fail">Fehler <b></b></button>
+        <button data-filter="warn">Hinweise <b></b></button>
+        <button data-filter="pass">Frei <b></b></button>
+      </div>
+      <div id="rows"></div>
+    </section>
+  </div>
+  <footer>
+    <details>
+      <summary>Wie werden die Straßen geprüft?</summary>
+      <p>Suche eine Straße und wähle den passenden Abschnitt. Die Prüfung startet automatisch. Sie nimmt die nächsten 25, 100 oder 250 Abschnitte oder alle in einem Umkreis von 1 km. Entscheidend ist jeweils die Mitte der Strecke. Geprüft wird der ganze Abschnitt ab 4 m Länge, auch wenn ein Ende außerhalb liegt.</p>
+      <p>Das Auto fährt jeden Abschnitt einzeln in der gespeicherten Richtung. Das Modell prüft 20-mal pro Sekunde alle Räder mit gültiger Referenz auf einer 6 m breiten Fahrbahn. Die Kilometerzahl ist die Summe der Abschnittslängen. Eine abgebrochene Fahrt kann früher enden.</p>
+      <p>Ein Fehler bedeutet fehlenden Radkontakt, mehr als 35 cm Höhenabweichung oder ein verfehltes Ziel. Ein Hinweis bedeutet, dass der Fahrer an die Lenk- oder Haftgrenze kommt. „Frei“ bedeutet, dass diese Fahrt ohne Befund blieb. Wähle eine Zeile oder einen farbigen Abschnitt auf der Karte. „Fahrt ansehen“ spielt die Fahrt im Radcheck bis zum ersten Fehler ab.</p>
+      <p>Zum Teilen kopiere die Adresse aus dem Browser. Sie enthält Gebiet, Fahrbedingungen, Filter und Auswahl. „Bericht“ speichert alle Ergebnisse als JSON.</p>
+      <p>Das sind Modellfahrten mit Geländehöhen. Brücken, Tunnel, Anschlüsse und die Kollision im Spiel brauchen eigene Tests. Die Karte und das Spiel bleiben unverändert.</p>
+    </details>
+    <a href="https://github.com/Onur160903/WupperMap/tree/main/city">Geobasis NRW · Daten</a>
+  </footer>
+</main>
+</body>
+</html>
