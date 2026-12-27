@@ -33,8 +33,11 @@ export function makeCase(result,index){
 function sameCase(a,b){
   validateCase(a)
   validateCase(b)
-  if(['way','variant','wet','limit','start','station'].some(k=>a[k]!==b[k])||
-    a.origin.some((n,i)=>n!==b.origin[i])||poseFields.some(k=>a.pose[k]!==b.pose[k]))
+  // Node and browser trigonometry can differ in the last decimal places.
+  // Keep this numerical tolerance separate from the measured start limits.
+  const differs=(x,y)=>Math.abs(x-y)>1e-9
+  if(['way','variant','wet','limit','start'].some(k=>a[k]!==b[k])||differs(a.station,b.station)||
+    a.origin.some((n,i)=>n!==b.origin[i])||poseFields.some(k=>differs(a.pose[k],b.pose[k])))
     throw Error('Straße, Variante oder Start im Fahrplan stimmt nicht überein.')
 }
 

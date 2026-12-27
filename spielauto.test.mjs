@@ -113,6 +113,14 @@ test('wrong plan, initial state, malformed measurements and timing gaps fail clo
   assert.throws(()=>compareDrive(plan,run.slice(1),file),/Referenz/)
 })
 
+test('a Node export and a Chrome start differing only by floating point roundoff agree',()=>{
+  const browser=json(plan)
+  browser.pose.yaw=0.911276999497873
+  assert.deepEqual(compareDrive(browser,run,file).changes,[])
+  browser.pose.yaw+=1e-8
+  assert.throws(()=>compareDrive(browser,run,file),/Fahrplan/)
+})
+
 test('Cannon listener observes existing wheel hits, filters a foreign plane and never alters the simulation',()=>{
   function exercise(mask){
     const car=demoVehicle(plan),world=collisionWorld(surface.triangles,[0,0,0])
