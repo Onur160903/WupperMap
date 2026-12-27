@@ -175,6 +175,10 @@ function select(key){
   const allowed=!!pick&&pick===item.winner&&consistent
   const alt=pick?.stage==='ready'&&!allowed
   $('variant').value=pick?.key??''
+  const check=new URLSearchParams({way:item.way})
+  if(pick?.runs)check.set('v',pick.key)
+  $('radcheck').href='radcheck.html?'+check
+  $('radcheck').textContent=pick?.runs?'Radcheck':'Radcheck · nur Original'
   const parent=pick?.refinedFrom&&item.results.find(o=>o.key===pick.refinedFrom)
   const child=pick&&item.winner?.refinedFrom===pick.key?item.winner:null
   const jump=parent||child

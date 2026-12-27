@@ -167,27 +167,31 @@ function init(net,report,tracks){
     active=from=highlight=ids=null;query.value='';list.hidden=true
     $('street').textContent='Wuppertal';$('kind').textContent='Stadtkarte · '+fmt(names.length)+' Straßennamen'
     $('summary').textContent='Straße suchen oder direkt auf der Karte antippen.'
-    $('actions').hidden=true
+    $('actions').hidden=$('radcheck').hidden=true
     $('build').href='werkstatt.html'
     $('build').querySelector('span').textContent='Straßenwerkstatt öffnen'
     history.replaceState(null,'','atlas.html')
     queue()
   }
-  function choose(w,issue=null){
+  function choose(w,issue=null,single=false){
     active=w
     const params=new URLSearchParams({way:w[2]})
-    if(issue)params.set('segment','1')
+    if(issue||single)params.set('segment','1')
     if(from)params.set('from',from[2])
     const line=resolve(net,params)
     ids=line.ids
     const d=length(net,ids)
+    const distance=d<4?'unter 4 m':d<1000?Math.round(d)+' m':fmt(Math.round(d/10)/100)+' km'
     $('street').textContent=line.title
     $('kind').textContent=from?'Teststrecke · ohne Verkehrsregeln':'Wuppertal · Straßenabschnitt'
-    $('summary').textContent=d?(d<1000?Math.round(d)+' m':fmt(Math.round(d/10)/100)+' km')+' · '+(from?'Über gemeinsame Knoten verbunden':'OSM '+w[2]+(w[3]&3?' · Brücke / Tunnel':'')):'Keine Verbindung. Anderes Ziel wählen.'
+    $('summary').textContent=d?distance+' · '+(from?'Über gemeinsame Knoten verbunden':'OSM '+w[2]+(w[3]&3?' · Brücke / Tunnel':'')):'Keine Verbindung. Anderes Ziel wählen.'
     $('actions').hidden=false
     $('start').textContent=from?'Neuer Start':'Als Start'
     $('open').hidden=!d;$('open').href='./?'+params
     $('drive').hidden=!d;$('drive').href='fahren.html?'+params
+    // A named street may include several OSM ways. Radcheck tests one way.
+    $('radcheck').hidden=!!from||ids.length!==w[4].length||d<4
+    if(!$('radcheck').hidden)$('radcheck').href='radcheck.html?way='+w[2]
     $('build').href=d?'werkstatt.html?'+params:'werkstatt.html'
     $('build').querySelector('span').textContent=d?'Strecke bearbeiten':'Straßenwerkstatt öffnen'
     if(issue){
@@ -240,7 +244,7 @@ function init(net,report,tracks){
     $('summary').textContent='Jetzt eine zweite Straße als Ziel wählen.'
     $('build').href='werkstatt.html?way='+from[2]
     $('build').querySelector('span').textContent='Startstraße bearbeiten'
-    $('actions').hidden=true;x=11800;y=10200;z=fit();queue()
+    $('actions').hidden=$('radcheck').hidden=true;x=11800;y=10200;z=fit();queue()
   }
   function zoom(k,a=W/2,b=H*.46){
     const old=z
@@ -325,6 +329,10 @@ function init(net,report,tracks){
   from=ways.find(w=>w[2]===Number(params.get('from')))
   const w=ways.find(w=>w[2]===Number(params.get('way')))
   if(params.get('layer')==='bend'||params.get('layer')==='none')switchLayer(params.get('layer'))
-  if(w)choose(w,params.has('segment')&&params.has('at')?[...tracks.flags,...tracks.folds].find(p=>p.way===w[2]&&p.s===Number(params.get('at'))):null)
+  if(w){
+    const single=params.get('segment')==='1'
+    const issue=single&&params.has('at')?[...tracks.flags,...tracks.folds].find(p=>p.way===w[2]&&p.s===Number(params.get('at'))):null
+    choose(w,issue,single)
+  }
   if(params.has('review'))$('flag').click()
 }
