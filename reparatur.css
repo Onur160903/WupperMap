@@ -39,6 +39,7 @@ select,input{background:#0b1724;width:100%;font-size:15px;min-height:45px;paddin
 p{font-size:13px;line-height:1.55}
 .muted,small,details p,#stats,#progress{font-size:12px;color:var(--muted)}
 #why{margin-top:10px}
+#compareStep{width:100%;margin-top:10px;color:var(--mint);background:#123134;border-color:#337170;padding:9px 10px;line-height:1.45}
 .metrics{display:grid;grid-template-columns:1.2fr 1.15fr .85fr;border-block:1px solid var(--line);margin:18px 0;padding:14px 0;gap:7px}
 .metrics strong{display:block;font-size:26px;margin-top:3px}
 #score{font-size:20px;text-align:right}

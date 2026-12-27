@@ -717,6 +717,18 @@ def check_repairs(browser,url,width,height):
         key=parse_qs(urlsplit(p.url).query)["piece"][0]
         assert p.evaluate("sessionStorage.getItem('line')")=="preserve"
         assert p.evaluate("k=>JSON.parse(sessionStorage.getItem(k))","line/"+key)==line
+        p.goto(url+"reparatur.html?way=500728235")
+        expect(el("#street")).to_have_text("Obere Rutenbeck",timeout=18000)
+        expect(el("#score")).to_have_text("6 → 12 / 12")
+        expect(el("#compareStep")).to_contain_text("11/12")
+        el("#compareStep").click()
+        expect(el("#pack")).to_be_disabled()
+        expect(el("#score")).to_have_text("6 → 11 / 12")
+        expect(el("#details")).to_contain_text("81,76 m")
+        el("#compareStep").click()
+        expect(el("#pack")).to_be_enabled()
+        expect(el("#score")).to_have_text("6 → 12 / 12")
+        assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
         assert not errors,errors
         print("repairs",width,"ok",flush=True)
     finally:
@@ -907,7 +919,7 @@ def main():
                      "observe.mjs","observations.mjs","frames.mjs","frames.css","pulse.json","seam.mjs",
                      "bericht.html","bericht.css","bericht.mjs",
                      "reparatur.html","reparatur.css","reparatur.mjs","repair-core.mjs","repairs.json",
-                     "repair-map.mjs","repair-map.css","repair-worker.mjs","guard.mjs","fixes.mjs",
+                     "repair-map.mjs","repair-map.css","repair-worker.mjs","guard.mjs","fixes.mjs","refine.mjs",
                      "diorama.mjs","queue.mjs","queue.css","release-core.mjs","handoff.mjs",
                      "relief.json", "scene.mjs", "buildings.mjs", "surface.mjs", "road-check.mjs", "probe.mjs"):
             (Path(folder) / name).write_bytes(Path(__file__).with_name(name).read_bytes())

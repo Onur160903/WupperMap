@@ -7,6 +7,7 @@ import {course,rayIndex} from './trial.mjs'
 import {pilot} from './pilot.mjs'
 import {makeGuard} from './guard.mjs'
 import {proposals} from './fixes.mjs'
+import {refinements} from './refine.mjs'
 import {alternatives} from './variants.mjs'
 
 const round=v=>+v.toFixed(3)
@@ -138,12 +139,28 @@ export function repairEngine(net){
       return {...part,analysis:a,runs,clean,...(success?note('ready','Alle zwölf Fahrten ohne Befund.'):
         note('drive',clean+' von 12 Fahrten ohne Befund.'))}
     }
-    const results=list.map(opt=>{
+    function testOption(opt){
       try{return evaluate(opt)}catch(e){
         if(!/Doppelter Punkt|Zwei Punkte|Länge muss|Streckenlänge|kehrt .*180/.test(e.message))throw e
         return {...opt,...note('shape',e.message)}
       }
-    })
+    }
+    const results=list.map(testOption)
+    // Only try one local search per unresolved way. The failed drive guides
+    // the search, but every new candidate still starts at the network gate.
+    if(!results.some(r=>r.stage==='ready')){
+      const parent=results.filter(r=>r.stage==='drive'&&r.clean===11&&r.runs.some(v=>v.first?.code==='MISS'))
+        .sort((a,b)=>a.analysis.issues.length-b.analysis.issues.length||a.shift-b.shift)[0]
+      if(parent){
+        const seen=new Set([base,...list.map(o=>o.draft)].map(d=>JSON.stringify(d.points)))
+        for(const candidate of refinements(parent,base,locked)){
+          const key=JSON.stringify(candidate.draft.points)
+          if(seen.has(key))continue
+          seen.add(key)
+          results.push(testOption({...candidate,refinedFrom:parent.key}))
+        }
+      }
+    }
     const ranked=results.filter(p=>p.stage==='ready').sort((a,b)=>
       a.analysis.issues.length-b.analysis.issues.length||a.shift-b.shift||Math.abs(a.analysis.length-original.length)-Math.abs(b.analysis.length-original.length))
     const winner=ranked[0]??null
@@ -185,9 +202,9 @@ export function report(item){
   return {schema:'wuppermap/repair/1',credit,modelOnly:true,way,name,
     locks:[...locked].map(i=>({index:i,local:base.points[i]})),
     original:{...info(original),runs:baseline},
-    attempts:results.map(r=>({key:r.key,title:r.title,stage:r.stage,reason:r.reason,
+    attempts:results.map(r=>({key:r.key,title:r.title,stage:r.stage,reason:r.reason,refinedFrom:r.refinedFrom,
       shift:r.shift,issues:r.analysis?codes(r.analysis):undefined,runs:r.runs})),
-    proposal:w?{key:w.key,shift:w.shift,...info(w.analysis),runs:w.runs}:null}
+    proposal:w?{key:w.key,refinedFrom:w.refinedFrom,shift:w.shift,...info(w.analysis),runs:w.runs}:null}
 }
 
 export function bundle(item){
