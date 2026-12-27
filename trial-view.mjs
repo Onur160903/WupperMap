@@ -3,7 +3,7 @@ import {frame,pose} from './trial.mjs'
 import {rain} from './drive.mjs'
 
 const sin=Math.sin,cos=Math.cos
-function viewFor(route,car,width,height,overhead,heading){
+export function viewFor(route,car,width,height,overhead,heading){
   const narrow=width/height<1.04
   const {x,y,z,grade}=car
   const speed=car.v/35

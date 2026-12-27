@@ -150,11 +150,17 @@ export function model(net,params){
   const target=net.draft&&Number.isFinite(at)&&at>0?sections.findIndex(a=>a.at(-1)[3]>=at-1e-4):-1
   const part=target>=0?target:Math.min(sections.length-1,Math.max(0,parseInt(params.get('part'))||0))
   const points=sections[part],mid=points[Math.floor(points.length/2)]
-  const [cx,cy]=mid.slice(0,2).map(x=>10+20*Math.round((x-10)/20))
+  const {cx,cy,data,relief}=neighbourhood(net,mid,params.has('eco')?720:1040)
   const route=points.map(([x,y,z,s,id],i)=>[x-cx,y-cy,z,s-points[0][3],id??((!i||i===points.length-1)?net.meta.nodes+1+i:null)])
-  const data={title,part,offset:points[0][3],width:net.draft?.width,count:sections.length,full:all.at(-1)[3],origin:[360000+cx,5668000+cy],
-    timestamp:net.meta.sources.streets,route,parks:[],water:[],rail:[],roads:[],major:[],buildings:[]}
-  const radius=params.has('eco')?720:1040,r=radius/20
+  return [{title,part,offset:points[0][3],width:net.draft?.width,count:sections.length,full:all.at(-1)[3],origin:[360000+cx,5668000+cy],
+    timestamp:net.meta.sources.streets,route,...data},relief]
+}
+
+// Centre the render coordinates on a real cell of the 20 m height grid.
+export function neighbourhood(net,centre,radius){
+  const [cx,cy]=centre.slice(0,2).map(x=>10+20*Math.round((x-10)/20))
+  const data={parks:[],water:[],rail:[],roads:[],major:[],buildings:[]}
+  const r=radius/20
   const relief={step:20,cols:r*2+1,rows:r*2+1,terrain:[],heights:[]}
   for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){
     const i=Math.min(1199,Math.max(0,(cx-10)/20+x)),j=Math.min(999,Math.max(0,(cy-10)/20+y))
@@ -177,5 +183,5 @@ export function model(net,params){
       const [x,y]=xy(net,i);return [x-cx,y-cy]
     }))
   }
-  return [data,relief]
+  return {cx,cy,data,relief}
 }
