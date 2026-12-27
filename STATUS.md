@@ -1,5 +1,20 @@
 # WupperMap validation · 2026-12-27
 
+## Automatic wheel check
+
+[Reproduce the drive locally](./README.md#catch-a-wheel-losing-contact). The search indexes 17,442 individual ways at least 4 m long. The driver records every 50 ms, including the final contact checks. Each new wheel fault or aborted run pauses playback. The comparison uses the nearest measured station from the other run and keeps the selected wheel, camera and scale fixed for paired samples.
+
+| Hipkendahl, dry, forward, 30 km/h target | Time | Distance | Front right |
+| --- | ---: | ---: | --- |
+| Original | 55.35 s | 456.96 m | No surface hit |
+| Opening curve, decoded GLB | 55.40 s | 457.04 m | 0.6 cm below reference |
+
+Chrome passed the automatic stop at 16×, the three-second replay on both surfaces, the wheel selection, the switch to 50 km/h, a paged search and a width experiment on Westkotter Straße. Checks ran with WebGL and with WebGL disabled at 320, 412 and 1440 px. Edge also verified direct wheel selection, the next front-left miss, the unmatched end of the recordings and the map controls at 16 widths. These are browser viewports. No physical phone or game engine was involved.
+
+The player follows one way in its stored direction. The twelve-run check separately tests both directions, three target speeds and two grip settings. A width experiment is a single comparison. The next check is to repeat the paired wheel measurements against an authorised host collision surface. Hipkendahl still has three slope warnings and four building warnings.
+
+## Repair sweep
+
 The repair sweep covers the same 169 critical ways as [the previous snapshot](https://github.com/Onur160903/WupperMap/commit/1e11292789ba1983a7f1e875e82e547a20d64e99). The model now has 23 proposals for individual roads. Of the 146 unresolved ways, 96 fail the shape or warning checks, 47 fail a drive and three have no suitable draft.
 
 ## What changed at the last triangle
@@ -35,7 +50,7 @@ The 400-way pilot counts are unchanged. The first loss on the original Hipkendah
 
 ## Reproduce and inspect the next road
 
-Follow the [local setup and test commands](./README.md#run-locally). The repair and pulse checks rebuild the saved results. The Node suite passed 138 tests, Python passed 22 and the demo checked 251 probes. The repair view passed Chromium checks at 320, 412 and 1440 px, including the junction switch, JSON download, reload, invalid boundaries and blocked exports.
+Follow the [local setup and test commands](./README.md#run-locally). The repair and pulse checks rebuild the saved results. The Node suite passed 145 tests, Python passed 22 and the demo checked 251 probes. The repair view passed Chromium checks at 320, 412 and 1440 px, including the junction switch, JSON download, reload, invalid boundaries and blocked exports.
 
 The [connection experiment](./INTEGRATION.md#compare-an-end-connection) from 92881194 to 220840431 exposes a miss on every drive across two separate meshes. A continuous strip gives three clean drives and nine grip warnings. Adding the third arm instead can mask the same gap. The latter two models differ in height at 87 of 1,948 wheel checks on the dry 30 km/h forward drive, by up to 48.8 mm.
 

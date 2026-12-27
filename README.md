@@ -2,6 +2,21 @@
 
 **Find a broken road, reproduce the failure and hand the geometry to a game developer.** WupperMap is an independent browser tool for Wuppertal. The demo uses its own road surfaces and vehicle model.
 
+### Catch a wheel losing contact
+
+[Start a local server](#run-locally) from this branch and [open Radcheck on Hipkendahl](http://127.0.0.1:8080/radcheck.html?way=35111852). The car drives itself. Leave **30 km/h** and **Trocken** selected. At 8× playback the first stop takes about seven seconds after loading.
+
+1. Look at the red **Vorne rechts** marker. At 456.96 m the right front wheel has no road beneath it. The left front wheel still has contact.
+2. Select **Nachher** with **Öffnende Kurve**. The nearest drive sample is at 457.04 m. The road now sits 0.6 cm below the expected wheel height. Toggle **Vorher** and **Nachher** to inspect both surfaces in a fixed overhead view. Tap another wheel to inspect it.
+3. Use **3 s Anfahrt** on either side to replay the approach at normal speed. The replay pauses at the selected sample or an earlier failure. **Weiter** resumes the drive. The timeline covers recorded time, which can end before the destination.
+4. Search by street name or OSM way ID. Pick a section using its length and adjoining streets. The snapshot contains 17,442 drivable sections of at least four metres. Try another target speed or a wet surface. If a checked curve is unavailable, you can still experiment with 5, 7 or 8 m widths against the 6 m baseline.
+
+![Radcheck paused on the first front-right miss, with the original surface and proposed curve controls](./radcheck.png)
+
+The pilot measures at 20 Hz. Speeding up playback preserves every check. The comparison pairs samples by distance from the start, so the two clocks can differ. The app warns when the nearest sample is at least a metre away. Steering and grip warnings alone do not stop the car. Without WebGL, the overhead view works throughout. Width experiments leave the original road and exports unchanged.
+
+### Review the proposed curve
+
 [**Compare Hipkendahl**](https://onur160903.github.io/WupperMap/reparatur.html?way=35111852) · [**Download the tested road**](https://onur160903.github.io/WupperMap/hipkendahl.zip) · [**See why the corner cut fails**](https://onur160903.github.io/WupperMap/reparatur.html?way=35111852&v=cut)
 
 **Hipkendahl went from 0 to 12 clean model drives out of 12.** At a target of 30 km/h in dry conditions, the original loses wheel contact at 456.96 m. The proposed curve keeps all six protected points. Its centreline moves by at most 2.97 m. Three slope warnings and four building warnings remain. Check these and the adjoining roads before using the proposal in a game.
@@ -237,6 +252,19 @@ Optional browser checks use Playwright in a Python virtual environment. They exe
 python -m pip install playwright
 python -m playwright install chromium
 python browser_check.py
+```
+
+To test just the automatic wheel check in PowerShell, run the following in the same environment. The second pass disables WebGL.
+
+```powershell
+$env:WUPPER_RADCHECK_ONLY = '1'
+$env:WUPPER_ONLY = '320,412,1440'
+$env:WUPPER_REQUIRE_GL = '1'
+python -B -X utf8 browser_check.py
+Remove-Item Env:WUPPER_REQUIRE_GL
+$env:WUPPER_FLAT = '1'
+python -B -X utf8 browser_check.py
+Remove-Item Env:WUPPER_RADCHECK_ONLY, Env:WUPPER_ONLY, Env:WUPPER_FLAT
 ```
 
 ### Data contract
