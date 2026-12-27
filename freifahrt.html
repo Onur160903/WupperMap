@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Freie Fahrt · Wuppertal · WupperMap</title>
+  <meta name="description" content="Wähle deine Straße in Wuppertal und fahr selbst. Mit freier Lenkung, Abzweigen, Gebäuden und modellierten Leitplanken.">
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="identity.css">
+  <link rel="stylesheet" href="freifahrt.css">
+</head>
+<body>
+<main id="game">
+  <canvas id="world" aria-label="Fahransicht"></canvas>
+  <canvas id="hud" aria-hidden="true"></canvas>
+  <div id="loading" role="status"><img src="icon.svg" width="54" height="54" alt=""><h1>Freie Fahrt</h1>
+    <p id="progress">Wuppertal wird geladen …</p><a id="back" href="atlas.html" hidden>Stadtkarte öffnen</a>
+  </div>
+  <div id="cockpit" hidden>
+    <header>
+      <a class="brand" href="index.html"><img src="icon.svg" width="36" height="36" alt="">WupperMap</a>
+      <button id="map" class="bright" aria-label="Karte öffnen" title="Karte öffnen (M)">
+        <svg viewBox="0 0 24 24"><path d="m3 5 6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15m6-12v15"/></svg>Karte
+      </button>
+      <div class="tools">
+        <button id="camera" title="Kamera wechseln (C)" aria-label="Kamera wechseln">
+          <svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg>
+        </button>
+        <button id="sound" aria-label="Ton einschalten">
+          <svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><path class="off" d="m17 10 5 5m0-5-5 5"/><path class="on" d="M16 9q3 3 0 6m3-9q6 6 0 12"/></svg>
+        </button>
+        <button id="pause" aria-label="Pause und Einstellungen" title="Pause und Einstellungen (Esc)">
+          <svg viewBox="0 0 24 24"><path style="stroke-width:4" d="M8 5v14m8-14v14"/></svg> <span>Pause</span>
+        </button>
+      </div>
+    </header>
+    <div id="nav" hidden><b id="turn"></b><span id="next"></span></div>
+    <div id="demo" hidden>Vorführung · Mit einer Fahrtaste übernimmst du</div>
+    <div id="message" role="status" hidden></div>
+    <button id="locator" aria-label="Standort auf der Karte anzeigen">
+      <canvas id="mini"></canvas><i>N</i><b id="street"></b>
+    </button>
+    <section id="dash" aria-label="Tacho">
+      <div id="speedline"><span id="gear">N</span><strong id="speed">0</strong><small>km/h</small></div>
+      <div id="scale"><div></div></div>
+      <div class="readings"><span id="odo">0,00 km</span><span id="hits">0 Kontakte</span></div>
+    </section>
+    <div id="hint"><kbd>W</kbd> Gas <kbd>S</kbd> Bremse / zurück <kbd>A</kbd><kbd>D</kbd> Lenken <kbd>R</kbd> Bergen</div>
+    <div id="pedals">
+      <button data-key="left" aria-label="Links lenken">←</button><button data-key="right" aria-label="Rechts lenken">→</button>
+      <button data-key="brake">Bremse<br>Zurück</button><button data-key="gas" class="bright">Gas</button>
+    </div>
+    <footer><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-Mitwirkende</a> · Geobasis NRW · <a href="https://github.com/Onur160903/WupperMap#sources-and-rights" target="_blank" rel="noopener">Daten</a></footer>
+  </div>
+</main>
+<dialog id="settings" aria-labelledby="settingTitle">
+  <div class="bar"><h2 id="settingTitle">Fahrt pausiert</h2><button class="close" aria-label="Weiterfahren">×</button></div>
+  <div class="choices"><button id="resume" class="bright">Weiterfahren</button><button id="recover">Auf die Straße</button><button id="restart">Zum Start</button></div>
+  <p id="report"></p>
+  <div class="choices" id="collision" hidden><button id="review">Kontakt in Zeitlupe</button><button id="save">Messung als JSON</button></div>
+  <div class="choices"><button id="junction">Abbiegen vorführen</button><button id="guard">Leitplanke testen</button></div>
+  <div class="choices"><button id="wallDemo">Bremsversuch am Haus</button><button id="railDemo">An der Leitplanke</button></div>
+  <details id="share"><summary>Fahrt teilen</summary>
+    <p>Der Link enthält Start, Fahrtrichtung, Ziel und Wetter. Die Messung bleibt bei dir.</p>
+    <div class="link"><input id="permalink" aria-label="Link zur Fahrt" readonly><button id="copy">Kopieren</button></div>
+    <p id="copied" role="status"></p>
+  </details>
+  <label>Wetter<select id="weather"><option value="3">Tag</option><option value="0">Abend</option><option value="1">Nacht</option><option value="2">Regen</option></select></label>
+  <label>Lautstärke<input id="volume" type="range" min="0" max="100" value="38"></label>
+  <label>Kontaktflächen anzeigen<input id="debug" type="checkbox"></label>
+  <label>Touch-Steuerung<input id="touch" type="checkbox"></label>
+  <details open><summary>Steuerung</summary>
+    <p>W gibt Gas, S bremst und fährt zurück. Mit A und D lenkst du. Die Pfeiltasten gehen auch. Leertaste hält die Bremse, R setzt dich auf die Straße.</p>
+    <p>M öffnet die Karte, C wechselt die Kamera. Ziehen dreht den Blick, das Mausrad zoomt. Mit Esc pausierst du.</p>
+  </details>
+  <p>Testmodell mit vereinfachten Höhen, Straßenbreiten und erzeugten Leitplanken. Brücken und Tunnel liegen auf dem Gelände. Keine Verkehrsregeln oder Straßennavigation.</p>
+  <nav><a href="fahrwelt.html">Fahrversuche</a><a href="atlas.html">Stadtkarte</a><a href="index.html">WupperMap</a></nav>
+</dialog>
+<dialog id="replay" aria-labelledby="replayTitle">
+  <div class="bar"><strong id="replayTitle"></strong><button class="close" aria-label="Zurück zur Pause">×</button></div>
+  <div id="transport">
+    <button id="play" class="bright">Zeitlupe</button>
+    <input id="frame" type="range" min="0" step="1" aria-label="Zeitpunkt vor dem Aufprall">
+    <output id="clock" for="frame"></output>
+  </div>
+  <div id="braking">
+    <select id="earlier" aria-label="Bremsbeginn vor dem ursprünglichen Kontakt">
+      <option value="0">Originalfahrt</option>
+      <option value="18">0,2 s vorher bremsen</option>
+      <option value="45">0,5 s vorher bremsen</option>
+      <option value="90">1 s vorher bremsen</option>
+    </select>
+    <output id="outcome" for="earlier"></output>
+  </div>
+</dialog>
+<dialog id="picker" aria-labelledby="mapTitle">
+  <div class="bar"><h2 id="mapTitle">Wuppertal</h2><button class="close" aria-label="Karte schließen">×</button></div>
+  <form id="search"><input type="search" id="streetQuery" autocomplete="off" placeholder="Straße suchen" aria-label="Straße suchen">
+    <button>Suchen</button><div id="results" hidden></div>
+  </form>
+  <div id="sheet">
+    <canvas id="atlas" tabindex="0" aria-label="Karte verschieben mit Pfeiltasten, zoomen mit Plus und Minus, Straße in der Mitte mit Eingabe wählen"></canvas>
+    <div id="zoom"><button id="plus" aria-label="Vergrößern">+</button><button id="minus" aria-label="Verkleinern">−</button><button id="centre">Auto</button><button id="all">Stadt</button></div>
+    <span id="scaleLabel"></span>
+  </div>
+  <p id="selection" role="status"></p>
+  <div class="choices"><button id="spawn" class="bright">Hier starten</button><button id="route">Als Ziel</button><button id="clear" hidden>Ziel löschen</button></div>
+  <p class="legend">Straße antippen oder suchen. Orange zeigt dein Auto, Türkis das Ziel und Gelb die Leitplanken.</p>
+</dialog>
+<script type="module" src="freifahrt.mjs"></script>
+</body>
+</html>

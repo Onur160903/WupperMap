@@ -10,6 +10,8 @@ header,footer,.title,.toolbar,.sub,.settings,nav,.brand,.handoff{display:flex;al
 header{height:74px;border-bottom:1px solid var(--ink)}
 nav{gap:clamp(16px,3vw,48px)}
 nav a,.brand{text-decoration:none;font-weight:800;font-size:.92rem}
+#free{display:inline-flex;align-items:center;min-height:44px;color:var(--blue)}
+#free:hover{text-decoration:underline}
 .brand{font-size:1.36rem;letter-spacing:-.06em;gap:9px}
 small,.sub span,em{font:var(--mono);letter-spacing:.045em;font-style:normal}
 small,em{color:var(--blue);text-transform:uppercase}
@@ -95,7 +97,10 @@ footer{padding:24px 0 34px;border-top:1px solid;font-size:.85rem}
   .experiments{grid-template-columns:1fr}.experiments a{padding:12px 0 24px}
   footer{align-items:start;flex-wrap:wrap}
 }
-@media(max-width:480px){nav a:nth-child(2){display:none}}
+@media(max-width:520px){
+  header{height:auto;flex-wrap:wrap;gap:0;padding-top:10px}
+  nav{width:100%;gap:8px}nav a{line-height:44px}
+}
 @media(max-width:360px){body{padding:0 10px}nav{gap:8px}.brand{letter-spacing:-.065em}nav a{font-size:.73rem}}
 #ab:not([hidden]),#ab>div,#bar{display:flex}
 #ab{align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0 12px}
