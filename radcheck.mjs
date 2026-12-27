@@ -125,6 +125,8 @@ function measure(keep=false){
   drives=[keep?drives[0]:record(options[0]),record(proposal)]
   const q=new URLSearchParams({way:street.way,v:proposal.key,limit:$('limit').value,weather:$('weather').value})
   history.replaceState(null,'','radcheck.html?'+q)
+  $('physics').href='physik.html?'+q
+  $('area').href='gebiet.html?'+new URLSearchParams({way:street.way,n:100,limit:q.get('limit'),weather:q.get('weather')})
   $('details').hidden=!!proposal.experiment
   $('details').href='reparatur.html?'+new URLSearchParams({way:street.way,v:proposal.key})
   page.hidden=false;$('loading').hidden=true
