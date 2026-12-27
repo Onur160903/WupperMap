@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fahrwerklabor · WupperMap</title>
+<link rel="icon" href="icon.svg">
+<link rel="preload" href="manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="ibm-plex-mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fahrwerk.css">
+<script type="module" src="fahrwerk.mjs"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="fahrwelt.html"><img src="icon.svg" width="32" height="32" alt="">WupperMap</a>
+  <nav aria-label="Simulation"><a href="fahrwelt.html">Fahrwelt</a><a href="spieltest.html" id="game">Spieltest</a><a href="#setup" id="tune">Fahrzeug einstellen</a></nav>
+</header>
+<main>
+  <section class="headline">
+    <div><span class="over">Fahrwerklabor / 120 Hz</span><h1 id="name">Hipkendahl</h1></div>
+    <div class="finder">
+      <label for="query">Andere Straße prüfen</label>
+      <input id="query" type="search" autocomplete="off" placeholder="Straße oder OSM-Nummer">
+      <div id="results" hidden></div>
+    </div>
+  </section>
+  <div id="loading" role="status">Die Fahrbahn wird berechnet …</div>
+  <article id="workspace" hidden>
+    <div class="conditions">
+      <label>Fahrbahn<select id="variant"></select></label>
+      <label>Zieltempo<select id="limit"><option value="30">30 km/h</option><option value="50">50 km/h</option><option value="70">70 km/h</option></select></label>
+      <label>Wetter<select id="weather"><option value="dry">Trocken</option><option value="wet">Regen</option></select></label>
+      <div class="tabs" role="group" aria-label="Versuch"><button id="sweep" aria-pressed="true">Fahrlinien</button><button id="continuous" aria-pressed="false">Durchfahrt</button></div>
+    </div>
+    <div class="bench">
+      <section class="display" id="display" aria-label="Fahrzeugansicht">
+        <div class="toolbar">
+          <span id="current"></span>
+          <div class="views"><button id="xray" aria-pressed="false">Röntgen</button><button id="top" aria-pressed="false">Draufsicht</button></div>
+        </div>
+        <div class="stage">
+          <canvas id="scene" aria-label="Straße und Fahrzeug mit vier markierten Radkontakten. Seitlich ziehen oder den Regler unter der Ansicht nutzen."></canvas>
+          <div id="busy" hidden role="status"></div>
+        </div>
+        <div class="telemetry"><span id="speed"></span><span id="steer"></span><span id="station"></span></div>
+        <div id="shift">
+          <label for="offset">Auto seitlich verschieben <output for="offset" id="value"></output></label>
+          <input type="range" min="-100" max="100" step="10" value="0" id="offset">
+          <div class="ends"><span>1 m links</span><button id="zero">Zentrieren</button><span>1 m rechts</span></div>
+        </div>
+        <div class="transport">
+          <button id="play">Abspielen</button>
+          <input id="seek" aria-label="Zeit der Aufnahme" type="range" min="0" max="30" step="1" value="0">
+          <output for="seek" id="time"></output>
+        </div>
+        <div id="floor" hidden><span id="clearance"></span><button id="sample">Hier Fahrlinien prüfen</button></div>
+      </section>
+      <section class="control">
+        <div id="short">
+          <h2>Wie viel Platz bleibt?</h2>
+          <p>Zieh das Auto nach links oder rechts. Jede Linie startet zehn Zentimeter neben der nächsten.</p>
+        </div>
+        <div id="long" hidden>
+          <h2>Vom Start bis ins Ziel</h2>
+          <p>Jedes Auto lenkt und bremst selbst. Die Federung arbeitet über die gesamte Fahrt.</p>
+        </div>
+        <div class="listHead"><strong>Fahrzeug wählen</strong><span id="metric">Linien mit vollem Kontakt</span></div>
+        <div id="profiles"></div>
+        <ul class="legend" id="legend"><li>Kontakt</li><li>Rand</li><li>Verlust</li><li>Ungeprüft</li></ul>
+        <div class="decision" aria-live="polite">
+          <h3 id="score"></h3>
+          <p id="detail"></p>
+        </div>
+        <div class="readings"><strong>Einfederung</strong><span id="wheelcount"></span></div>
+        <div id="wheels"></div>
+        <p id="diagnosis" hidden></p>
+        <div class="actions">
+          <button id="fault" class="primary">Zum ersten Fehler</button>
+          <button id="report" disabled>Messdaten ↓</button>
+        </div>
+        <p id="progress" role="status"></p>
+      </section>
+    </div>
+    <div class="methods">
+      <details>
+        <summary>Messpunkt verschieben</summary>
+        <p id="range"></p>
+        <form id="stationForm">
+          <label>Streckenmeter ab Start<input type="number" id="target" min="0" step="0.01" required></label>
+          <button class="primary">Fahrlinien prüfen</button>
+          <button type="button" id="standard">Standardpunkt</button>
+        </form>
+        <p>Der Testfahrer startet an der nächsten aufgezeichneten Position. Die Durchfahrt läuft immer vom Anfang der Strecke.</p>
+      </details>
+      <details id="setup">
+        <summary>Fahrzeug einstellen</summary>
+        <p id="change"></p>
+        <form id="form">
+          <div id="fields"></div>
+          <p>Die Bodenfreiheit beim Start ergibt sich aus der Starthöhe minus der halben Höhe der Kollisionsbox. Der Schwerpunktversatz wirkt bei der Durchfahrt.</p>
+          <div class="actions"><button type="submit" class="primary" id="apply">Neu berechnen</button><button type="button" id="reset">Serienwerte</button></div>
+          <p role="status" id="message"></p>
+        </form>
+      </details>
+      <details>
+        <summary>Wie lese ich die Messung?</summary>
+        <p><b>Fahrlinien.</b> Die Farben markieren 21 Startpositionen des Fahrzeugzentrums an einem Messpunkt. Grün bedeutet 124 Treffer und vollständigen Kontakt auf beiden Nachbarlinien. Gelb kennzeichnet volle Treffer am Rand eines Bereichs, rot mindestens einen fehlenden Treffer. Die graue Umgebung bleibt ungeprüft.</p>
+        <p>Pro Position prüfen wir 31 Zeitpunkte auf vier Rädern über 250 ms. Startwinkel, Bezugshöhe und Tempo stammen von der Anfahrt des Testfahrers. Die Variante hat eine eigene Anfahrt. Das Zieltempo ist eine Obergrenze.</p>
+        <p><b>Durchfahrt.</b> Die Fahrzeuge starten auf der Straße und regeln die Lenkung selbst. Die Zeitmarken zeigen bei allen Fahrzeugen dieselbe verstrichene Zeit. Rot steht für Kontaktverlust, orange für Bodendurchdringung an einem der neun Unterbodenpunkte. In der Röntgenansicht zeigt die Raute den kleinsten gemessenen Abstand. Die erste Auffälligkeit hält die Wiedergabe an. Mit Abspielen geht es weiter.</p>
+        <p>VL und VR bezeichnen vorn links und rechts, HL und HR hinten links und rechts. Die Radwerte unter der Ansicht zeigen die Einfederung gegenüber der Ruhelänge. Bei einem fehlenden Treffer steht am Rad der senkrechte Abstand vom Strahlende zur Fahrbahn darunter, falls dort eine Fläche liegt. Treffer zeigen, dass der Radstrahl die Fläche erreicht. Sie sagen allein nichts über die tragende Kraft aus.</p>
+        <p>Alle Fahrzeugprofile sind eigene Modelle. Zur Überprüfung in der Spielwelt braucht ihr eine Messung mit eurem Fahrzeug und euren Kollisionsflächen. <a id="comparison" href="fahrzeugtest.html">Varianten vergleichen</a></p>
+      </details>
+    </div>
+  </article>
+</main>
+<footer><span>Modellversuch mit Cannon</span><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap-Mitwirkende</a><a href="https://github.com/Onur160903/WupperMap#sources-and-rights">Geobasis NRW und Lizenzen</a></footer>
+</body>
+</html>
