@@ -205,7 +205,10 @@ $('reset').onclick=()=>{revision++;measurement()}
 $('diff').onclick=firstDiff
 new ResizeObserver(draw).observe($('car'))
 $('start').value=query.get('same')==='0'?'driver':'fixed'
-for(const id of ['limit','weather'])if(query.has(id))$(id).value=query.get(id)
+for(const id of ['limit','weather']){
+  const value=query.get(id)
+  if([...$(id).options].some(opt=>opt.value===value))$(id).value=value
+}
 try{
   net=await loadCity(true)
   list=streets(net)

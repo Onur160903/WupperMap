@@ -42,6 +42,8 @@ def check(browser, base):
             if os.getenv("WUPPER_SHOTS") and width in (390, 1440):
                 page.screenshot(path=os.path.join(os.environ["WUPPER_SHOTS"], f"spieltest-{scheme}-{width}.png"),
                                 full_page=True)
+                if width == 1440 and scheme == "light":
+                    loc(".bench").screenshot(path=os.path.join(os.environ["WUPPER_SHOTS"], "spieltest.png"))
     loc("#after").click()
     expect(loc("#score")).to_have_text("99 / 124 Treffer")
     expect(loc("#verdict")).to_contain_text("Noch keine Messung")
@@ -79,6 +81,10 @@ def check(browser, base):
     expect(loc("#street")).to_contain_text("Westkotter")
     expect(loc("#verdict")).to_contain_text("Noch keine Messung")
     assert "35111852" not in loc("#slow").get_attribute("href")
+    page.goto(base + "spieltest.html?way=35111852&weather=bad&limit=1")
+    expect(loc("#score")).to_have_text("67 / 124 Treffer", timeout=25000)
+    expect(loc("#weather")).to_have_value("dry")
+    expect(loc("#limit")).to_have_value("30")
     page.close()
     assert not errors, errors
     print("Spieltest OK: 12 layouts, downloads, control, import, isolation, bad data, both starts, search")
