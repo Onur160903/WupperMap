@@ -24,3 +24,4 @@ jobs:
           node --check scene.mjs
           node --test *.test.mjs
           node demo-check.mjs
+          node stadtwerk-cli.mjs --check

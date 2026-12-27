@@ -32,8 +32,9 @@ export function makeSky(gl,eco=false){
       vec3 ray=normalize(forward+right*uv.x/lens.x+up*uv.y/lens.y);
       float y=ray.z;
       bool dusk=mode<.5;
-      bool rain=mode>1.5;
-      vec3 fog=dusk?vec3(.315,.305,.485):rain?vec3(.135,.255,.34):vec3(.098,.164,.292);
+      bool day=mode>2.5;
+      bool rain=mode>1.5 && !day;
+      vec3 fog=day?vec3(.76,.85,.92):dusk?vec3(.315,.305,.485):rain?vec3(.135,.255,.34):vec3(.098,.164,.292);
       if(y<-.135){gl_FragColor=vec4(fog,1.);return;}
       float angle=atan(ray.x,ray.y);
       float a=atan(dot(ray.xy,right.xy),dot(ray.xy,normalize(forward.xy)));
@@ -51,7 +52,11 @@ export function makeSky(gl,eco=false){
       }
       vec2 p=world*vec2(7.,8.)+vec2(0.,y*28.);
       float cloud=ridge(p);
-      if(!rain){
+      if(day){
+        color=mix(vec3(.155,.47,.86),vec3(.77,.91,.98),exp(-max(0.,y)*3.5));
+        color+=vec3(.86,.64,.34)*exp(-dist*13.);
+        color=mix(color,vec3(1.,.992,.957),.78*smoothstep(.52,.84,cloud));
+      }else if(!rain){
         vec2 uvStar=vec2(angle,y)*265.;
         float pin=hash(floor(uvStar));
         float star=(1.-smoothstep(.02,.29,length(fract(uvStar)-.5)))*step(.972,pin);

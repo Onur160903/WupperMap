@@ -1,5 +1,20 @@
 # WupperMap
 
+[**Drive the 3D demo**](https://onur160903.github.io/WupperMap/fahrwelt.html?gap=1) · [Watch the two runs and get the test kit](https://github.com/Onur160903/WupperMap/releases/tag/v0.5.0) · [Anleitung auf Deutsch](./FAHRWELT.md)
+
+[![Orange test car on Westkotter Straße at dusk, ready for a 1,105 m run](./fahrwelt.jpg)](https://onur160903.github.io/WupperMap/fahrwelt.html?gap=1)
+
+Press **Fahrt starten**. At **70.34 m** the front right wheel is over a gap I cut into the test surface. Switch between **Vorher** and **Nachher** at the stop. The car stays still while the road changes underneath it. Three wheels hit the original test surface. All four hit the closed surface.
+
+| Experiment | What to look for |
+| --- | --- |
+| [Bachstraße](https://onur160903.github.io/WupperMap/nahtfahrt.html?fahrt=2) | Follow the ghost through a rebuilt turn, then [inspect the exported mesh](./NAHTFAHRT.md). |
+| [Driving lines](https://onur160903.github.io/WupperMap/fahrwerk.html?vehicle=sport&dx=60&xray=1) | Move the sports car 10 cm to the right, from +60 to +70. Watch the last three misses disappear in a 250 ms sample. |
+| [Repair search](https://onur160903.github.io/WupperMap/stadtwerk.html?way=83196141) | Review a height change on Schmitteborn. The [search](./STADTWERK.md) produced 42 proposals across 340 failing sections. |
+| [Suspension](https://onur160903.github.io/WupperMap/fahrwerk.html?mode=drive&xray=1) | Track spring travel over a [continuous drive](./FAHRWERK.md) and stop on the first missed contact. |
+| [Ten routes](https://onur160903.github.io/WupperMap/stadtwerk.html?modus=route) | Replay 120 selected runs. 84 still fail. [Download the report](./stadtwerk.json). |
+| [Westkotter Straße](https://onur160903.github.io/WupperMap/fahrwelt.html?gap=1) | Close the deliberate gap with **Testlücke schließen**, then drive past the old stop. |
+
 **Find a broken road, reproduce the failure and hand the geometry to a game developer.** WupperMap is an independent browser tool for Wuppertal. The demo uses its own road surfaces and vehicle model.
 
 [**Compare two road surfaces**](https://onur160903.github.io/WupperMap/physik.html?way=35111852) · [**Scan 100 streets**](https://onur160903.github.io/WupperMap/gebiet.html?way=35111852&n=100) · [Deutsche Kurzanleitung](./PHYSIK.md)
@@ -279,6 +294,7 @@ Run the offline checks with Python and Node.js 20 or later.
 python -B -m unittest -v
 node --test
 node stadtcheck-cli.mjs
+node stadtwerk-cli.mjs --check
 node fahrzeugtest-batch.mjs --summary
 node demo-check.mjs
 node repair-batch.mjs --check

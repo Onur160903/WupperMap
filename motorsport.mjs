@@ -65,6 +65,16 @@ export function circuit(track,emit,lamps,eco=false){
         .56+j*.19+.22*sin(k*.8976+seed))
     }
   }
+  // The named side streets are visual exits. Only the main mesh is probed.
+  for(const {station,side} of track.junctions||[]){
+    const j=route.findIndex(p=>p[3]===station)
+    const at=(d,h)=>lifted(add(edges[j-1][0],edges[j-1][1],.5+side*(.5+d/width)),h)
+    const pole=at(1.1,.94),top=lifted(pole,3.54)
+    beam(pole,top,.062,'slate')
+    beam(lifted(top,-.95),top,.2,'fault')
+    beam(lifted(top,-.79),lifted(top,-.58),.208,'aqua')
+    lamps.push([lifted(top,-.68),.33,'aqua'])
+  }
   let green=8
   for(let i=1;i<route.length;i++){
     const s=route[i][3],prev=route[i-1][3]
@@ -78,6 +88,12 @@ export function circuit(track,emit,lamps,eco=false){
     for(const side of [-1,1]){
       const x=width/2*side
       const a=map(i-1,x,.84),b=map(i,x,.84)
+      const exit=track.junctions?.find(j=>j.side===side&&Math.abs((s+prev)/2-j.station)<4.4)
+      if(exit){
+        band(x,x+10*side,.84,'tarmac')
+        for(let k=0;k<6;k++)band(x+side*1.25,x+side*2.7,.861,'paint',(k+.55)/6,k/6)
+        continue
+      }
       if(!open||side===-1){
         band(x-.19*side,x-.09*side,.86,'paint')
         band(x,x+.29*side,.847,i%4<2?'kerb':'slate')
@@ -90,6 +106,13 @@ export function circuit(track,emit,lamps,eco=false){
       const walkA=map(i-1,x+side*.36,.945),walkB=map(i,x+side*.36,.945)
       solid(walkA,walkB,map(i-1,x+side*1.58,.945),map(i,x+side*1.58,.945),'slate',i%2?1.55:1.43)
       solid(walkA,walkB,lifted(walkA,-.24),lifted(walkB,-.24),'paint',.55)
+      if(track.junctions && (s>82&&s<175 || s>530&&s<645)){
+        const foot=map(i,x+.29*side,.84),rail=lifted(foot,.72)
+        const start=map(i-1,x+.29*side,1.56)
+        beam(foot,rail,.057,'slate')
+        solid(start,rail,lifted(start,-.19),lifted(rail,-.19),'paint',.81)
+        solid(start,rail,lifted(start,.05),lifted(rail,.05),'reflect')
+      }
       if(!eco&&s>=green&&Math.sin(i*3+side*7)>.02){
         const base=map(i,x+side*1.46,.94)
         if(!route.some(p=>Math.hypot(base[0]-p[0],base[1]-p[1])<width/2+1.15))
@@ -161,8 +184,25 @@ function model(){
   const dark=0x0b111c,steel=0x34445d,chrome=0xcad3dc
   const body=(y,w,h)=>[[-w*.87,y,.16],[w*.87,y,.16],[w,y,.38],[w,y,h-.125],
     [w*.87,y,h],[-w*.87,y,h],[-w,y,h-.125],[-w,y,.38]]
-  const sections=[body(-2.28,.88,.86),body(-1.88,1.005,.98),body(-1.26,1.015,1.04),
+  const stations=[body(-2.28,.88,.86),body(-1.88,1.005,.98),body(-1.26,1.015,1.04),
     body(.55,.955,.92),body(1.37,1.01,.92),body(2.07,.965,.8),body(2.29,.87,.61)]
+  // Cut the lower body around each hub. Use the same 1.60 m track
+  // and 2.64 m wheelbase as the contact probes in trial.mjs.
+  const sections=stations.slice()
+  for(const axle of [-1.32,1.32])for(const dy of [-.47,-.405,-.245,.245,.405,.47]){
+    const y=axle+dy,i=stations.findIndex(row=>row[0][1]>y)
+    const a=stations[i-1],b=stations[i]
+    sections.push(a.map((p,j)=>add(p,b[j],(y-p[1])/(b[j][1]-p[1]))))
+  }
+  sections.sort((a,b)=>a[0][1]-b[0][1])
+  for(const row of sections){
+    const d=Math.abs(Math.abs(row[0][1])-1.32)
+    if(d>.43)continue
+    const h=.366+Math.sqrt(.43**2-d*d)
+    for(const i of [0,1])row[i][2]=h
+    for(const i of [2,7])row[i][2]=h+.03
+    for(const i of [3,6])row[i][2]=Math.max(h+.065,row[i][2])
+  }
   cap(sections[0],0xe35118);cap(sections.at(-1),0xff9424)
   for(let i=1;i<sections.length;i++)link(sections[i-1],sections[i],
     [dark,0x55261c,0xe3490e,0xff891c,0xffa52f,0xffd184,0xff6913,0x902b0c])
@@ -177,7 +217,7 @@ function model(){
     quad([side*.72,-.575,1.45],[side*.622,-.575,1.45],[side*.597,.46,1.42],[side*.703,.46,1.42],0xffa51f)
     box(side*.962,.69,1.06,.22,.21,.115,dark,0xff9424)
     box(side*1.005,.577,1.063,.127,.022,.065,steel,chrome)
-    box(side*.97,0,.235,.085,1.93,.115,dark,steel)
+    box(side*.97,0,.235,.085,1.68,.115,dark,steel)
     box(side*.51,-2.015,1.025,.066,.18,.24,dark)
     box(side*.635,-2.282,.65,.5,.047,.165,dark)
     box(side*.571,-2.318,.705,.57,.036,.058,-1)
@@ -190,7 +230,7 @@ function model(){
   box(0,-2.333,.465,.445,.024,.102,0xffdc85)
   box(0,-2.296,.70,1.65,.022,.13,dark)
   box(0,-2.323,.703,.77,.033,.034,-1)
-  for(const i of [-2,-1,0,1,2])box(i*.066,-2.35,.463,.038,.007,.063,dark)
+  box(0,-2.35,.463,.31,.007,.036,dark)
   for(const side of [-1,1]){
     box(side*.847,-2.336,.669,.026,.014,.124,-1)
     box(side*.559,-2.333,.634,.051,.014,.027,chrome)
@@ -202,7 +242,7 @@ function model(){
     quad([side*.756,-1.908,.981],[side*.903,-1.902,.925],
       [side*.847,-2.16,.842],[side*.69,-2.16,.911],0xd34c18)
   }
-  box(0,-2.31,.182,1.79,.16,.111,dark,steel)
+  box(0,-2.31,.196,1.34,.16,.111,dark,steel)
   box(0,-2.01,1.152,2.048,.177,.056,dark,0x55647a)
   box(0,-2.101,1.17,1.96,.018,.02,chrome)
   box(0,-.644,1.443,.45,.054,.04,-1)
@@ -213,11 +253,11 @@ function model(){
   for(const side of [-1,1])for(const forward of [-1,1]){
     out=[]
     parts.push({side,forward,out})
-    const wheel=(x,r)=>Array.from({length:18},(_,i)=>[side*x,sin(i*Math.PI/9)*r,cos(i*Math.PI/9)*r])
-    const inner=wheel(-.12,.353),outer=wheel(.12,.353)
+    const wheel=(x,r)=>Array.from({length:16},(_,i)=>[side*x,sin(i*Math.PI/8)*r,cos(i*Math.PI/8)*r])
+    const inner=wheel(-.127,.353),outer=wheel(.127,.353)
     link(inner,outer,0x090d17)
     cap(outer,0x101321);cap(inner,dark)
-    cap(wheel(.128,.25),steel)
+    cap(wheel(.128,.257),chrome)
     cap(wheel(.13,.21),dark)
     for(let i=0;i<6;i++){
       const t=i*Math.PI/3
@@ -236,12 +276,16 @@ export function vehicleBuffer(){
     let n=0
     const yaw=car.yaw,bank=-.042*car.steer*Math.min(car.v/9,1),pitch=Math.atan(car.grade)-(car.brake?.032:0)
     const ax=cos(yaw),ay=-sin(yaw),fx=-ay,fy=ax,cp=cos(pitch),sp=sin(pitch)
+    const roadCos=cos(Math.atan(car.grade)),roadSin=sin(Math.atan(car.grade))
     function emit(x,y,z,col,a=224){
-      const zz=z-bank*x
-      const front=cp*y-sp*zz
+      const tyre=a===222
+      if(!tyre)x*=.907
+      const zz=tyre?z:z-bank*x
+      const u=tyre?roadCos:cp,v=tyre?roadSin:sp
+      const front=u*y-v*zz
       f[n++]=car.x+ax*x+fx*front
       f[n++]=car.y+ay*x+fy*front
-      f[n++]=car.z+.87+sp*y+cp*zz
+      f[n++]=car.z+.84+v*y+u*zz
       const k=n++*4
       c[k]=col>>16;c[k+1]=col>>8;c[k+2]=col;c[k+3]=a
     }
@@ -254,9 +298,10 @@ export function vehicleBuffer(){
       const angle=forward>0?car.steer*.34:0,u=cos(angle),v=sin(angle)
       for(const q of out)for(let j=0;j<3;j++){
         const [x,y,z]=q[j],a=cs*y+sn*z
-        emit(.903*side+u*x+v*a,forward*1.32-v*x+u*a,.353+cs*z-sn*y,q[3])
+        emit(.8*side+u*x+v*a,forward*1.32-v*x+u*a,.353+cs*z-sn*y,q[3],222)
       }
     }
+    if(n+8>f.length)throw Error('Fahrzeugpuffer zu klein')
     const count=n/4
     for(const side of [-1,1])emit(side*.63,-2.37,.7,car.brake?0xff4c20:0xc41c0e)
     return {bytes:c.subarray(0,n*4),count}

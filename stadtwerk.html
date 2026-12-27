@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f6f1">
+  <title>Straßenreparatur · WupperMap</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="preload" href="manrope.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="stadtwerk.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="fahrwelt.html"><img src="icon.svg" width="31" height="31" alt="">WupperMap</a>
+  <nav aria-label="Arbeitsbereich">
+    <a id="tabRepair" href="stadtwerk.html" aria-current="page">Reparatur</a>
+    <a id="tabRoute" href="stadtwerk.html?modus=route">Streckentest</a>
+  </nav>
+  <a class="back" href="fahrwelt.html">Zur Fahrwelt ↗</a>
+</header>
+<main>
+  <div id="loading" role="status">Straßennetz und Gelände laden …</div>
+  <noscript>Für die Modellrechnung bitte JavaScript einschalten.</noscript>
+  <div id="work" hidden>
+    <div class="headline">
+      <div>
+        <span class="kicker" id="caption"></span>
+        <h1 id="heading"></h1>
+      </div>
+      <div class="switch" id="surface">
+        <button id="before" aria-pressed="true">Original</button>
+        <button id="after" aria-pressed="false">Vorschlag</button>
+      </div>
+      <div class="row trip" hidden>
+        <button id="choose" aria-pressed="false">Start und Ziel setzen</button>
+        <button id="reverse">Umdrehen</button>
+      </div>
+    </div>
+    <div class="workspace">
+      <section class="view" aria-label="Karte und Fahrt">
+        <div class="map">
+          <canvas id="canvas" aria-label="Straßennetz von Wuppertal mit Fahrweg und Radposition"></canvas>
+          <div class="mapbar">
+            <button id="fit">Strecke</button>
+            <button id="city">Wuppertal</button><button id="wheel">Rad</button>
+          </div>
+          <div class="zoom">
+            <button id="plus" aria-label="Vergrößern">+</button>
+            <button id="minus" aria-label="Verkleinern">−</button>
+          </div>
+          <div id="scale"></div>
+          <div id="mapAction"></div>
+          <output id="dial"></output>
+        </div>
+        <div class="playback">
+          <button id="play" class="primary">Abfahren</button>
+          <input type="range" min="0" max="0" value="0" step="1" id="time" aria-label="Messzeitpunkt">
+          <output for="time" id="timestamp"></output>
+          <button id="jump">Zum Fund</button>
+        </div>
+        <div class="readout"><strong id="verdict"></strong><span id="detail"></span></div>
+        <div class="fix" id="profileBox">
+          <div class="stat"><strong>Höhenverlauf</strong><small id="elevation"></small></div>
+          <canvas id="chart" aria-label="Geländehöhe und Höhenverlauf des Vorschlags entlang der Strecke"></canvas>
+          <div class="key"><span>Original</span><span id="keyNew">Vorschlag</span><small>Höhe in m · vertikal überhöht</small></div>
+        </div>
+      </section>
+      <aside>
+        <section class="fix">
+          <label for="search">Straße oder OSM-Nummer</label>
+          <input type="search" id="search" autocomplete="off" placeholder="In den Befunden suchen">
+          <div class="pair">
+            <select id="group" aria-label="Auswahl begrenzen">
+              <option value="all">Alle Befunde</option><option value="outside">Neu untersucht</option>
+              <option value="ready">Mit Vorschlag</option><option value="step">Höhenabweichungen</option>
+              <option value="twenty">Erste 20 Höhenfälle</option><option value="near">Umkreis 1 km</option>
+              <option value="saved">Übernommen</option><option value="dropped">Verworfen</option>
+            </select>
+            <button id="scan">Auswahl prüfen</button>
+          </div>
+          <select id="cases" aria-label="Straßenabschnitt"></select>
+          <p class="meta" id="count"></p>
+          <h2>Fahrten mit Fehler</h2>
+          <div class="scores" id="scores"></div>
+          <div id="variants"></div>
+          <p id="reason"></p>
+          <div class="row"><button id="accept" class="primary">Übernehmen</button><button id="discard">Verwerfen</button></div>
+          <p class="meta" id="decision"></p>
+        </section>
+        <section class="trip" hidden>
+          <label for="reference">Referenzstrecke</label>
+          <select id="reference"></select>
+          <div class="pair">
+            <label>Zieltempo<select id="limit"><option value="30">30 km/h</option><option value="50">50 km/h</option><option value="70">70 km/h</option></select></label>
+            <label>Belag<select id="wet"><option value="dry">Trocken</option><option value="wet">Nass</option></select></label>
+            <label>Radsatz<select id="profile"><option value="reference">Referenz</option><option value="compact">Kleinwagen</option><option value="sport">Sportwagen</option><option value="van">Transporter</option></select></label>
+            <label>Spurversatz<select id="offset"><option value="0">Mittig</option><option value="-0.5">50 cm links</option><option value="0.5">50 cm rechts</option></select></label>
+          </div>
+          <p class="meta">Der Pilot steuert und bremst. Radsatz und Versatz verändern die Messpunkte entlang seiner Fahrlinie.</p>
+          <div class="row"><button class="primary" id="matrix">12 Fahrten prüfen</button><button id="suite">Alle 10 Strecken</button></div>
+          <div id="matrixResult"></div>
+          <h2>Fahrprotokoll</h2>
+          <p id="driveStats"></p>
+          <select id="events" aria-label="Zum Ereignis springen"></select>
+          <details id="manual"><summary>Start und Ziel per Knotennummer</summary>
+            <form class="row" id="nodes">
+              <label>Start<input required type="number" id="start" min="0"></label>
+              <label>Ziel<input required type="number" id="end" min="0"></label>
+              <button>Prüfen</button>
+            </form>
+          </details>
+        </section>
+        <div class="downloads row">
+          <button id="report">↓ Bericht</button>
+          <button class="fix" id="glb">↓ Straße als GLB</button>
+          <button class="trip" hidden id="compare">Version vergleichen</button>
+          <input hidden type="file" id="file" accept=".json,application/json">
+        </div>
+        <div role="status" id="notice"></div>
+        <div id="comparison"></div>
+      </aside>
+    </div>
+    <section class="ledger">
+      <div><h2 id="ledgerTitle"></h2><p id="snapshot"></p></div>
+      <div id="results"></div>
+      <button hidden id="listAll">Alle zehn Strecken</button>
+      <button hidden id="batch">↓ Prüfreihe als JSON</button>
+      <details>
+        <summary>Wie wird gemessen?</summary>
+        <p class="fix">Jeder Befund startet mit der ursprünglichen Fahrt bei 30 km/h auf trockener Fahrbahn. Vier Varianten ändern je nach Fehler die Breite oder den Höhenverlauf. Bei der Höhenkorrektur bleiben Kreuzungspunkte und Enden fest. Die maximale Änderung beträgt einen Meter. Außerhalb des angezeigten Radius klingt die Änderung bis zum doppelten Abstand aus.</p>
+        <p class="fix">Geprüft werden unter anderem Falten, Überschneidungen, neue Gebäudetreffer und Steigungen. Kandidaten bestehen nur ohne Radfehler und ohne Abbruch in allen zwölf Fahrten auf dem wieder eingelesenen GLB. Hinweise auf Lenkung oder Haftung können bleiben. Das Übernehmen speichert eine lokale Auswahl pro Straße. Andere Straßen und Streckentests verwenden weiter den ursprünglichen Stand.</p>
+        <p class="trip" hidden>Die Wegsuche verbindet gemeinsame Straßenpunkte in beiden Richtungen. Die Referenzfahrten verwenden ein durchgehendes sechs Meter breites Band. Einbahnstraßen, Abbiegeverbote, die tatsächlichen Anschlussflächen und korrekte Bauwerkshöhen brauchen eigene Prüfungen. Die Ergebnisliste kombiniert vier Radsätze, drei Zielgeschwindigkeiten, zwei Beläge und drei Spurlagen in zwölf festgelegten Kombinationen.</p>
+        <p>Alle Angaben sind Modellwerte. Pro Sekunde prüft der Pilot zwanzigmal die Räder über der Fahrbahn. Mehr als 35 cm Höhenabweichung, fehlender Kontakt und Abbruch zählen als Fehler. Die Karte dient der Entwicklung von Spielen. Dateien und Auswahl bleiben im Browser.</p>
+        <p>In der Übersicht sind Fahrzeug und Fahrbahn zur Orientierung vergrößert. „Rad“ zeigt die tatsächlichen Größenverhältnisse und die Dreiecke der geprüften Fläche. A und B markieren Start und Ziel. Die Skala gilt für die Karte. <a href="STADTWERK.md">Messverfahren und Befehle</a></p>
+      </details>
+    </section>
+  </div>
+</main>
+<footer><span>WupperMap · Wuppertal</span><a href="stadtcheck.html?filter=fail">Fehlerkarte</a><a href="stadtwerk.json" download>Messwerte als JSON</a><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap-Mitwirkende</a><a href="https://www.govdata.de/dl-de/zero-2-0">Geobasis NRW</a></footer>
+<script type="module" src="stadtwerk.mjs"></script>
+</body></html>
