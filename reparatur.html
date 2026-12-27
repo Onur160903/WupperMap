@@ -38,6 +38,7 @@
     <label for="variant" id="choice">Entwurf</label>
     <select id="variant"></select>
     <p id="why" role="status"></p>
+    <button id="compareStep" hidden></button>
     <div class="metrics">
       <div><small>Geometriefehler</small><strong id="faults"></strong></div>
       <div><small>Max. Versatz</small><strong id="shift"></strong></div>
@@ -59,6 +60,7 @@
       <p>Breite 6 m, gleiche Endpunkte und gemeinsame Knoten. Die Achse darf sich höchstens 3 m verschieben, die Länge höchstens 5 % ändern. An den Enden sind 5° Richtungsänderung erlaubt.</p>
       <p>Keine neuen Achsenkreuzungen, gefalteten Dreiecke oder zusätzlichen Warnungen an den Messpunkten. Ein Vorschlag muss den GeoJSON- und GLB-Import sowie alle zwölf Fahrten bestehen.</p>
       <p>Oberhalb von 14 % dürfen weder die maximale Steigung noch die Länge steiler Abschnitte zunehmen. Die Anzahl der Messpunkte in Gebäudegrundrissen darf nicht steigen.</p>
+      <p>Fehlt bei genau einer von zwölf Fahrten Radkontakt, prüft die Feinkorrektur freie Punkte bis 7 m vor und hinter dem Befund. Sie versetzt jeweils einen Punkt um 10 cm und wiederholt alle Prüfungen.</p>
       <p>Jeweils ein Abschnitt im WupperMap-Modell. Gebäudeprüfung an Stichproben. Nachbarflächen, Verkehrsregeln und Kollisionen im Zielspiel separat prüfen. Der Kartenbestand bleibt unverändert.</p>
     </details>
   </aside>

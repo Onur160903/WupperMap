@@ -20,8 +20,9 @@ const example=engine.inspect({way:35111852})
 
 test('recompute every critical single way and compare the public index and mobile counts',()=>{
   const ready=index.rows.filter(r=>r[7]).map(r=>r[0])
-  assert.deepEqual(ready,[24696860,25122512,35111852,41727105,95110031,121812709,136273503,140938645,
-    154017866,154906377,203607731,239789914,385498469,758034726,773783495,823701695,847569506,1169669196])
+  const prior=[24696860,25122512,35111852,41727105,95110031,121812709,136273503,140938645,
+    154017866,154906377,203607731,239789914,385498469,758034726,773783495,823701695,847569506,1169669196]
+  assert.deepEqual(ready,[...prior,139513886,264154496,301619426,500728235].sort((a,b)=>a-b))
   let progress=0
   const result=batch(net,city,(i,n)=>{assert.equal(n,169);assert.equal(i,++progress)})
   assert.equal(progress,169)
@@ -29,6 +30,26 @@ test('recompute every critical single way and compare the public index and mobil
   assert.ok(result.rows.every(r=>r[4]>0&&!!r[7]===(r[6]==='ready')))
   assert.deepEqual(result,index)
   assert.deepEqual(result.totals,JSON.parse(read('pulse.json')).repairs)
+})
+
+test('only a new full pass unlocks a refinement, and the original failed run remains visible',()=>{
+  for(const way of [139513886,264154496,301619426,500728235]){
+    const item=engine.inspect({way}),w=item.winner
+    const parent=item.results.find(o=>o.key===w.refinedFrom)
+    assert.equal(parent.clean,11)
+    assert.equal(w.clean,12)
+    assert.equal(report(item).proposal.refinedFrom,parent.key)
+    assert.equal(new Set(item.results.map(r=>r.key)).size,item.results.length)
+    assert.deepEqual(drives(w.analysis,readSurface(roadGLB(w.analysis,item.name).buffer,w.analysis).triangles),w.runs)
+    const deltas=w.draft.points.map(([x,y],i)=>Math.hypot(x-parent.draft.points[i][0],y-parent.draft.points[i][1])).filter(Boolean)
+    assert.equal(deltas.length,1)
+    assert.ok(Math.abs(deltas[0]-.1)<1e-8)
+  }
+  const unresolved=engine.inspect({way:92881194})
+  assert.equal(unresolved.winner,null)
+  assert.ok(unresolved.results.some(r=>r.refinedFrom))
+  assert.throws(()=>bundle(unresolved),/Keine geprüfte/)
+  assert.ok(example.results.every(r=>!r.refinedFrom))
 })
 
 test('a corner cut that removes a shared node never reaches driving or export',()=>{

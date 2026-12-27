@@ -74,10 +74,19 @@ function select(key){
   const allowed=!!pick&&pick===item.winner&&consistent
   const alt=pick?.stage==='ready'&&!allowed
   $('variant').value=pick?.key??''
+  const parent=pick?.refinedFrom&&item.results.find(o=>o.key===pick.refinedFrom)
+  const child=pick&&item.winner?.refinedFrom===pick.key?item.winner:null
+  const jump=parent||child
+  $('compareStep').hidden=!jump
+  if(jump){
+    $('compareStep').textContent=(parent?'Vor der Feinkorrektur':'Nach der Feinkorrektur')+' · '+jump.clean+'/12 ansehen'
+    $('compareStep').onclick=()=>select(jump.key)
+  }
   $('verdict').textContent=allowed?'Vorschlag':alt?'Alternative':'Offen'
   $('verdict').className=allowed?'good':''
   $('why').textContent=!consistent?'Die Prüfdaten weichen vom gespeicherten Stand ab. Export gesperrt.':
     !pick?'Kein lokaler Entwurf hält die Vorgaben ein. Anschluss von Hand prüfen.':
+    allowed&&parent?'Ein Punkt um 10 cm versetzt. Alle zwölf Fahrten auf dem exportierten Modell ohne Befund.':
     allowed?'Geometrie geprüft. Alle zwölf Fahrten auf dem exportierten Modell ohne Befund.':
     alt?'Bestanden. Für die Übergabe ist der bestplatzierte Entwurf ausgewählt.':
     pick.stage==='drive'?pick.reason+' Lenken, Haftung oder Radkontakt prüfen.':pick.reason

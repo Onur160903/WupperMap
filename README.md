@@ -8,7 +8,9 @@
 
 [![The original road in red, the proposed curve in mint and all twelve drive results on Hipkendahl](./repair.png)](https://onur160903.github.io/WupperMap/reparatur.html?way=35111852)
 
-The [repair check](./INTEGRATION.md#road-repair-check) covers all **169** critical individual ways in the snapshot. **18** have a proposal ready for review. The other **151** remain open. The original city data stays unchanged. Use **169 Abschnitte** to search the results or rerun the comparison in your browser.
+The [repair check](./INTEGRATION.md#road-repair-check) covers all **169** critical individual ways in the snapshot. **22** have a proposal ready for review. The other **147** remain open. The original city data stays unchanged. Use **169 Abschnitte** to search the results or rerun the comparison in your browser.
+
+[Obere Rutenbeck](https://onur160903.github.io/WupperMap/reparatur.html?way=500728235) shows what a 10 cm correction can do. The original passes six drives. The first curve passes eleven and loses wheel contact at 81.76 m on the last failing run. Toggle **Vor der Feinkorrektur** to compare that run with the revised curve, which passes all twelve.
 
 ### Connected roads
 

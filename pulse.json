@@ -18,12 +18,12 @@
   },
   "repairs": {
     "sections": 169,
-    "candidates": 1320,
-    "roadTests": 253,
-    "drives": 5064,
-    "wheelChecks": 6253023,
-    "recommended": 18,
-    "review": 151
+    "candidates": 1376,
+    "roadTests": 306,
+    "drives": 5700,
+    "wheelChecks": 6691613,
+    "recommended": 22,
+    "review": 147
   },
   "pilot": {
     "ways": 400,

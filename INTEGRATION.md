@@ -23,7 +23,9 @@ For a deliberate baseline update, run `node repair-batch.mjs --write`, inspect t
 3. Emit GLB, read back its binary vertices and indices, check triangle orientation and cast the measurement plan against the decoded mesh. Use the same triangles for both directions. Require a completed, warning-free model drive for each combination of dry or wet, forward or reverse, and target speeds of 30, 50 and 70 km/h. The driver can slow down. Both directions are a geometry stress test independent of traffic rules.
 4. Prefer fewer remaining warnings, then smaller displacement and finally a smaller absolute length change. Only the highest ranked passing candidate is available as a geometry package. Rejected candidates retain their reasons.
 
-The snapshot contains 1,320 alternatives, including diagnostic cuts. 253 reached the driving check. The 169 original surfaces plus 253 candidate surfaces account for 5,064 drives and 6,253,023 wheel checks. The 18 recommendations are proposed changes to individual ways. The original city, the 400-way pilot run and the connected reference routes keep their independent results.
+When no proposal passes and one candidate has a single failed drive with a lost wheel contact, search within 7 m of that event. Reverse runs use the complementary station. Move one free point by 10 cm along either axis, evaluating at most 32 variants for one qualifying parent per way. Every change goes through the full pipeline. The parent stays available through `refinedFrom` in the review and the comparison button in the browser.
+
+The snapshot contains 1,376 alternatives including 56 fine adjustments and the diagnostic cuts. 306 reached the driving check. The 169 original surfaces plus 306 candidate surfaces account for 5,700 drives and 6,691,613 wheel checks. Four of the five near misses now pass, bringing the proposal count to 22. Way 92881194 still fails and stays blocked. The original city, the 400-way pilot run and the connected reference routes keep their independent results.
 
 ### Test a candidate in a host engine
 
