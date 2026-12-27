@@ -274,7 +274,9 @@ export function vehicleBuffer(){
   const f=new Float32Array(array),c=new Uint8Array(array)
   return car=>{
     let n=0
-    const yaw=car.yaw,bank=-.042*car.steer*Math.min(car.v/9,1),pitch=Math.atan(car.grade)-(car.brake?.032:0)
+    const yaw=car.yaw,dynamic=Number.isFinite(car.pitch)
+    const bank=dynamic?car.roll:-.042*car.steer*Math.min(car.v/9,1)
+    const pitch=Math.atan(car.grade)+(dynamic?car.pitch:car.brake?-.032:0)
     const ax=cos(yaw),ay=-sin(yaw),fx=-ay,fy=ax,cp=cos(pitch),sp=sin(pitch)
     const roadCos=cos(Math.atan(car.grade)),roadSin=sin(Math.atan(car.grade))
     function emit(x,y,z,col,a=224){

@@ -1,5 +1,5 @@
 // A procedural sky and distant hill silhouettes. Only the foreground uses surveyed elevations.
-export function makeSky(gl,eco=false){
+export function makeSky(gl,eco=false,city=false){
   const program=gl.createProgram()
   for(const [type,code] of [[gl.VERTEX_SHADER,`
     attribute vec2 corner;
@@ -42,6 +42,9 @@ export function makeSky(gl,eco=false){
       float horizon=exp(-max(0.,y)*7.);
       float offset=min(.20,.39/lens.x);
       float dist=length(vec2(a-offset,y-(dusk?.077:.122)));
+#ifdef FREE_CITY
+      if(day||dusk)dist=length(ray-normalize(vec3(-1.04,.74,1.)));
+#endif
       float bloom=exp(-dist*4.);
       vec3 color=mix(vec3(.022,.038,.112),dusk?vec3(.86,.47,.54):rain?vec3(.31,.53,.655):vec3(.178,.38,.55),horizon);
       if(dusk)color+=vec3(.74,.37,.09)*bloom;
@@ -83,7 +86,7 @@ export function makeSky(gl,eco=false){
     }
   `]]){
     const shader=gl.createShader(type)
-    gl.shaderSource(shader,(eco?'#define ECO\n':'')+code);gl.compileShader(shader)
+    gl.shaderSource(shader,(eco?'#define ECO\n':'')+(city?'#define FREE_CITY\n':'')+code);gl.compileShader(shader)
     if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader))
     gl.attachShader(program,shader);gl.deleteShader(shader)
   }

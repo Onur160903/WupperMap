@@ -1,4 +1,5 @@
 import {makeSky} from './sky.mjs'
+import {sunlight,sunlightMap} from './freifahrt-licht.mjs'
 import {buildings} from './buildings.mjs'
 import {borders,faces} from './surface.mjs'
 import {circuit,vehicleBuffer} from './motorsport.mjs'
@@ -28,14 +29,29 @@ void main(){
 #endif
   vec3 v = p-eye;
   float d = dot(v,forward);
+#ifdef FREE_CITY
+  gl_Position = vec4(dot(v,right)*lens.x,dot(v,up)*lens.y,d*1.002-.6,d);
+#else
   gl_Position = vec4(dot(v,right)*lens.x,dot(v,up)*lens.y,d*1.001-3.0015,d);
+#endif
   bool dusk=mode<.5;
   bool day=mode>2.5;
   bool rain=mode>1.5 && !day;
   float haze = smoothstep(35.,rain?860.:1680.,d);
   vec3 fog=day?vec3(.76,.85,.92):dusk?vec3(.315,.305,.485):rain?vec3(.135,.255,.34):vec3(.098,.164,.292);
+#ifdef FREE_CITY
+  // The driving map uses city-wide metre coordinates. Fade relative to the
+  // camera, never relative to the origin of the map.
+  float radius=length(v.xy);
+  haze=smoothstep(42.,rain?142.:185.,radius);
+  float edge=smoothstep(145.,187.,radius);
+#else
   float edge=smoothstep(.70,1.,max(abs(p.x)/1200.,abs(p.y)/1060.));
+#endif
   vec3 tint=day?vec3(1.48,1.56,1.46):dusk?vec3(1.07,.94,1.14):rain?vec3(.66,.88,.97):vec3(.65,.82,1.03);
+#ifdef FREE_CITY
+  if(day)tint=vec3(1.52,1.47,1.32);
+#endif
   vec3 base=rgb.xyz;
   if(rgb.a<.9)base*=tint;
   surface=vec4(0.);
@@ -44,12 +60,21 @@ void main(){
     float corner=mod(tag,4.);
     surface=vec4(mod(corner,2.),floor(corner*.5),1.-smoothstep(33.,96.,d),step(104.,tag));
     if(tag>=104.)base=rgb.xyz;
+#ifdef FREE_CITY
+    if(day){
+      surface.w=0.;
+      base=vec3(.135,.225,.31);
+    }
+#endif
   }
 #ifdef CIRCUIT
   if(rgb.a>.83)base=rgb.xyz;
   if(tag==84.){
     surface.xy=rgb.rg;
     base=vec3(.195,.215,.265)*tint;
+#ifdef FREE_CITY
+    if(day)base=vec3(.35,.361,.371);
+#endif
   }
 #endif
   if(rgb.a>.45&&rgb.a<.8)base+=rain?vec3(.09,.17,.21):vec3(.07,.04,.025);
@@ -64,6 +89,25 @@ precision mediump float;
 varying vec4 color;
 varying mediump vec4 surface;
 uniform highp float lights;
+#ifdef FREE_CITY
+${sunlight}
+uniform highp sampler2D shadows;
+uniform highp float texel;
+float occluded(highp vec3 p,highp vec2 off){
+  highp vec2 depth=texture2D(shadows,p.xy+texel*off).rg;
+  return smoothstep(.00065,.0021,p.z-dot(depth,vec2(1.,1./255.)));
+}
+float shadow(highp vec3 p){
+  highp vec3 v=fromSun(p);
+  highp vec2 r=abs(v.xy-.5);
+  float fade=1.-smoothstep(.365,.486,max(r.x,r.y));
+  if(fade==0.||texel==0.)return 0.;
+  highp vec2 f=fract(v.xy/texel-.5);
+  return fade*mix(
+    mix(occluded(v,-f),occluded(v,vec2(1.,0.)-f),f.x),
+    mix(occluded(v,vec2(0.,1.)-f),occluded(v,vec2(1.)-f),f.x),f.y);
+}
+#endif
 #ifdef CIRCUIT
 varying highp vec3 xyz;
 varying highp float material;
@@ -94,6 +138,11 @@ void main(){
       float shade=1.-.83*max(border,bar);
       float blind=smoothstep(.72,.79,surface.y);
       vec3 glass=color.rgb*(.64+.5*surface.y)+vec3(.048,.107,.166)*surface.y;
+#ifdef FREE_CITY
+      shade*=.55+.45*smoothstep(.011,.028,abs(surface.y-.66));
+      glass+=vec3(.11,.13,.14)*smoothstep(.24,.81,surface.y)*step(2.5,mode);
+      glass+=vec3(.05,.06,.065)*smoothstep(.7,.97,cos(xyz.z*1.3+xyz.x*.4-xyz.y*.23));
+#endif
       vec3 lamp=color.rgb*(1.08-.32*surface.y-.17*blind)+vec3(.075,.049,.018);
       vec3 pane=mix(glass,lamp,surface.w)*shade;
       gl_FragColor.rgb=mix(color.rgb,pane,surface.z);
@@ -104,6 +153,36 @@ void main(){
     float along=dot(d,pilot.zw);
     float side=dot(d,vec2(pilot.w,-pilot.z));
     float across=abs(side);
+#ifdef FREE_CITY
+    // Hide only the obstruction between camera and driver. A wall right in
+    // front of the bumper must stay visible, including in reverse.
+    float tag=floor(material*255.+.5);
+    bool facade=(tag>=50. && tag<=53.) || (material>.37 && material<.425);
+    if(facade || abs(material-.745)<.008 || (material>.995 && length(d)>2.6)){
+      highp vec2 look=pilot.xy-eye.xy;
+      highp float t=dot(xyz.xy-eye.xy,look)/max(.01,dot(look,look));
+      if(t>=0. && t<.96 && distance(xyz.xy,eye.xy+t*look)<2.1)discard;
+    }
+    if(tag==47. || tag==48. || tag==49.){
+      // Ground, footpaths and paint also receive the car's contact shadow.
+      float contact=length(vec2(across,along*.445));
+      gl_FragColor.rgb*=.24+.76*smoothstep(.75,1.56,contact);
+    }
+#ifndef ECO
+    // Keep fine joints fixed in map coordinates, fading them before they
+    // become subpixel. The two brick tags choose the longer wall axis.
+    float nearby=1.-smoothstep(8.,25.,length(xyz-eye));
+    if(nearby>0. && (tag==48. || tag==52. || tag==53.)){
+      highp vec2 uv=tag==48.?xyz.xy*1.4:vec2((tag==52.?xyz.x:xyz.y)*2.65,xyz.z*6.2);
+      uv.x+=.5*mod(floor(uv.y),2.);
+      vec2 cell=abs(fract(uv)-.5);
+      float seam=smoothstep(.42,.50,max(cell.x,cell.y));
+      float grainy=grain(floor(uv))-.5;
+      gl_FragColor.rgb*=1.+nearby*(.14*grainy-.25*seam);
+    }
+    if(tag==47.)gl_FragColor.rgb*=1.+nearby*.095*(grain(floor(xyz.xy*15.))-.5);
+#endif
+#else
     if(abs(material-.196)<.014 || (material>.37 && material<.425)){
       // Avoid drawing foreground facades across the chase camera.
       if(along<.2 && length(xyz-eye)<length(pilot.xy-eye.xy)+2.4 && across<5.)discard;
@@ -115,6 +194,7 @@ void main(){
       float t=dot(xyz.xy-eye.xy,look)/max(.01,dot(look,look));
       if(t>0. && t<.76 && distance(xyz.xy,eye.xy+t*look)<1.9)discard;
     }
+#endif
     if(abs(material-.878)<.008){
       float sheen=smoothstep(.57,1.08,abs(across));
       float sunset=1.-step(.5,mode);
@@ -141,6 +221,12 @@ void main(){
       float r=grain(floor(xyz.xy*94.));
       seam=grain(floor(xyz.xy*vec2(13.,24.)));
       tint+=((r-.5)*.041+(seam-.5)*.028)*detail;
+#ifdef FREE_CITY
+      float wear=grain(floor(xyz.xy*3.3));
+      tint+=((r-.5)*.017+(wear-.5)*.016)*detail;
+      float tracks=abs(abs(abs(track)-.49)-.21);
+      tint*=1.-.093*(1.-smoothstep(.015,.14,tracks))*detail;
+#endif
 #endif
       // Signed road coordinates stay fixed on curves and through braking.
       vec3 street=mix(vec3(.33,.68,.92),vec3(1.,.61,.26),smoothstep(-.55,.55,track));
@@ -161,17 +247,35 @@ void main(){
         tint+=vec3(.064,.12,.18)*(.25+.75*seam)*smoothstep(1.2,4.5,contact);
         tint+=street*(.09+.28*pool)*exp(-ripple*8.)*(.42+.85*seam);
       }
+#ifdef FREE_CITY
+      gl_FragColor=vec4(tint,color.a);
+#else
       gl_FragColor=vec4(tint,1.);
+#endif
     }
+#ifdef FREE_CITY
+    if((mode>2.5 || mode<.5) && tag<250.){
+      float shade=shadow(xyz);
+      if(tag==84. || (tag>=47. && tag<=49.)){
+        vec2 shift=vec2(dot(sun,vec2(pilot.w,-pilot.z)),dot(sun,pilot.zw));
+        vec2 body=abs(vec2(side,along)+shift*.63)-vec2(.93,2.1);
+        shade=max(shade,1.-smoothstep(.0,.32,length(max(body,0.))));
+      }
+      if(tag>103.&&tag<=107.&&mode<.5)shade=0.;
+      vec3 ambient=mode>2.5?vec3(.55,.65,.79):vec3(.68,.75,.91);
+      if(tag==224.)ambient=vec3(.85,.87,.94);
+      gl_FragColor.rgb*=mix(vec3(1.),ambient,shade);
+    }
+#endif
 #endif
   }
 }`
 
-function program(gl,driving,eco) {
+function program(gl,driving,eco,stream) {
   const result = gl.createProgram()
   for (const [type, source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]) {
     const shader = gl.createShader(type)
-    gl.shaderSource(shader,(driving?'#define CIRCUIT\n':'')+(eco?'#define ECO\n':'')+source)
+    gl.shaderSource(shader,(driving?'#define CIRCUIT\n':'')+(eco?'#define ECO\n':'')+(stream?'#define FREE_CITY\n':'')+source)
     gl.compileShader(shader)
     if (!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
     gl.attachShader(result,shader)
@@ -226,10 +330,9 @@ function backdrop(course,terrain){
   }
 }
 
-// One interleaved buffer for the entire static city, with a second material pass for streets.
-function geometry(data,relief) {
-  const ground = interpolator(relief)
-  const lower=backdrop(data.course,ground)
+// Interleaved XYZ/RGBA, with the material in the alpha byte. Points for
+// additive lighting follow the triangles in the same GPU buffer.
+export function meshWriter(course,initialSize=16*1024*1024,colors={}) {
   const palette = {
     tarmac:[55,60,74],paint:[215,225,230],kerb:[242,140,68],slate:[43,54,75],
     beacon:[255,130,48],reflect:[190,222,255],aqua:[67,255,214],fault:[14,8,21],caution:[255,60,47],
@@ -237,9 +340,10 @@ function geometry(data,relief) {
     earth:[18,33,48], roof:[74,102,136], wall:[62,80,113], ridge:[146,171,193],
     window:[12,23,42], lit:[255,188,109], blue:[162,222,247], roads:[36,48,68], major:[50,66,87],
     pole:[87,105,125], leaves:[23,87,77], stripe:[188,192,201],
-    rail:[65,78,94], centre:[137,151,154], water:[22,81,104], parks:[20,63,59]
+    rail:[65,78,94], centre:[137,151,154], water:[22,81,104], parks:[20,63,59],
+    ...colors
   }
-  let raw = new ArrayBuffer(16 * 1024 * 1024)
+  let raw = new ArrayBuffer(initialSize)
   let floats = new Float32Array(raw), bytes = new Uint8Array(raw), offset = 0
   function emit(a,b,c,material,shade=1,details) {
     if (offset+12 > floats.length) {
@@ -251,10 +355,11 @@ function geometry(data,relief) {
     }
     const light=material==='lit'
     const cool=light&&Math.sin(a[0]*2+a[1]*3+a[2])>(details ? .93 : .79)
-    const rgb=cool?palette.blue:palette[material]
+    const color=cool?palette.blue:palette[material]
+    const rgb=typeof color==='function'?color(a,b,c):color
     const bottom=material==='wall'?min(a[2],b[2],c[2]):0
-    const type=light?255:material==='major'||material==='roads'?150:material==='tarmac'?84:
-      data.course&&['wall','ridge','window','roof','leaves','bark'].includes(material)?50:
+    const type=rgb[3]!==undefined?rgb[3]:light?255:material==='major'||material==='roads'?150:material==='tarmac'?84:
+      course&&['wall','ridge','window','roof','leaves','bark'].includes(material)?50:
       ['aqua','reflect','beacon','caution'].includes(material)?255:['slate','fault','kerb','paint'].includes(material)?190:0
     let index=0
     for (const point of b ? [a,b,c] : [a]) {
@@ -277,6 +382,18 @@ function geometry(data,relief) {
       }
     }
   }
+  function finish(lamps=[]){
+    const count=offset/4
+    for(const [p,power,kind='lit'] of lamps)emit(p,null,null,kind,power)
+    return {bytes:bytes.subarray(0,offset*4),count}
+  }
+  return {emit,finish}
+}
+
+function geometry(data,relief) {
+  const ground = interpolator(relief)
+  const lower=backdrop(data.course,ground)
+  const {emit,finish}=meshWriter(data.course)
   const {cols, rows, step, terrain} = relief
   // Keep the decorative terrain below displayed roads at mesh crossings.
   // The elevations used for the inspector remain unchanged.
@@ -428,9 +545,7 @@ function geometry(data,relief) {
       remaining-=distance
     }
   }
-  const count=offset/4
-  for(const [p,power,kind='lit'] of lamps)emit(p,null,null,kind,power)
-  return {bytes:bytes.subarray(0,offset*4),count}
+  return finish(lamps)
 }
 
 export function routeAt(route,s) {
@@ -470,22 +585,25 @@ export function camera(route, s, w, h, flight=0, angle=0, zoom=1, shift=[0,0],dy
   return {eye,forward,right,up,lens,project}
 }
 
-export function createScene(canvas, data, relief) {
+export function createScene(canvas, data, relief, stream) {
   const gl=canvas.getContext('webgl',{alpha:false, antialias:!data.eco, preserveDrawingBuffer:false})
   if (!gl) return null
-  const sky=makeSky(gl,!!data.eco)
-  const prog=program(gl,!!data.course,!!data.eco)
-  const uniforms=Object.fromEntries(['eye','forward','right','up','lens','lights','mode','pilot','braking'].map(k=>[k,gl.getUniformLocation(prog,k)]))
+  const sky=makeSky(gl,!!data.eco,!!stream)
+  const sunlightPass=stream?sunlightMap(gl,data.eco):null
+  const prog=program(gl,!!data.course,!!data.eco,!!stream)
+  const uniforms=Object.fromEntries(['eye','forward','right','up','lens','lights','mode','pilot','braking','anchor','texel'].map(k=>[k,gl.getUniformLocation(prog,k)]))
   const carBuffer=data.course?gl.createBuffer():null
-  const vehicle=data.course?vehicleBuffer():null
-  const buffer=gl.createBuffer()
-  gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
-  const mesh=geometry(data,relief)
-  gl.bufferData(gl.ARRAY_BUFFER,mesh.bytes,gl.STATIC_DRAW)
+  const vehicle=stream?stream.vehicle:data.course?vehicleBuffer():null
+  function upload(mesh){
+    const buffer=gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
+    gl.bufferData(gl.ARRAY_BUFFER,mesh.bytes,gl.STATIC_DRAW)
+    return {buffer,count:mesh.count,lampCount:mesh.bytes.byteLength/16-mesh.count,visible:mesh.visible,
+      dispose:()=>gl.deleteBuffer(buffer)}
+  }
+  let parts=stream?[]:[upload(geometry(data,relief))]
   const pos=gl.getAttribLocation(prog,'p'),rgb=gl.getAttribLocation(prog,'rgb')
-  const lampCount=mesh.bytes.byteLength/16-mesh.count
-  const count=mesh.count
-  function bind(source=buffer){
+  function bind(source){
     gl.useProgram(prog)
     gl.bindBuffer(gl.ARRAY_BUFFER,source)
     gl.enableVertexAttribArray(pos)
@@ -495,18 +613,23 @@ export function createScene(canvas, data, relief) {
   }
   gl.enable(gl.DEPTH_TEST)
   gl.clearColor(.064,.102,.164,1)
-  const render=(view,car) => {
+  const render=(view,car,mode=data.mode||0) => {
+    if(stream)parts=stream.tiles(car,upload)
+    const visible=stream?parts.filter(p=>p.visible(view)):parts
+    if(stream)render.triangles=visible.reduce((sum,p)=>sum+p.count/3,0)
     const quality=min(data.eco?1:1.7,devicePixelRatio||1,Math.sqrt((data.eco?440000:2350000)/(canvas.clientWidth*canvas.clientHeight)))
     const width=Math.round(canvas.clientWidth*quality), height=Math.round(canvas.clientHeight*quality)
     if(canvas.width!==width||canvas.height!==height) {
       canvas.width=width
       canvas.height=height
     }
+    if(sunlightPass)sunlightPass.update(car,parts,mode)
     gl.viewport(0,0,width,height)
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
-    sky(view,data.mode||0)
-    bind()
-    gl.uniform1f(uniforms.mode,data.mode||0)
+    sky(view,mode)
+    gl.useProgram(prog)
+    if(sunlightPass)sunlightPass.bind(uniforms)
+    gl.uniform1f(uniforms.mode,mode)
     if(car){
       gl.uniform4f(uniforms.pilot,car.x,car.y,sin(car.yaw),cos(car.yaw))
       gl.uniform1f(uniforms.braking,car.brake?1:0)
@@ -516,12 +639,18 @@ export function createScene(canvas, data, relief) {
     gl.uniform1f(uniforms.lights,0)
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
-    gl.drawArrays(gl.TRIANGLES,0,count)
+    for(const part of visible){
+      bind(part.buffer)
+      gl.drawArrays(gl.TRIANGLES,0,part.count)
+    }
     gl.uniform1f(uniforms.lights,height*view.lens[1]*.5)
     gl.depthMask(false)
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.ONE,gl.ONE)
-    if(data.mode!==3)gl.drawArrays(gl.POINTS,count,lampCount)
+    if(mode!==3)for(const part of visible)if(part.lampCount){
+      bind(part.buffer)
+      gl.drawArrays(gl.POINTS,part.count,part.lampCount)
+    }
     gl.disable(gl.BLEND)
     gl.depthMask(true)
     if(car&&vehicle){
@@ -536,16 +665,17 @@ export function createScene(canvas, data, relief) {
       gl.disable(gl.BLEND);gl.depthMask(true)
     }
   }
-  render.triangles=count/3
+  render.triangles=stream?0:parts[0].count/3
   render.dispose=()=>{
     // The next sky pass reuses this context with just one vertex attribute.
     gl.disableVertexAttribArray(pos)
     gl.disableVertexAttribArray(rgb)
     gl.useProgram(null)
     gl.bindBuffer(gl.ARRAY_BUFFER,null)
-    gl.deleteBuffer(buffer)
+    for(const part of parts)part.dispose()
     if(carBuffer)gl.deleteBuffer(carBuffer)
     gl.deleteProgram(prog)
+    sunlightPass?.dispose()
     sky.dispose()
   }
   return render
