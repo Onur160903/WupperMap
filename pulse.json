@@ -34,7 +34,58 @@
       "STOP": 1
     },
     "wet": false,
-    "limitKmh": 50
+    "limitKmh": 50,
+    "cases": [
+      {
+        "way": 35111852,
+        "name": "Hipkendahl",
+        "finished": false,
+        "code": "MISS",
+        "s": 456.9957
+      },
+      {
+        "way": 29480426,
+        "name": "Chamissostraße",
+        "finished": true,
+        "code": "STEP",
+        "s": 59.7026
+      },
+      {
+        "way": 253795696,
+        "name": "Paradestraße",
+        "finished": true,
+        "code": "STEP",
+        "s": 220.6922
+      },
+      {
+        "way": 36457659,
+        "name": "Hülsberg",
+        "finished": true,
+        "code": "STEP",
+        "s": 270.5384
+      },
+      {
+        "way": 29332481,
+        "name": "Werderstraße",
+        "finished": true,
+        "code": "STEP",
+        "s": 460.7085
+      },
+      {
+        "way": 29601844,
+        "name": "In der Gelpe",
+        "finished": true,
+        "code": "OUT",
+        "s": 601.4753
+      },
+      {
+        "way": 134563601,
+        "name": "Damaschkeweg",
+        "finished": true,
+        "code": "STEP",
+        "s": 697.3628
+      }
+    ]
   },
   "splitTrial": {
     "cases": 75,

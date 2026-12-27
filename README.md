@@ -2,7 +2,7 @@
 
 **Find a broken road, reproduce the failure and hand the geometry to a game developer.** WupperMap is an independent browser tool for Wuppertal. The demo uses its own road surfaces and vehicle model.
 
-[**Replay the first lost contact**](https://onur160903.github.io/WupperMap/labor.html?tool=pilot&way=477145551&s=130.3534) · [**Inspect the open seam**](https://onur160903.github.io/WupperMap/pruefen.html?way=477145551&ref=1&split=1&at=128.675) · [**Get the evidence ZIP**](https://onur160903.github.io/WupperMap/bachstrasse.zip)
+[**Open the mobile report**](https://onur160903.github.io/WupperMap/bericht.html) · [**Replay the first lost contact**](https://onur160903.github.io/WupperMap/labor.html?tool=pilot&way=477145551&s=130.3534) · [**Inspect the open seam**](https://onur160903.github.io/WupperMap/pruefen.html?way=477145551&ref=1&split=1&at=128.675) · [**Get the evidence ZIP**](https://onur160903.github.io/WupperMap/bachstrasse.zip)
 
 <p align="center">
 <img src="./pilot.png" width="24%" alt="Autonomous test driver missing a wheel contact on Bachstraße">
