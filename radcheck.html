@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#09131e">
+<title>Radcheck · WupperMap</title>
+<link rel="icon" href="icon.svg">
+<link rel="preload" href="manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="barlow.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="identity.css">
+<link rel="stylesheet" href="radcheck.css">
+<script type="module" src="radcheck.mjs"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="./"><img src="icon.svg" width="36" height="36" alt="">WupperMap</a>
+  <div class="finder">
+    <label><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m16 16 6 6"/></svg>
+      <input id="query" type="search" aria-label="Straße oder OSM-Nummer suchen" placeholder="Straße oder OSM-Nummer" autocomplete="off" disabled>
+    </label>
+    <div id="results" hidden></div>
+  </div>
+  <a id="atlas" href="atlas.html"><svg viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></svg>Stadtkarte</a>
+</header>
+<div id="loading" role="status">Straßen und Gelände werden geladen …</div>
+<main hidden>
+  <section class="headline" aria-label="Abschnitt und Testbedingungen">
+    <div>
+      <div class="kicker">Radcheck <span>/</span> Wuppertal</div>
+      <h1 id="street"></h1>
+      <p id="section"></p>
+    </div>
+    <div class="settings">
+      <label>Zieltempo
+        <select id="limit"><option value="30">30 km/h</option><option value="50">50 km/h</option><option value="70">70 km/h</option></select>
+      </label>
+      <label>Fahrbahn
+        <select id="weather"><option value="dry">Trocken</option><option value="wet">Nass</option></select>
+      </label>
+    </div>
+  </section>
+  <div class="workspace">
+    <section class="player" aria-label="Automatische Testfahrt">
+      <div class="stage">
+        <canvas id="world" aria-label="Verfolgerkamera der Testfahrt"></canvas>
+        <canvas id="wheels" hidden aria-label="Fahrbahn und vier gemessene Radpositionen von oben"></canvas>
+        <div class="stamp"><span id="side"></span><span id="speed"></span></div>
+        <button id="view" type="button"></button>
+        <button id="replay" type="button" hidden title="Die letzten drei Sekunden in Echtzeit bis zu diesem Messpunkt abfahren">3 s Anfahrt</button>
+        <div id="scale" hidden>1 m</div>
+      </div>
+      <div class="transport">
+        <div class="meter">
+          <strong id="distance"></strong><span id="total"></span>
+          <span id="clock"></span>
+        </div>
+        <div class="scrub">
+          <input type="range" min="0" max="1" value="0" step="1" id="seek" aria-label="Messzeitpunkt">
+          <div id="pins"></div>
+        </div>
+        <div class="buttons">
+          <button id="reset" title="Vom Start fahren" aria-label="Vom Start fahren"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.4 7.1M3 4v7h7"/></svg></button>
+          <button id="play"></button>
+          <select id="rate" aria-label="Wiedergabegeschwindigkeit">
+            <option value=".5">0,5×</option><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8" selected>8×</option><option value="16">16×</option>
+          </select>
+          <button id="fault">Zum Fehler</button>
+        </div>
+      </div>
+    </section>
+    <aside>
+      <section id="diagnosis">
+        <div class="line"><strong id="status" role="status"></strong><span id="where"></span></div>
+        <h2 id="title"></h2>
+        <p id="reason"></p>
+        <div id="tyres" role="group" aria-label="Rad auswählen"></div>
+        <p id="measured"></p>
+      </section>
+      <section class="compare">
+        <h2>Fahrten vergleichen</h2>
+        <label for="option">Änderung für „Nachher“</label>
+        <select id="option"></select>
+        <div class="switch" role="group" aria-label="Fahrten am gleichen Streckenmeter vergleichen">
+          <button id="before" aria-pressed="true">Vorher<small></small></button>
+          <button id="after" aria-pressed="false">Nachher<small></small></button>
+        </div>
+        <p id="note"></p>
+        <a id="details" href="reparatur.html">Alle 12 Fahrten prüfen →</a>
+      </section>
+    </aside>
+  </div>
+  <footer>
+    <details>
+      <summary>Wie liest man den Radcheck?</summary>
+      <p>Wähle einen Straßenabschnitt. Der Testfahrer lenkt selbst. Die Zahl mit × ändert nur die Wiedergabe. Bei einem Radfehler oder einer abgebrochenen Fahrt stoppt das Bild. Rot markiert ein Problem, Grün einen Treffer und Grau ein Rad außerhalb der Messstrecke. Die Kreuze auf der Zeitleiste markieren den Beginn eines Fehlers.</p>
+      <p>Tippe auf ein Rad und wechsle zwischen „Vorher“ und „Nachher“. Die Ansicht bleibt in der Draufsicht fest. Verglichen werden die nächsten Messungen beim gleichen Streckenmeter ab Start. Die beiden Straßen können unterschiedlich lang sein. Jeder Lauf hat eine eigene Uhr.</p>
+      <p>Mit „3 s Anfahrt“ siehst du die letzten drei Sekunden vor dem gewählten Punkt im normalen Tempo. Das Auto hält dort wieder an, bei einem neuen Fehler schon früher. Der Regler zeigt die aufgezeichnete Zeit. Wenn das Auto das Ziel verfehlt, endet die Aufnahme vor dem letzten Straßenmeter.</p>
+      <p>Das Modell prüft 20-mal pro Sekunde, ob unter jedem Rad eine Fahrfläche liegt und ob ihre Höhe höchstens 35 cm von der Sollhöhe abweicht. Die 3D-Ansicht dient zur Orientierung. Für das Ergebnis zählen die gemessenen Radpositionen auf der Dreiecksfläche.</p>
+      <p>Die Ausgangsstraße ist 6 m breit. Die Höhen stammen vom Gelände. Brücken, Tunnel und Übergänge brauchen eigene Prüfungen. Die Ergebnisse gelten nur für dieses Modell. Die Karte und das Spiel bleiben unverändert.</p>
+    </details>
+    <div><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap-Mitwirkende</a> · <a href="https://github.com/Onur160903/WupperMap/tree/main/city">Geobasis NRW · Daten</a></div>
+  </footer>
+</main>
+</body>
+</html>
