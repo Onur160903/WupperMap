@@ -1,6 +1,6 @@
-@font-face{font-family:Manrope;src:url('manrope.woff2') format('woff2');font-style:normal;font-weight:200 800;font-display:swap}
-@font-face{font-family:Barlow;src:url('barlow.woff2') format('woff2');font-style:normal;font-weight:700;font-display:swap}
-html body,body button,body input,body select,body textarea,body a{font-family:Manrope,system-ui,sans-serif}
+@font-face{font-family:Archivo;src:url('archivo.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:Plex;src:url('ibm-plex-mono.woff2') format('woff2');font-weight:500;font-display:swap}
+html body,body button,body input,body select,body textarea,body a{font-family:Archivo,system-ui,sans-serif}
 html body{font-feature-settings:'tnum' 1;-webkit-font-smoothing:antialiased}
 button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 body :is(button,a,input):focus-visible{outline:2px solid #6af2d6;outline-offset:3px}
@@ -19,7 +19,7 @@ body #headLab svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-wi
 #reportIssue{position:fixed;inset:0;margin:auto;padding:24px;width:min(94vw,490px);background:#101c29;border:1px solid #33475b;border-radius:18px;color:#eff5fb;max-height:92dvh;overflow:auto;box-shadow:0 20px 70px #0007}
 #reportIssue::backdrop{background:#050a14bd;backdrop-filter:blur(4px)}
 #reportIssue form{float:right}
-#reportIssue h2{margin:0;font:700 29px Barlow,sans-serif}
+#reportIssue h2{margin:0;font:700 29px Archivo,sans-serif}
 #reportIssue p,#reportIssue small{display:block;color:#a8bed0;line-height:1.5;margin:8px 0 16px}
 #reportIssue label{display:block;font-size:13px;font-weight:750;margin:15px 0}
 #reportIssue select,#reportIssue textarea{width:100%;display:block;padding:11px;margin-top:8px;border-radius:10px;border:1px solid #34516a;background:#0a131d;color:#eef6fa;font-size:14px;resize:vertical}
@@ -76,3 +76,45 @@ body.driving #street{font-weight:800;letter-spacing:-.04em}
  body.workshop header #atlasLink{display:none}
  body.atlas-view #home img{display:none}
 }
+
+/* Shared instrument typography and surfaces. Keep street geometry and status colours independent. */
+body.instrument{--bg:#10151c;--panel:#19212b;--line:#364351;--text:#f6f7f2;--soft:#bac7d3;--orange:#ffba53;--warn:#ffba53}
+body.instrument .brand{gap:10px;font-size:21px;font-weight:770;letter-spacing:-.043em}
+body.instrument :is(.headline,.intro) h1{letter-spacing:-.045em;font-weight:735}
+body.instrument :is(.kicker,.intro b,.stamp,.meter,.queuehead small,#section,#segment,.score strong,#time,#station){font-family:Plex,monospace;font-weight:500;letter-spacing:0}
+body.instrument :is(.kicker,.intro b){font-size:13px;letter-spacing:.065em}
+body.instrument .headline p{margin-top:5px}
+body.instrument :is(.player,.viewer,.queue,.lanes section,#bridge,#diagnosis,.compare,.mapbox,.chart,.details){border-radius:6px;box-shadow:none}
+body.instrument :is(.finder label,.modes a,#filters button,#matches,#results,button,select,.layers){border-radius:4px}
+body.instrument :is(button,select,a:not(.brand)){font-weight:640}
+body.instrument #filters b{font-weight:710;letter-spacing:-.045em}
+body.instrument p{font-weight:460}
+body.instrument .labs{border-top:1px solid var(--line);padding-top:8px;gap:2px 22px}
+body.instrument .labs a:first-child{color:var(--orange)}
+body.instrument #spieltest{min-height:44px;color:var(--orange);padding:0 6px}
+@media(min-width:950px){
+  body.instrument .headline h1{font-size:clamp(38px,3.8vw,56px)}
+  body.instrument :is(.headline,.intro,#diagnosis,.lanes) p{font-size:14px}
+}
+@media(prefers-color-scheme:light){
+  body.instrument{--bg:#f8f8f3;--text:#141922;--soft:#495765;--line:#bfc6cc;--panel:#fff;--orange:#9a4200;--warn:#984508}
+  body.instrument :is(button,a,input,select):focus-visible{outline:3px solid #2247dc;outline-offset:3px}
+  body.instrument .labs a,body.instrument #spieltest{color:#1d42d7}
+}
+body.map-home header :is(a,button,#headQA,#headLab,#browse),body.map-home nav :is(a,button,.group),body.map-home .actions :is(button,a),body.map-home .profile{border-radius:6px}
+body.map-home header strong{letter-spacing:-.045em;font-weight:770}
+body.map-home .deck h1{letter-spacing:-.045em;font-weight:735}
+body.map-home :is(.place,.profile .row,#part,.ends){font-family:Plex,monospace;font-weight:500;letter-spacing:0}
+body.map-home .profile{background:#101925e8}
+body.map-home .actions #drive{background:#ffb448;box-shadow:none}
+body.map-home #headGame{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;font-size:14px;font-weight:720;color:#111923;background:#ffb448;text-decoration:none}
+body.map-home #headGame:hover,body.map-home .actions #drive:hover{background:#ffcf77}
+body.map-home #headGame svg{width:20px;height:20px}
+@media(max-width:1300px){body.map-home header .git:not(#browse){display:none}}
+@media(max-width:1000px){body.map-home #headGame{padding-inline:10px}body.map-home header #headQA span{display:none}}
+@media(max-width:760px){body.map-home #headGame{font-size:13px;min-height:40px}body.map-home header #headLab span{display:none}body.map-home header #headLab{width:37px;padding:0}}
+@media(max-width:560px){body.map-home header strong{display:none}body.map-home header{gap:5px;left:8px;right:8px}body.map-home header img{width:32px;height:32px}}
+@media(max-width:416px){body.map-home header img{display:none}body.map-home header #headQA{margin:0}body.map-home header{justify-content:space-between}body.map-home #headGame{padding-inline:6px}}
+@media(max-width:359px){body.map-home header :is(#info,#sound,#weather,#headLab,#headQA,#browse){width:34px;min-width:32px}body.map-home header{gap:2px}}
+body.workshop #tools,body.workshop :is(.card,.issue),body.atlas-view header :is(a,button),body.workshop header :is(a,button),body.driving :is(.panel,button){border-radius:6px}
+@media(min-width:761px) and (max-width:1070px){body.map-home header :is(#weather,#info){width:44px;padding-inline:0;gap:0;flex:none}body.map-home header :is(#weather,#info) span{display:none}}

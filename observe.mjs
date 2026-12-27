@@ -60,7 +60,7 @@ export function mountVersions(root,{net,params,notify,sound}){
     c.beginPath();c.arc(x,y,10,0,Math.PI*2);c.fill();c.stroke()
     c.fillStyle=color();c.beginPath();c.arc(x,y,5,0,Math.PI*2);c.fill()
     const label=(selected.name||'Weg '+selected.way).slice(0,25)
-    c.font='800 13px Manrope,sans-serif'
+    c.font='800 13px Archivo,sans-serif'
     const l=Math.min(w-12,Math.ceil(c.measureText(label).width)+24),u=Math.max(6,Math.min(w-6-l,x-l/2))
     const v=y-46<top?y+18:y-46
     c.fillStyle='#061521';c.strokeStyle=color();c.lineWidth=1

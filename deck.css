@@ -4,7 +4,7 @@
 .deck .dk-bar,.deck .dk-heading,.deck .dk-legend,.deck .dk-turn{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .deck .dk-bar,.deck .dk-legend,.deck .dk-turn{position:absolute;left:16px;right:16px}
 .deck .dk-bar{top:14px}
-.deck .dk-bar strong,.deck .dk-heading h2{font:700 clamp(21px,2.1vw,30px)/1.1 Barlow,sans-serif;letter-spacing:-.02em;margin:0}
+.deck .dk-bar strong,.deck .dk-heading h2{font:700 clamp(21px,2.1vw,30px)/1.1 Archivo,sans-serif;letter-spacing:-.02em;margin:0}
 .deck .dk-bar strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .deck .dk-legend{bottom:16px;justify-content:flex-start;gap:20px;font-size:12px;font-weight:600}
 .deck .dk-legend span{display:inline-flex;align-items:center;gap:6px}
@@ -24,7 +24,7 @@
 .deck .dk-sub,.deck .dk-info p,.deck #deck-check{font-size:12px;line-height:1.55;color:var(--muted);margin:8px 0 14px}
 .deck .dk-figures{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);padding-top:12px;gap:10px}
 .deck .dk-figures small{color:var(--muted);font-size:12px}
-.deck .dk-figures strong{display:block;font:700 26px/1.26 Barlow,sans-serif;font-variant-numeric:tabular-nums}
+.deck .dk-figures strong{display:block;font:700 26px/1.26 Archivo,sans-serif;font-variant-numeric:tabular-nums}
 .deck #deck-status{font-size:12px;margin:6px 0 9px}
 .deck #deck-apply{color:var(--mint);width:100%;margin-top:7px}
 .deck .dk-sliders{display:grid;gap:5px;margin-top:16px}

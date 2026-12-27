@@ -110,7 +110,7 @@ function paint(c,base,site,sim,selected){
     const px=cx+u*scale,py=cy+v*scale
     dot(c,px,py,14,i===selected?orange:'#435868')
     dot(c,px,py,12,i===selected?'#4a321f':'#101c29')
-    c.font='700 14px Barlow, sans-serif';c.textAlign='center';c.textBaseline='middle'
+    c.font='700 14px Archivo, sans-serif';c.textAlign='center';c.textBaseline='middle'
     c.fillStyle=i===selected?orange:'#eef4fa';c.fillText(alpha(i),px,py)
   }
   const g=c.createLinearGradient(0,0,0,h)

@@ -192,7 +192,7 @@ export function diorama(canvas,overlay,net,seek){
     if(x>-2&&x<w+2&&y>0&&y<h){
       const label=marker==='fail'?'Fehler':marker==='split'?'Teilung':marker==='ok'?'Geprüft':'Station'
       const title=label+'  ·  '+current.toLocaleString('de-DE',{maximumFractionDigits:1})+' m'
-      c.font='800 12px Manrope, sans-serif'
+      c.font='800 12px Archivo, sans-serif'
       const b=c.measureText(title).width+26
       const top=y>154?Math.max(112,y-78):y+32
       const limit=top<Math.max(201,h*.05+192)?w-67:w-9
