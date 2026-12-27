@@ -67,8 +67,9 @@ export function course(route,width=6,gap=false,surface=null){
     if(cut)missing=[missing?.[0]??a[3],b[3]]
   }
   const cast=rayIndex(triangles)
-  function contact(car){
-    const {x,y,yaw}=pose(route,car)
+  // The driving scene is defined in road coordinates. The autonomous pilot
+  // supplies its measured world pose directly, without a lossy round trip.
+  function contact(car,{x,y,yaw}=pose(route,car)){
     const sin=Math.sin(yaw),cos=Math.cos(yaw)
     return wheels.map((_,i)=>{
       const ax=i%2?.8:-.8,ay=i<2?1.32:-1.32

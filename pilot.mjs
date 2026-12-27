@@ -27,13 +27,13 @@ function project(route,x,y,prior){
 }
 
 // Pure pursuit at the rear axle, rate-limited bicycle steering and bounded grip.
-// The car evolves freely in XY. Projecting it on the road only supplies feedback
-// and the local contact pose for the workshop's fixed four-wheel test.
+// The car evolves freely in XY. Use the projection for steering and reference
+// stations only. A smoothed road normal cannot reconstruct the driven centre.
 export function pilot(track,{wet=false,limit=50}={}){
   const {route,length,width}=track
   if(length<4)throw Error('Für den Testfahrer mindestens 4 m wählen.')
   if(!Number.isFinite(limit)||limit<10||limit>100)throw Error('Tempo zwischen 10 und 100 km/h wählen.')
-  // Keep the wheels 40 cm inside each open end while mounting and finishing.
+  // Nominal axle clearance on a straight. Check all referenced wheels on the finish tick.
   const [x0,y0]=routeAt(route,.4)
   const [a,b]=routeAt(route,base+.4)
   let yaw=Math.atan2(a-x0,b-y0),x=x0,y=y0,v=0,steer=0
@@ -45,9 +45,10 @@ export function pilot(track,{wet=false,limit=50}={}){
   let tick=0
   for(;tick<=maxTicks;tick++){
     const time=round(tick*dt),sin=Math.sin(yaw),cos=Math.cos(yaw)
-    center=project(route,x+base*sin/2,y+base*cos/2,center)
+    const body={x:x+base*sin/2,y:y+base*cos/2,yaw}
+    center=project(route,body.x,body.y,center)
     const car={s:center.s,offset:center.offset,angle:angle(yaw-center.yaw)}
-    const hits=track.contact(car)
+    const hits=track.contact(car,body)
     checks+=hits.filter(h=>h.reference!==null).length
     const missing=hits.map((h,i)=>h.code?wheels[i]:null).filter(Boolean)
     if(missing.length)badTicks++
@@ -80,7 +81,7 @@ export function pilot(track,{wet=false,limit=50}={}){
       event.until=time;event.endS=round(center.s)
       hits.forEach((h,i)=>{if(h.code===code&&!event.wheels.includes(wheels[i]))event.wheels.push(wheels[i])})
     }
-    if(tick%2===0||changed||finished||stop)samples.push([time,center.s,x+sin*base/2,y+cos*base/2,
+    if(tick%2===0||changed||finished||stop)samples.push([time,center.s,body.x,body.y,
       yaw,v*3.6,desired*3.6,steer*180/Math.PI,center.offset,brake,missing.length].map(round))
     if(finished||stop)break
     steer+=clamp(clamp(demand,-steerLimit,steerLimit)-steer,-1.7*dt,1.7*dt)

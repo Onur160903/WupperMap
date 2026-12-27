@@ -5,8 +5,10 @@ import {gunzipSync as gz} from 'node:zlib'
 import {decode} from './network.mjs'
 import {unpackRelease} from './release-core.mjs'
 import {roadGLB} from './road-glb.mjs'
-import {fromGeo,geo} from './draft.mjs'
-import {course} from './trial.mjs'
+import {fromGeo,geo,inspectDraft,roundPoint,surroundings} from './draft.mjs'
+import {course,pose} from './trial.mjs'
+import {intersect} from './surface.mjs'
+import {pilot} from './pilot.mjs'
 import {batch,repairEngine,bundle,report,readSurface,drives,crossesBorder,staticGate,steepMeters} from './repair-core.mjs'
 
 const read=f=>fs(new URL(f,import.meta.url))
@@ -18,11 +20,55 @@ const index=JSON.parse(read('repairs.json'))
 const engine=repairEngine(net)
 const example=engine.inspect({way:35111852})
 
+test('the last front-right probe uses the driven centre on the decoded end triangle',()=>{
+  const item=engine.inspect({way:92881194})
+  const {analysis:a}=item.results.find(r=>r.key==='reduce')
+  const {triangles}=readSurface(roadGLB(a,item.name).buffer,a)
+  const track=course(a.route,a.plan.width,false,triangles)
+  const run=pilot(track,{limit:30})
+  const [time,s,x,y,yaw]=run.samples.at(-1)
+  assert.deepEqual([time,s,run.finished,run.checks],[18.8,150.6899,true,1508])
+
+  // Repeat the old projection on exactly the same trajectory, including the final tick.
+  let last
+  const projected=pilot({...track,contact(car){
+    last=car
+    return track.contact(car)
+  }},{limit:30})
+  assert.deepEqual(projected.events.map(e=>[e.code,e.s,e.wheels]),[['MISS',s,['VR']]])
+  assert.equal(projected.checks,run.checks)
+  const station=last.s+1.32*Math.cos(last.angle)-.8*Math.sin(last.angle)
+  assert.ok(a.length-station>.026&&a.length-station<.028)
+
+  // Independent check from the rounded recording. Positive distances are inside.
+  const tri=triangles.at(-1),[,b,c]=tri
+  function frontRight({x,y,yaw}){
+    const u=x+.8*Math.cos(yaw)+1.32*Math.sin(yaw)
+    const v=y-.8*Math.sin(yaw)+1.32*Math.cos(yaw)
+    const dx=c[0]-b[0],dy=c[1]-b[1]
+    return {margin:(dx*(v-b[1])-dy*(u-b[0]))/Math.hypot(dx,dy),hit:intersect(u,v,tri)}
+  }
+  const old=frontRight(pose(a.route,last)),actual=frontRight({x,y,yaw})
+  assert.ok(old.margin<-.008&&old.margin>-.010&&old.hit===null)
+  assert.ok(actual.margin>.022&&actual.margin<.024&&Math.abs(actual.hit-248.3163)<.0001)
+  assert.equal(run.status,'pass')
+
+  // Do not turn a real hole at the finish into a pass.
+  const cut=pilot(course(a.route,a.plan.width,false,triangles.slice(0,-1)),{limit:30})
+  assert.equal(cut.status,'fail')
+  assert.equal(cut.checks,run.checks)
+  assert.ok(cut.events.some(e=>e.code==='MISS'&&e.endS===s&&e.wheels.includes('VR')))
+})
+
 test('recompute every critical single way and compare the public index and mobile counts',()=>{
-  const ready=index.rows.filter(r=>r[7]).map(r=>r[0])
-  const prior=[24696860,25122512,35111852,41727105,95110031,121812709,136273503,140938645,
-    154017866,154906377,203607731,239789914,385498469,758034726,773783495,823701695,847569506,1169669196]
-  assert.deepEqual(ready,[...prior,139513886,264154496,301619426,500728235].sort((a,b)=>a-b))
+  assert.deepEqual(index.rows.filter(r=>r[7]).map(r=>[r[0],r[7]]),[
+    [24696860,'sweep'],[25122512,'reduce'],[27291135,'fine'],[35111852,'opening'],
+    [41727105,'sweep'],[92881194,'reduce'],[95110031,'broad'],[121812709,'medium'],
+    [136273503,'spline'],[139513886,'refine-local-3-w'],[140938645,'corner'],[154017866,'spline'],
+    [203607731,'reduce'],[239789914,'reduce'],[264154496,'refine-anchor-2-w'],[385498469,'radii'],
+    [500728235,'anchor'],[758034726,'spline'],[773783495,'local'],[823701695,'medium'],
+    [847569506,'local'],[977768429,'sweep'],[1169669196,'reduce']
+  ])
   let progress=0
   const result=batch(net,city,(i,n)=>{assert.equal(n,169);assert.equal(i,++progress)})
   assert.equal(progress,169)
@@ -33,7 +79,7 @@ test('recompute every critical single way and compare the public index and mobil
 })
 
 test('only a new full pass unlocks a refinement, and the original failed run remains visible',()=>{
-  for(const way of [139513886,264154496,301619426,500728235]){
+  for(const way of [139513886,264154496]){
     const item=engine.inspect({way}),w=item.winner
     const parent=item.results.find(o=>o.key===w.refinedFrom)
     assert.equal(parent.clean,11)
@@ -45,11 +91,36 @@ test('only a new full pass unlocks a refinement, and the original failed run rem
     assert.equal(deltas.length,1)
     assert.ok(Math.abs(deltas[0]-.1)<1e-8)
   }
-  const unresolved=engine.inspect({way:92881194})
-  assert.equal(unresolved.winner,null)
-  assert.ok(unresolved.results.some(r=>r.refinedFrom))
-  assert.throws(()=>bundle(unresolved),/Keine geprüfte/)
   assert.ok(example.results.every(r=>!r.refinedFrom))
+})
+
+test('newly clear roads and the simpler Obere Rutenbeck draft pass on their exported triangles',()=>{
+  for(const way of [27291135,92881194,977768429,500728235]){
+    const {winner:w,name}=engine.inspect({way})
+    const runs=drives(w.analysis,readSurface(roadGLB(w.analysis,name).buffer,w.analysis).triangles)
+    assert.equal(runs.filter(r=>r.finished&&r.status==='pass').length,12)
+    assert.deepEqual(runs,w.runs)
+  }
+})
+
+test('replay superseded drafts even when the parent no longer qualifies for refinement',()=>{
+  const context=surroundings(net)
+  for(const [way,key,south,misses] of [
+    [154906377,'anchor',null,[28.6565,28.6565,28.7524]],
+    [301619426,'transition',1,[53.0272,53.0272]],
+    [500728235,'anchor',6,[]]
+  ]){
+    const item=engine.inspect({way})
+    const {draft}=item.results.find(o=>o.key===key)
+    const points=draft.points.map(([x,y,z],i)=>roundPoint([x,y-(i===south ? .1 : 0),z]))
+    const a=inspectDraft(net,{...draft,points},context)
+    const runs=drives(a,readSurface(roadGLB(a,item.name).buffer,a).triangles)
+    assert.deepEqual(runs.filter(r=>r.status!=='pass').map(r=>r.first),misses.map(s=>({code:'MISS',s})))
+    if(misses.length){
+      assert.equal(item.winner,null)
+      assert.throws(()=>bundle(item),/Keine geprüfte/)
+    }else assert.equal(item.winner.key,'anchor')
+  }
 })
 
 test('a corner cut that removes a shared node never reaches driving or export',()=>{
