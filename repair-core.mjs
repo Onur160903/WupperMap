@@ -167,7 +167,7 @@ export function repairEngine(net){
     const shown=winner??[...results].sort((a,b)=>bySeverity[a.stage]-bySeverity[b.stage]||(b.clean??0)-(a.clean??0))[0]??null
     return {way:row.way,name:base.name,s,base,locked,original,baseline,results,winner,shown}
   }
-  return {inspect}
+  return {inspect,context}
 }
 
 export function brief(item){
