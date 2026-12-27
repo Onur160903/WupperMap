@@ -1,3 +1,4 @@
+import {exportSurface} from './radflaeche.mjs'
 import {loadCity} from './network.mjs'
 import {comparison} from './fahrphysik.mjs'
 import {compareHeights} from './radmessung.mjs'
@@ -14,15 +15,25 @@ const way=Number(q.get('way')||35111852)
 const wet=q.get('weather')==='wet', limit=Number(q.get('limit')||30)
 
 function show(net){
-  const {drives,pair,runs,plans,after,focus}=comparison(net,{way,wet,limit,v:q.get('v')})
+  const same=q.get('same')==='1'
+  const {drives,pair,runs,plans,after,focus,offset}=comparison(net,{way,wet,limit,same,v:q.get('v')})
   const name=net.roads.find(r=>r[2]===way)[0]||'OSM '+way
   text('street',name)
   document.title=name+' · Fahrphysik · WupperMap'
   const start=drives[0].first<0?'Mitte der Aufnahme':'Erster Stopp'
   const gap=Math.abs(pair[0].s-pair[1].s)
   text('scenario',start+' bei '+fmt(pair[0].s)+' m · Ziel '+limit+' km/h · '+(wet?'Nass':'Trocken')+
-    '. Beide Autos starten mit der jeweiligen Geschwindigkeit und Lenkung aus dem Radcheck.'+
+    (same?'. Beide Autos starten mit identischer Position, Geschwindigkeit und Lenkung.':
+      '. Jedes Auto startet mit der Geschwindigkeit und Lenkung seiner Fahrt.')+
     (gap>=1?' Achtung, die Startstellen liegen '+fmt(gap)+' Streckenmeter auseinander.':''))
+  const modeURL=new URL(location.href)
+  modeURL.searchParams.delete('same')
+  $('driver').href=modeURL
+  modeURL.searchParams.set('same','1')
+  $('fixed').href=modeURL
+  $(same?'fixed':'driver').setAttribute('aria-current','page')
+  text('offset',same?'Nur die Fahrbahn wechselt. Der Start bleibt auf der alten Fahrlinie.':
+    'Die Startpunkte liegen in der Draufsicht '+fmt(offset)+' m auseinander.')
   $('back').href='radcheck.html?'+new URLSearchParams({way,limit,weather:wet?'wet':'dry',v:after.key})
   $('area').href='gebiet.html?'+new URLSearchParams({way,n:100,limit,weather:wet?'wet':'dry'})
   let tick=0,wheel=focus,animation
@@ -87,10 +98,12 @@ function show(net){
     animation=requestAnimationFrame(step)
   }
   $('seek').oninput=()=>{tick=Number($('seek').value);stop();draw()}
-  for(const [i,id] of ['before','after'].entries())$(id).onclick=()=>{
+  for(const [i,id] of ['before','after','mesh0','mesh1'].entries())$(id).onclick=()=>{
+    const side=i%2,plan=plans[side]
+    const payload=i<2?plan:exportSurface(drives[side].track,plan)
     const link=document.createElement('a')
-    link.href=URL.createObjectURL(new Blob([JSON.stringify(plans[i])],{type:'application/json'}))
-    link.download='messplan-'+way+'-'+plans[i].variant+'.json'
+    link.href=URL.createObjectURL(new Blob([JSON.stringify(payload)],{type:'application/json'}))
+    link.download=(i<2?'messplan-':'flaeche-')+way+'-'+plan.variant+'-'+plan.start+'.json'
     link.click()
     setTimeout(()=>URL.revokeObjectURL(link.href),30000)
   }

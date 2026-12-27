@@ -35,6 +35,20 @@ test('free vehicle starts exactly at Hipkendahl and reacts to the revised road',
   assert.deepEqual(roll({...drives[1].track,triangles:[]},pair[1])[0].hits.map(h=>h.height),[null,null,null,null])
 })
 
+test('hold pose, steering, speed and suspension height fixed across road surfaces',()=>{
+  const fixed=comparison(net,{same:true})
+  assert.equal(fixed.offset.toFixed(2),'1.61')
+  assert.deepEqual(fixed.pair[1],fixed.pair[0])
+  assert.deepEqual(fixed.plans[1].probes.slice(0,4),fixed.plans[0].probes.slice(0,4))
+  assert.deepEqual(counts(fixed.runs[0]),counts(runs[0]))
+  const revised=counts(fixed.runs[1])
+  assert.equal(revised[0],2)
+  assert.equal(revised.filter(n=>n===4).length,16)
+  assert.equal(revised.reduce((a,b)=>a+b),99)
+  assert.throws(()=>compareHeights(plans[0],runs[0],{schema:'wuppermap/contacts/1',
+    plan:fixed.plans[0],heights:fixed.runs[0].flatMap(f=>f.hits.map(h=>h.height))}),/Variante/)
+})
+
 test('replay on separate road colliders matches even the tilted rays, ignoring non-road layers',async()=>{
   for(const [side,{track}] of drives.entries()){
     const world=collisionWorld(track.triangles,track.route[0])

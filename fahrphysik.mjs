@@ -60,7 +60,7 @@ export function roll(track, f, wet=false) {
   return samples
 }
 
-export function comparison(net,{way=35111852,v,limit=30,wet=false}={}){
+export function comparison(net,{way=35111852,v,limit=30,wet=false,same=false}={}){
   if(![30,50,70].includes(limit)||typeof wet!=='boolean')throw Error('Tempo oder Wetter ungültig.')
   const {before,options}=prepareStreet(net,way)
   const choices=[...options,...[7,8,5].map(width=>({...before,width,key:'width'+width,
@@ -70,15 +70,17 @@ export function comparison(net,{way=35111852,v,limit=30,wet=false}={}){
   const drives=[before,after].map(o=>recordDrive(o.route,{...o,limit,wet}))
   const a=drives[0], first=a.first>=0?a.first:Math.floor(a.frames.length/2)
   const pair=[a.frames[first],drives[1].frames[frameNear(drives[1],a.frames[first].s)]]
+  const offset=Math.hypot(pair[0].x-pair[1].x,pair[0].y-pair[1].y)
+  if(same)pair[1]=pair[0]
   const focus=pair[0].hits.findIndex(h=>h.code)
   const runs=drives.map((d,i)=>roll(d.track,pair[i],wet))
   const plans=runs.map((r,i)=>{
     const origin=drives[i].track.route[0]
-    return {schema:'wuppermap/wheels/1',way,variant:i?after.key:'original',limit,wet,
+    return {schema:'wuppermap/wheels/1',way,variant:i?after.key:'original',limit,wet,start:same?'fixed':'driver',
       origin:[360000+origin[0],5668000+origin[1],origin[2]],
       station:pair[i].s,axes:'east,north,up',probes:r.flatMap((f,t)=>f.hits.map((h,j)=>({
         tick:t,wheel:wheels[j],x:h.x,y:h.y,top:h.top,endX:h.endX,endY:h.endY,bottom:h.bottom
       })))}
   })
-  return {drives,pair,runs,plans,after,focus:focus<0?1:focus}
+  return {drives,pair,runs,plans,after,offset,focus:focus<0?1:focus}
 }

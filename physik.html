@@ -21,6 +21,11 @@
     <div><b>Fahrphysik · Cannon</b><h1 id="street"></h1></div>
     <p id="scenario"></p>
   </div>
+  <nav class="modes" aria-label="Startposition">
+    <a id="driver">Eigene Fahrlinien</a>
+    <a id="fixed">Gleicher Start</a>
+    <p id="offset"></p>
+  </nav>
   <div class="lanes">
     <section>
       <h2>Vorher <span id="count0"></span></h2>
@@ -47,9 +52,10 @@
   <p class="note">Cannon lässt das Auto auf jeder Fahrbahn eine Viertelsekunde frei rollen. Jeder Balken steht für einen Messzeitpunkt. Ein Kreuz bedeutet, dass der Messstrahl des Rads keine Fahrfläche trifft. Die Messungen stammen aus einer eigenen Testszene. Die Gegenprobe im Spiel steht aus.</p>
   <details id="bridge">
     <summary>Mit der eigenen Spielszene vergleichen</summary>
-    <p>Wähle die passende Fahrbahn und lade den Messplan. Prüfe die 124 Strahlen in der geladenen Szene mit dem <a href="https://github.com/Onur160903/WupperMap/blob/main/PHYSIK.md">Adapter</a>. Öffne anschließend die Ergebnisdatei hier. Sie bleibt im Browser.</p>
+    <p>Wähle die passende Fahrbahn und lade den Messplan. Prüfe die 124 Strahlen in der geladenen Szene mit dem <a href="https://github.com/Onur160903/WupperMap/blob/main/PHYSIK.md">Adapter</a>. Für eine Diagnoseszene kannst du auch die beiden Flächen mit allen Geometriefehlern laden. Öffne anschließend die Ergebnisdatei hier. Sie bleibt im Browser.</p>
     <div class="actions">
       <button id="before">Plan vorher</button><button id="after">Plan nachher</button>
+      <button id="mesh0">Fläche vorher</button><button id="mesh1">Fläche nachher</button>
       <label>Messung öffnen <input id="file" type="file" accept=".json,application/json"></label>
     </div>
     <p id="result" role="status"></p><button id="jump" hidden>Erste Abweichung zeigen</button>

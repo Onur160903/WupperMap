@@ -5,7 +5,7 @@ const wheels=['VL','VR','HL','HR']
 function validate(plan){
   if(plan?.schema!=='wuppermap/wheels/1'||plan.axes!=='east,north,up'||
     !Number.isSafeInteger(plan.way)||plan.way<1||typeof plan.variant!=='string'||
-    ![30,50,70].includes(plan.limit)||typeof plan.wet!=='boolean'||!Number.isFinite(plan.station)||
+    ![30,50,70].includes(plan.limit)||typeof plan.wet!=='boolean'||!['fixed','driver'].includes(plan.start)||!Number.isFinite(plan.station)||
     !Array.isArray(plan.origin)||plan.origin.length!==3||!plan.origin.every(Number.isFinite)||
     !Array.isArray(plan.probes)||plan.probes.length!==124)throw Error('Ungültiger Messplan.')
   for(const [i,p] of plan.probes.entries()){
@@ -36,7 +36,7 @@ export function compareHeights(expected,run,file){
   const actual=file.plan
   validate(actual)
   const near=(a,b)=>Math.abs(a-b)<.00001
-  if(['way','variant','limit','wet'].some(k=>actual[k]!==expected[k])||!near(actual.station,expected.station)||
+  if(['way','variant','limit','wet','start'].some(k=>actual[k]!==expected[k])||!near(actual.station,expected.station)||
     !actual.origin.every((v,i)=>near(v,expected.origin[i])))throw Error('Straße, Variante oder Fahrt stimmt nicht überein.')
   const changes=[]
   for(const [i,p] of actual.probes.entries()){
