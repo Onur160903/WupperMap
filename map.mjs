@@ -36,6 +36,10 @@ $('info').onclick = () => $('about').showModal()
 try {
   const params=new URLSearchParams(location.search)
   if(params.has('way')){
+    // Imported lines have no matching road in the city used for free driving.
+    const way=Number(params.get('way')),from=Number(params.get('from'))
+    if(way>0)$('free').href='freifahrt.html?'+new URLSearchParams(from>0?{from,way}:{way})
+    else $('free').hidden=true
     $('load').textContent='Stadtmodell und Gelände werden geladen …'
     let net=await loadCity(true)
     if(params.get('way')==='-1'){

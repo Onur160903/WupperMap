@@ -9,15 +9,19 @@ header .icon,#info{background:#0b1528cc;border:1px solid #d5e0ff36;backdrop-filt
 #volume{display:block;width:100%;margin:12px 0;accent-color:var(--amber)}
 #studio{display:grid;place-items:center;width:46px;height:46px;background:#10292fe8;border:1px solid #78e6d380;border-radius:15px;color:#78e6d3}
 #studio:hover{background:#1b454f}
-#drive{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;pointer-events:auto;background:linear-gradient(115deg,#ffd391,#ff9b48);color:#19130f;border-radius:60px;height:52px;padding:0 23px;text-decoration:none;font-size:15px;font-weight:700;box-shadow:0 5px 25px #ff8a2c30}
-#drive:hover{background:#ffcb84}
-body.riding #drive{display:none}
-body:not(.riding) #play{background:#101a2be0;color:var(--ink);box-shadow:none;border:var(--rim)}
-body:not(.riding) #play:hover{background:#263755}
-@media(min-width:761px) and (max-width:1060px){.actions{gap:7px}.actions button,#drive{padding:0 12px;font-size:14px}.actions #audit{width:48px}#audit span{display:none}}
-@media(max-width:760px){#drive{flex:1.15;height:47px;font-size:14px;gap:6px;padding:0 7px}.actions #audit{flex:0 0 46px;padding:0}#audit span{display:none}}
-@media(max-width:370px){#drive{font-size:12px;padding:0 6px;gap:4px}#play svg{display:none}.actions #audit{flex-basis:42px}}
-@media(max-height:500px){#drive{height:44px;font-size:13px;padding:0 10px}.actions button{height:44px}}
+.actions a{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;pointer-events:auto;color:#19130f;height:52px;padding:0 20px;text-decoration:none;font-size:15px}
+body.riding .actions a{display:none}
+body:not(.riding) #play,.actions #drive{background:#101a2be0;color:var(--ink);box-shadow:none;border:var(--rim)}
+body:not(.riding) #play:hover,.actions #drive:hover{background:#263755}
+@media(min-width:761px) and (max-width:1060px){.actions{gap:7px}.actions button,.actions a{padding:0 10px;font-size:14px}.actions #audit{width:48px}#audit span{display:none}}
+@media(max-width:760px){.actions a{flex:auto;height:47px;font-size:14px;gap:6px;padding:0 7px}.actions #audit{flex:0 0 46px;padding:0}#audit span{display:none}}
+@media(max-height:500px){.actions a,.actions button{height:44px}}
+@media(max-width:465px),(orientation:landscape) and (max-height:559px) and (max-width:850px){
+  .actions{gap:6px}
+  .actions a{font-size:13px;padding:0 6px;gap:4px}
+  .actions #audit,body:not(.riding) .actions #play{flex:0 0 44px;padding:0}
+  body:not(.riding) #play span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+}
 @media(max-height:700px){nav{grid-template-columns:repeat(2,46px);align-items:start}}
 @media(max-height:500px){#studio{width:40px;height:37px}}
 #parts{top:86px}
@@ -74,4 +78,9 @@ body.riding .actions{margin-top:14px}
   .profile{padding:8px 11px}
   body.riding .title{display:block}
   body.riding .actions{margin-top:8px}
+}
+@media(orientation:landscape) and (max-height:350px){
+  nav{grid-template-columns:repeat(3,40px)}
+  nav .group{grid-column:3;grid-row:1/3}
+  .profile .row{font-size:11px}
 }

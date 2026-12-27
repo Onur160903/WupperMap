@@ -1,5 +1,13 @@
 # WupperMap validation · 2026-12-27
 
+## Free drive · 27 December 2026
+
+- [Free drive](./FREIFAHRT.md) covers 17,603 ways and 77,336 road segments. All 2,038 named search results have a clear starting pose. The city has 108,319 mapped building footprints and 7,036 generated barrier segments. These are test barriers. Traffic rules, separate bridge decks and tunnel levels are outside this model.
+- The left turn from Westkotter Straße stops in Wuppermannstraße after 693 steps at 90 Hz, 53.56 m on the road with zero impacts. The day demos hit building 28168 at 25 km/h and barrier 4702 at 26 km/h. Moving the brake onset 18 steps earlier still results in contact. At 45 steps earlier, both stop clear after 3.30 m and 1.02 m respectively. The original recording survives the comparison.
+- Local verification passed 251 Node tests, including 40 free drive tests, 22 Python tests, 251 demo checks and the city repair consistency check. The separate city baseline stayed at 340 failed sections in 17,406,793 wheel probes, with zero new failures.
+- Chrome exercised steering by keyboard and simulated touch, map search, directions, sharing, camera changes, impact replay, braking variants, recovery and local JSON export. WebGL at 1280 and 390 px and the 320 px 2D fallback passed. The previous wheel-gap drive also passed at 1366, 360 and 320 px. Physical phone performance and the target game vehicle are unverified.
+- Next comparison: measure straight braking and one steering change at matched speeds in the target game. Compare positions, heading, steering angle and per-wheel contact against a fixed time base. Free drive uses a planar model with tyre forces and sprung body motion. The existing wheel-gap experiment remains separate.
+
 ## Fahrwelt · 27 December 2026
 
 - [3D drive](./FAHRWELT.md) on 1,105 m of Westkotter Straße with seven mapped junction locations. At 70.34 m in the dry test the front right misses. On the closed surface the same pose produces four hits. The 90 Hz test stopped at the same tick with four different display rates. Chrome repeated the switch in WebGL at 1366 and 360 px and in the 2D view at 320 px. A fresh closed run passed 90 m in all three views.

@@ -3,17 +3,17 @@ import {frame,pose} from './trial.mjs'
 import {rain} from './drive.mjs'
 
 const sin=Math.sin,cos=Math.cos
-export function viewFor(route,car,width,height,overhead,heading){
+export function viewFor(route,car,width,height,overhead,heading,mount){
   const narrow=width/height<1.04
   const {x,y,z,grade}=car
   const speed=car.v/35
   const yaw=heading
-  const pitch=overhead?1.18:(narrow?.18:.192)-Math.atan(Math.max(-.36,Math.min(.36,grade)))*.88
+  const pitch=overhead?1.18:(mount?.pitch??(narrow?.18:.192))-Math.atan(Math.max(-.36,Math.min(.36,grade)))*.88
   const forward=[sin(yaw)*cos(pitch),cos(yaw)*cos(pitch),-sin(pitch)]
   const right=[cos(yaw),-sin(yaw),0]
   const up=[sin(yaw)*sin(pitch),cos(yaw)*sin(pitch),cos(pitch)]
-  const range=overhead?6:(narrow?10.3:9.9)+speed*1.3
-  const rise=overhead?39:(narrow?3.89:3.68)+speed*.48
+  const range=mount?.range??(overhead?6:(narrow?10.3:9.9)+speed*1.3)
+  const rise=mount?.rise??(overhead?39:(narrow?3.89:3.68)+speed*.48)
   const eye=[x-range*sin(yaw),y-range*cos(yaw),z+.84+rise-(overhead?0:range*Math.max(-.28,Math.min(.28,grade)))]
   const lensY=(narrow?1.28:height<540?1.44:1.75)-speed*.13
   const lens=[lensY*height/width,lensY]

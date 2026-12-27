@@ -139,11 +139,28 @@ function init(net,report,tracks){
     showSpots()
   }
   function queue(){if(!queued){queued=true;requestAnimationFrame(draw)}}
+  // Fit the whole line either above or beside the action panel, including
+  // on phones where the four actions take two rows or the viewport rotates.
+  function frameSelection(){
+    const points=ids.map(i=>xy(net,i))
+    const xs=points.map(p=>p[0]),ys=points.map(p=>p[1])
+    const loX=Math.min(...xs),hiX=Math.max(...xs),loY=Math.min(...ys),hiY=Math.max(...ys)
+    const panel=$('choice'),finder=query.closest('.finder')
+    const top=finder.offsetTop+finder.offsetHeight,right=$('fit').parentElement.offsetLeft
+    const scale=(w,h)=>Math.min((w-32)/Math.max(1,hiX-loX),(h-32)/Math.max(1,hiY-loY))
+    const side=panel.offsetLeft+panel.offsetWidth
+    const beside=scale(right-side,H-36-top)>scale(right,panel.offsetTop-top)
+    const left=beside?side:0,bottom=beside?H-36:panel.offsetTop
+    z=Math.max(fit(),Math.min(2,scale(right-left,bottom-top)))
+    x=(loX+hiX)/2+(W/2-(left+right)/2)/z
+    y=(loY+hiY)/2+((top+bottom)/2-H*.46)/z
+  }
   function resize(){
     W=c.clientWidth;H=c.clientHeight
     const d=Math.min(2,devicePixelRatio||1)
     c.width=W*d;c.height=H*d
     if(!z)reset()
+    if(highlight)frameSelection()
     queue()
   }
   $('import').onclick=()=>$('files').showModal()
@@ -189,6 +206,8 @@ function init(net,report,tracks){
     $('start').textContent=from?'Neuer Start':'Als Start'
     $('open').hidden=!d;$('open').href='./?'+params
     $('drive').hidden=!d;$('drive').href='fahren.html?'+params
+    $('free').hidden=!d
+    $('free').href='freifahrt.html?'+new URLSearchParams(from?{from:from[2],way:w[2]}:{way:w[2]})
     // A named street may include several OSM ways. Radcheck tests one way.
     $('radcheck').hidden=!!from||ids.length!==w[4].length||d<4
     if(!$('radcheck').hidden)$('radcheck').href='radcheck.html?way='+w[2]
@@ -203,17 +222,14 @@ function init(net,report,tracks){
       $('summary').textContent=issue.lane?lanes[issue.lane]+' · '+fmt(Math.round(issue.delta*1000)/10)+' cm Höhenabweichung':'Mindestens ein Dreieck der Fahrbahn kippt um.'
     }
     highlight=null
+    list.hidden=true;query.value='';query.blur()
     if(d){
       highlight=new Path2D()
-      const a=ids.map(i=>xy(net,i))
-      trace(highlight,a.flat())
-      const xs=a.map(p=>p[0]),ys=a.map(p=>p[1])
-      x=(Math.min(...xs)+Math.max(...xs))/2;y=(Math.min(...ys)+Math.max(...ys))/2
-      z=Math.min(2,(W-148)/Math.max(1,Math.max(...xs)-Math.min(...xs)),(H-350)/Math.max(1,Math.max(...ys)-Math.min(...ys)))
-      z=Math.max(z,fit())
+      trace(highlight,ids.flatMap(i=>xy(net,i)))
+      frameSelection()
       history.replaceState(null,'','atlas.html?'+params)
     }
-    list.hidden=true;query.value='';query.blur();queue()
+    queue()
   }
   function search(){
     const term=clean(query.value)

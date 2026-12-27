@@ -106,9 +106,9 @@ body.map-home header strong{letter-spacing:-.045em;font-weight:770}
 body.map-home .deck h1{letter-spacing:-.045em;font-weight:735}
 body.map-home :is(.place,.profile .row,#part,.ends){font-family:Plex,monospace;font-weight:500;letter-spacing:0}
 body.map-home .profile{background:#101925e8}
-body.map-home .actions #drive{background:#ffb448;box-shadow:none}
+body.map-home .actions #free{background:#ffb448}
 body.map-home #headGame{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;font-size:14px;font-weight:720;color:#111923;background:#ffb448;text-decoration:none}
-body.map-home #headGame:hover,body.map-home .actions #drive:hover{background:#ffcf77}
+body.map-home #headGame:hover,body.map-home .actions #free:hover{background:#ffcf77}
 body.map-home #headGame svg{width:20px;height:20px}
 @media(max-width:1300px){body.map-home header .git:not(#browse){display:none}}
 @media(max-width:1000px){body.map-home #headGame{padding-inline:10px}body.map-home header #headQA span{display:none}}

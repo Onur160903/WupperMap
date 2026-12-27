@@ -1,6 +1,20 @@
 # WupperMap
 
-[**Drive the 3D demo**](https://onur160903.github.io/WupperMap/fahrwelt.html?gap=1) · [Watch the two runs and get the test kit](https://github.com/Onur160903/WupperMap/releases/tag/v0.5.0) · [Anleitung auf Deutsch](./FAHRWELT.md)
+[**Drive through Wuppertal**](https://onur160903.github.io/WupperMap/freifahrt.html) · [Watch the left turn](https://onur160903.github.io/WupperMap/freifahrt.html?demo=abbiegen) · [Anleitung auf Deutsch](./FREIFAHRT.md)
+
+[![The orange test car approaching the left exit into Wuppermannstraße, 32 m ahead](./freifahrt.jpg)](https://onur160903.github.io/WupperMap/freifahrt.html)
+
+Drive with **W A S D** or the arrow keys. Press **M**, search for a street, then choose **Hier starten** to start there or **Als Ziel** to get directions. The car can turn freely, reverse, leave the road and collide with building footprints and generated guardrails. **R** brings you back to a clear stretch of road.
+
+**Would earlier braking have helped?** Open the [wall test](https://onur160903.github.io/WupperMap/freifahrt.html?demo=haus) or [guardrail test](https://onur160903.github.io/WupperMap/freifahrt.html?demo=leitplanke). At impact choose **0,5 s vorher bremsen**. The orange car now stops short. The dashed outline marks its original pose. Change to **0,2 s vorher bremsen** and both examples still hit. These are measurements of the test model.
+
+Try a [manual guardrail impact](https://onur160903.github.io/WupperMap/freifahrt.html?way=241095951). Hold **W + A** together until contact. Press **Esc → Kontakt in Zeitlupe** to inspect up to four seconds of driving. **Fahrt teilen** links the starting pose, destination and weather. Use **Messung als JSON** for the separate local recording.
+
+The bundled city has **2,038 searchable street names**. Streets and building footprints come from OpenStreetMap. Road widths and barriers are estimates for testing. Bridges and tunnels follow the same terrain. Directions ignore traffic rules. [Data and licences](#sources-and-rights).
+
+### Repeat the wheel experiment
+
+[**Open the controlled gap**](https://onur160903.github.io/WupperMap/fahrwelt.html?gap=1) · [Watch the two runs and get the v0.5.0 test kit](https://github.com/Onur160903/WupperMap/releases/tag/v0.5.0) · [Anleitung auf Deutsch](./FAHRWELT.md)
 
 [![Orange test car on Westkotter Straße at dusk, ready for a 1,105 m run](./fahrwelt.jpg)](https://onur160903.github.io/WupperMap/fahrwelt.html?gap=1)
 
@@ -154,7 +168,7 @@ The 1.56 km sample contains 702 triangles and three contact probes at each of 35
 <img src="./variants.png" width="30%" alt="Bend comparison with the four-metre road selected">
 </p>
 
-Select **Selbst fahren** in the viewer or **Fahren** in the atlas or workshop. Hold the accelerator to start. The steering assist follows the route. Steer to move across the surface and brake before tight bends. The forward-only simulation measures four wheel positions against a generated road mesh at 90 fixed steps per simulated second. The same test also runs without graphics.
+Select **Testfahrt** in the viewer or atlas, or **Fahren** in the workshop. Hold the accelerator to start. The steering assist follows the route. Steer to move across the surface and brake before tight bends. The forward-only simulation measures four wheel positions against a generated road mesh at 90 fixed steps per simulated second. The same test also runs without graphics.
 
 | Action | Keyboard | Touch |
 | --- | --- | --- |
@@ -284,11 +298,11 @@ From the repository root, start a local server with Python 3.10 or later.
 python -m http.server 8080 --bind 127.0.0.1
 ```
 
-Open [localhost:8080](http://127.0.0.1:8080/). The shipped snapshot works without downloading any source data.
+Open [free drive](http://127.0.0.1:8080/freifahrt.html) or the [road viewer](http://127.0.0.1:8080/). The shipped snapshot works without downloading any source data.
 
 ### Verify
 
-Run the offline checks with Python and Node.js 20 or later.
+Run the offline checks with Python and Node.js 20 or later. The [free drive checks](./FREIFAHRT.md#lokal-prüfen) also include a browser run with Node Playwright and Chromium.
 
 ```sh
 python -B -m unittest -v
