@@ -176,6 +176,7 @@ function render(){
   if(variant)query.set('v',variant)
   history.replaceState(null,'','?'+query+'&vehicle='+vehicle)
   $('rad').href='radcheck.html?'+query
+  $('atlas').href='spieltest.html?'+(c?.runs?query:new URLSearchParams({way,limit,weather:wet?'wet':'dry'}))
   $('physics').href='physik.html?'+query+'&same=1'
   $('physics').hidden=!c?.runs
   $('rad').hidden=!!c&&!c.runs

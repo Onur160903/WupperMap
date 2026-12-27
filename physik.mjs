@@ -35,6 +35,7 @@ function show(net){
   text('offset',same?'Nur die Fahrbahn wechselt. Der Start bleibt auf der alten Fahrlinie.':
     'Die Startpunkte liegen in der Draufsicht '+fmt(offset)+' m auseinander.')
   $('back').href='radcheck.html?'+new URLSearchParams({way,limit,weather:wet?'wet':'dry',v:after.key})
+  $('spieltest').href='spieltest.html?'+new URLSearchParams({way,limit,weather:wet?'wet':'dry',v:after.key,same:same?'1':'0'})
   $('area').href='gebiet.html?'+new URLSearchParams({way,n:100,limit,weather:wet?'wet':'dry'})
   let tick=0,wheel=focus,animation
   const views=[]
