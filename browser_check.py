@@ -674,7 +674,13 @@ def check_repairs(browser,url,width,height):
             el("[data-rm="+action+"]").click()
         el("#matrix button").last.click()
         expect(el("#details")).to_contain_text("Rück · nass · 70")
+        el("#toJoin").click()
+        el("#neighbour").select_option("723123385")
+        el("#compareJoin").click()
+        expect(el("#joinStatus")).to_contain_text("Fahrbahnränder")
+        expect(el("#joinResults")).to_be_hidden()
         el("#variant").select_option("cut")
+        expect(el("#join")).to_be_hidden()
         expect(el("#why")).to_contain_text("Netzknoten")
         expect(el("#shift")).to_have_text("8,11 m")
         expect(el("#pack")).to_be_disabled()
@@ -728,9 +734,45 @@ def check_repairs(browser,url,width,height):
         expect(el("#score")).to_have_text("12 → 12 / 12")
         expect(el("#faults")).to_have_text("1 → 0")
         expect(el("#pack")).to_be_enabled()
+        el("#toJoin").click()
+        expect(el("#neighbour")).to_be_focused()
+        el("#neighbour").select_option("220840431")
+        el("#compareJoin").click()
+        expect(el("#joinStatus")).to_contain_text("194,16 m")
+        expect(el("#joinEvent")).to_contain_text("12 von 12 Fahrten mit Kontaktverlust")
+        expect(el("#joinEvent")).to_contain_text("151,49 m")
+        expect(el("#joinEvent")).to_contain_text("Vorderrad links")
+        expect(el("#planKey")).to_contain_text("Kreis")
+        original_plan=el("#joinPlan").evaluate("c=>c.toDataURL()")
+        el("#oneStrip").click()
+        expect(el("#oneStrip")).to_have_attribute("aria-pressed","true")
+        assert original_plan!=el("#joinPlan").evaluate("c=>c.toDataURL()")
+        el("#twoStrips").click()
+        assert original_plan==el("#joinPlan").evaluate("c=>c.toDataURL()")
+        expect(el("#joinIssues")).to_contain_text("Gebäude")
+        expect(el("#joinCounts td")).to_have_text(["0","0","12","3","9","0"])
+        expect(el("#pack")).to_be_enabled()
+        assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        if os.getenv("WUPPER_SHOTS"):
+            el("#join").screenshot(path=str(Path(os.environ["WUPPER_SHOTS"])/f"join-{width}.png"))
+        with p.expect_download() as job:
+            el("#joinReport").click()
+        joined=json.loads(job.value.path().read_bytes())
+        assert joined["modelOnly"] and joined["next"]["way"]==220840431
+        assert len(joined["separate"])==len(joined["continuous"])==12
+        assert all("MISS" in r["codes"] for r in joined["separate"])
+        assert parse_qs(urlsplit(p.url).query)["next"]==["220840431"]
+        p.reload()
+        expect(el("#joinEvent")).to_contain_text("151,49 m",timeout=18000)
+        el("#neighbour").select_option("37795914")
+        expect(el("#joinResults")).to_be_hidden()
+        assert "next" not in parse_qs(urlsplit(p.url).query)
+        el("#compareJoin").click()
+        expect(el("#joinStatus")).to_contain_text("463,28 m")
         p.goto(url+"reparatur.html?way=154906377&v=anchor")
         expect(el("#street")).to_have_text("Laaken",timeout=18000)
         expect(el("#score")).to_have_text("6 → 9 / 12")
+        expect(el("#toJoin")).to_be_hidden()
         expect(el("#details")).to_contain_text("28,66 m")
         expect(el("#pack")).to_be_disabled()
         expect(el("#apply")).to_be_disabled()
@@ -935,7 +977,7 @@ def main():
                      "junction.mjs","junction-view.mjs","junction.css","deck.mjs","deck-view.mjs","deck.css","observe.css",
                      "observe.mjs","observations.mjs","frames.mjs","frames.css","pulse.json","seam.mjs",
                      "bericht.html","bericht.css","bericht.mjs",
-                     "reparatur.html","reparatur.css","reparatur.mjs","repair-core.mjs","repairs.json",
+                     "reparatur.html","reparatur.css","reparatur.mjs","repair-core.mjs","repairs.json","connection.mjs",
                      "repair-map.mjs","repair-map.css","repair-worker.mjs","guard.mjs","fixes.mjs","refine.mjs",
                      "diorama.mjs","queue.mjs","queue.css","release-core.mjs","handoff.mjs",
                      "relief.json", "scene.mjs", "buildings.mjs", "surface.mjs", "road-check.mjs", "probe.mjs"):

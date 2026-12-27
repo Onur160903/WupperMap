@@ -39,6 +39,8 @@ select,input{background:#0b1724;width:100%;font-size:15px;min-height:45px;paddin
 p{font-size:13px;line-height:1.55}
 .muted,small,details p,#stats,#progress{font-size:12px;color:var(--muted)}
 #why{margin-top:10px}
+#toJoin{padding:0;border:0;background:transparent;color:var(--mint);text-decoration:underline;text-underline-offset:4px}
+#toJoin:hover{background:transparent;color:var(--ink)}
 #compareStep{width:100%;margin-top:10px;color:var(--mint);background:#123134;border-color:#337170;padding:9px 10px;line-height:1.45}
 .metrics{display:grid;grid-template-columns:1.2fr 1.15fr .85fr;border-block:1px solid var(--line);margin:18px 0;padding:14px 0;gap:7px}
 .metrics strong{display:block;font-size:26px;margin-top:3px}
@@ -57,6 +59,21 @@ p{font-size:13px;line-height:1.55}
 .actions .primary{flex:1.45;color:#182321;background:var(--mint);border:0}
 .actions .primary:not(:disabled):hover{background:#9affe8}
 #handover{margin-top:10px}
+#join{margin-top:18px;padding:17px 0 6px;border-top:1px solid var(--line);scroll-margin-top:15px}
+#join p{margin:8px 0}
+#join label{display:block;margin:13px 0 5px;font-size:13px}
+#compareJoin{margin-top:8px;width:100%;color:var(--mint);background:#123134;border-color:#337170}
+#compareJoin:hover{background:#1b4446}
+#join table{width:100%;font-size:13px;text-align:right;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#joinPlan{display:block;width:100%;height:auto;margin-top:10px;border:1px solid #35495e;border-radius:10px}
+#join .actions{gap:6px}
+#join .actions button{min-height:40px}
+#join :is(th,td){padding:7px 0;border-bottom:1px solid var(--line)}
+#join th{font-weight:650}
+#join th:first-child{text-align:left}
+#join thead{color:var(--muted);font-size:12px}
+#join td{font-weight:800}
+#joinReport{margin-top:4px;width:100%}
 .more{margin-block:10px;color:var(--mint);font-size:13px;font-weight:750}
 .more button,#batch{border:none;background:none;color:inherit;padding-inline:4px}
 details{border-top:1px solid var(--line);padding-top:14px;font-size:13px}

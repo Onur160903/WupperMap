@@ -1,6 +1,7 @@
 import {loadCity,clean} from './network.mjs'
 import {repairEngine,brief,bundle,report,steepMeters} from './repair-core.mjs'
 import {repairMap} from './repair-map.mjs'
+import {connections,compareConnection} from './connection.mjs'
 import {pilotLabels} from './pilot.mjs'
 import {geo} from './draft.mjs'
 import {critical,label} from './handoff.mjs'
@@ -14,7 +15,7 @@ const button=(text,action)=>{
 }
 const status={pass:'OK',warn:'Hinweis',fail:'Fehler'}
 const stage={ready:'Vorschlag',network:'Knoten prüfen',shape:'Form prüfen',export:'Export prüfen',drive:'Fahrt prüfen',none:'Manuell prüfen'}
-let data,rows,item,view,engine,pick,filter='all',worker,timer,consistent=false,mismatch=false
+let data,rows,item,view,engine,city,pick,filter='all',worker,timer,consistent=false,mismatch=false
 function say(s){
   $('toast').textContent=s;$('toast').hidden=false
   clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,3200)
@@ -25,10 +26,110 @@ function download(file,value){
   a.href=URL.createObjectURL(blob);a.download=file;a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),12000)
 }
-function updateURL(){
+function updateURL(next){
   const q=new URLSearchParams({way:item.way})
   if(pick)q.set('v',pick.key)
+  if(next)q.set('next',next)
   history.replaceState(null,'','?'+q)
+}
+function clearJoin(){
+  $('joinResults').hidden=true
+  $('joinReport').onclick=null
+  $('oneStrip').onclick=$('twoStrips').onclick=null
+  $('joinCounts').replaceChildren()
+  $('joinStatus').textContent=''
+  updateURL()
+}
+function prepareJoin(allowed){
+  clearJoin()
+  const options=allowed?connections(city,item):[]
+  $('toJoin').hidden=$('join').hidden=!options.length
+  $('toJoin').textContent=options.length===1?'1 Anschluss testen ↓':options.length+' Anschlüsse testen ↓'
+  $('joinFrom').textContent='Von '+item.name+' ohne Neustart über die Naht. Beide Modelle fahren dieselbe Strecke.'
+  $('neighbour').replaceChildren(...options.map(o=>{
+    const name=o.name==='OSM '+o.way?o.name:o.name+' · '+o.way
+    return new Option(name+(o.reverse?' · umgekehrt':''),o.way)
+  }))
+  if(allowed&&!options.length)$('handover').textContent+=' Kein weiterer Weg beginnt oder endet am Endknoten.'
+}
+function joinRow(text,runs){
+  const row=$('joinCounts').insertRow(),heading=document.createElement('th')
+  heading.scope='row';heading.textContent=text;row.append(heading)
+  for(const key of ['pass','warn','fail']){
+    const n=runs.filter(r=>r.status===key).length,cell=row.insertCell()
+    cell.textContent=n
+    if(n)cell.className=key
+  }
+}
+function drawJoin({x,y,radius,incoming,outgoing,continuous},miss,merged){
+  pressed($('oneStrip'),merged);pressed($('twoStrips'),!merged)
+  const canvas=$('joinPlan'),c=canvas.getContext('2d')
+  const scale=canvas.width/(2*radius),cx=canvas.width/2,cy=canvas.height/2
+  const east=u=>cx+(u-x)*scale,north=v=>cy-(v-y)*scale
+  c.fillStyle='#07111e';c.fillRect(0,0,canvas.width,canvas.height)
+  c.fillStyle='#162739'
+  for(let i=-radius;i<=radius;i++){
+    c.fillRect(cx+i*scale,0,2,canvas.height)
+    c.fillRect(0,cy+i*scale,canvas.width,2)
+  }
+  function road(triangles,color){
+    c.beginPath()
+    for(const tri of triangles){
+      c.moveTo(east(tri[0][0]),north(tri[0][1]))
+      for(const [u,v] of tri.slice(1))c.lineTo(east(u),north(v))
+      c.closePath()
+    }
+    c.fillStyle=color+'42';c.fill()
+    c.strokeStyle=color+'ac';c.lineWidth=2;c.stroke()
+  }
+  if(merged)road(continuous,'#64edcf')
+  else{road(incoming,'#64edcf');road(outgoing,'#86baff')}
+  c.fillStyle='#f2f7fc';c.fillRect(cx-6,cy-6,12,12)
+  const visible=miss&&Math.abs(east(miss.x)-cx)<cx-14&&Math.abs(north(miss.y)-cy)<cy-14
+  if(visible){
+    const u=east(miss.x),v=north(miss.y)
+    c.beginPath();c.arc(u,v,17,0,Math.PI*2)
+    c.strokeStyle='#07111e';c.lineWidth=12;c.stroke()
+    c.strokeStyle='#ff9478';c.lineWidth=7;c.stroke()
+    c.fillStyle='#ff9478';c.fillRect(u-3,v-3,6,6)
+  }
+  c.fillStyle='#07111eee';c.fillRect(16,canvas.height-72,198,56)
+  c.fillStyle='#f2f7fc';c.fillRect(32,canvas.height-46,scale,5)
+  c.font='600 32px Manrope, sans-serif';c.fillText('1 m',128,canvas.height-32)
+  const key='Quadrat · Netzknoten'+(visible?'   /   Kreis · Radmesspunkt':miss?'   /   Radmesspunkt außerhalb des Ausschnitts':'')
+  $('planKey').textContent=key
+  canvas.setAttribute('aria-label',(merged?'Durchgehende Fahrfläche':'Zwei getrennte Fahrflächen')+' am Endknoten, Norden oben. '+key)
+}
+function testJoin(){
+  clearJoin()
+  if(!consistent||!pick||pick!==item.winner)return
+  const next=Number($('neighbour').value)
+  try{
+    const result=compareConnection(city,item,next,engine.context)
+    const {separate,continuous,at,length,issues}=result
+    joinRow('Getrennt',separate)
+    joinRow('Durchgehend',continuous)
+    const lost=separate.filter(r=>r.codes.includes('MISS')).length
+    const event=separate.find(r=>r.miss)
+    const draw=merged=>drawJoin(result.plan,event?.miss,merged)
+    $('twoStrips').onclick=()=>draw(false)
+    $('oneStrip').onclick=()=>draw(true)
+    draw(false)
+    let note='Getrennte Flächen · '+lost+' von 12 Fahrten mit Kontaktverlust.'
+    if(event){
+      const {reverse,wet,limit,miss}=event
+      const wheel={VL:'Vorderrad links',VR:'Vorderrad rechts',HL:'Hinterrad links',HR:'Hinterrad rechts'}
+      note+=' '+(reverse?'Rückfahrt':'Hinfahrt')+', '+(wet?'nass':'trocken')+', '+limit+' km/h Zieltempo. '+wheel[miss.wheel]+' ohne Kontakt bei '+fmt(miss.s,2)+' m ab Fahrtbeginn.'
+    }
+    $('joinStatus').textContent=fmt(length,2)+' m Strecke · Naht bei '+fmt(at,2)+' m auf der Hinfahrt'
+    $('joinEvent').textContent=note
+    $('joinIssues').textContent=issues.length?'Streckenbefunde · '+[...new Set(issues)].map(code=>label({code})).join(', '):'Keine statischen Befunde auf der gemeinsamen Strecke.'
+    $('joinReport').onclick=()=>download('Anschluss-'+result.way+'-'+next+'.json',result)
+    $('joinResults').hidden=false
+    updateURL(next)
+  }catch(e){
+    $('joinStatus').textContent='Vergleich offen. '+e.message
+  }
 }
 function modes(name){
   for(const b of document.querySelectorAll('[data-mode]')){
@@ -113,7 +214,7 @@ function select(key){
   matrix()
   view.set(item.base,pick?.draft??null,item.locked,item.s)
   modes(pick?'both':'before')
-  updateURL()
+  prepareJoin(allowed)
 }
 function show(row,initialKey){
   const result=engine.inspect({way:row[0]})
@@ -185,13 +286,24 @@ function totalCount(){return fmt(data.totals.sections)}
 async function start(){
   const [net,index]=await Promise.all([loadCity(true),fetch('repairs.json',{cache:'no-cache'}).then(r=>r.json())])
   if(index.schema!=='wuppermap/repairs/1'||index.source!==net.meta.sources.streets||!index.rows.length)throw Error('Datenstand')
-  data=index;engine=repairEngine(net)
+  city=net;data=index;engine=repairEngine(net)
   rows=[...data.rows].sort((a,b)=>Number(b[6]==='ready')-Number(a[6]==='ready')||a[5]-b[5]||a[0]-b[0])
   $('loading').hidden=true;document.querySelector('main').hidden=false
   view=repairMap($('map'),net)
   const q=new URLSearchParams(location.search)
   const initial=rows.find(r=>r[0]===Number(q.get('way')))
   show(initial??rows.find(r=>r[0]===35111852&&r[6]==='ready')??rows[0],q.get('v'))
+  $('toJoin').onclick=()=>{$('join').scrollIntoView();$('neighbour').focus({preventScroll:true})}
+  $('neighbour').onchange=clearJoin
+  $('compareJoin').onclick=testJoin
+  if(initial&&q.has('next')&&!$('join').hidden&&(!q.has('v')||q.get('v')===pick.key)){
+    const option=[...$('neighbour').options].find(o=>o.value===q.get('next'))
+    if(option){
+      option.selected=true
+      testJoin()
+      $('join').scrollIntoView()
+    }else say('Dieser Anschluss ist für den Abschnitt nicht verfügbar.')
+  }
   if(!initial&&q.has('way'))say('Abschnitt nicht im Prüflauf. Beispiel geladen.')
   $('all').disabled=false
   $('all').textContent=totalCount()+' Abschnitte'

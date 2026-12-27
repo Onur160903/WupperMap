@@ -38,6 +38,7 @@
     <label for="variant" id="choice">Entwurf</label>
     <select id="variant"></select>
     <p id="why" role="status"></p>
+    <button id="toJoin" hidden></button>
     <button id="compareStep" hidden></button>
     <div class="metrics">
       <div><small>Geometriefehler</small><strong id="faults"></strong></div>
@@ -50,6 +51,30 @@
     <p id="details"></p>
     <div class="actions"><button id="apply" class="primary">In Werkstatt öffnen</button><button id="pack">Prüfpaket ↓</button></div>
     <p class="muted" id="handover"></p>
+    <section id="join" aria-labelledby="joinTitle" hidden>
+      <h2 id="joinTitle">Anschlussfahrt</h2>
+      <p class="muted" id="joinFrom"></p>
+      <label for="neighbour">Weiter am Endknoten auf</label>
+      <select id="neighbour"></select>
+      <button id="compareJoin">Anschluss testen</button>
+      <p id="joinStatus" role="status"></p>
+      <div id="joinResults" hidden>
+        <div class="actions" role="group" aria-label="Fahrflächen an der Naht">
+          <button id="twoStrips" aria-pressed="true">Getrennt</button>
+          <button id="oneStrip" aria-pressed="false">Durchgehend</button>
+        </div>
+        <canvas id="joinPlan" width="960" height="528" role="img"></canvas>
+        <p id="planKey" class="muted"></p>
+        <table aria-label="Ergebnisse der Anschlussfahrt">
+          <thead><tr><th>Fläche</th><th>OK</th><th>Hinweis</th><th>Fehler</th></tr></thead>
+          <tbody id="joinCounts"></tbody>
+        </table>
+        <p id="joinEvent"></p>
+        <p id="joinIssues" class="muted"></p>
+        <p class="muted">Nur diese zwei Wege im Modell. Weitere Abzweige und die Kollision im Spiel bleiben offen. Das Prüfpaket enthält nur den Einzelweg.</p>
+        <button id="joinReport">24 Fahrten als JSON ↓</button>
+      </div>
+    </section>
     <details id="warnings">
       <summary id="remaining"></summary>
       <p id="slopes"></p>
