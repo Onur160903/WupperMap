@@ -94,6 +94,8 @@ aside section{padding:20px}
 #details{color:var(--ok);margin-top:10px;font-size:13px}
 footer{padding:20px 0 30px;align-items:flex-start;color:var(--soft);font-size:12px;flex-wrap:wrap}
 summary{cursor:pointer;font-size:13px;font-weight:750}
+.labs{display:flex;flex-wrap:wrap;gap:8px 26px;color:var(--ok);margin:14px 0 0}
+.labs a{min-height:44px}
 footer details{max-width:670px}
 footer p{margin-top:10px}
 @media(max-width:1020px){

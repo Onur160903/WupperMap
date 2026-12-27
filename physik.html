@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fahrphysik · WupperMap</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="identity.css">
+<link rel="stylesheet" href="radcheck.css">
+<link rel="stylesheet" href="physik.css">
+<script type="module" src="physik.mjs"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="./"><img src="icon.svg" width="36" height="36" alt="">WupperMap</a>
+  <a id="back" href="radcheck.html">Radcheck</a><a id="area" href="gebiet.html">100 Abschnitte</a>
+</header>
+<p id="loading" role="status">Die Fahrbahnen werden geladen. Cannon berechnet die Federung …</p>
+<main hidden>
+  <div class="intro">
+    <div><b>Fahrphysik · Cannon</b><h1 id="street"></h1></div>
+    <p id="scenario"></p>
+  </div>
+  <div class="lanes">
+    <section>
+      <h2>Vorher <span id="count0"></span></h2>
+      <p id="title0"></p>
+      <canvas id="car0" aria-label="Räder auf der ursprünglichen Straße"></canvas>
+      <div id="ticks0" class="ticks" aria-hidden="true"></div>
+      <p id="total0"></p>
+    </section>
+    <section>
+      <h2>Nachher <span id="count1"></span></h2>
+      <p id="title1"></p>
+      <canvas id="car1" aria-label="Räder auf der gewählten Variante"></canvas>
+      <div id="ticks1" class="ticks" aria-hidden="true"></div>
+      <p id="total1"></p>
+    </section>
+  </div>
+  <div class="controls">
+    <button id="play">Zeitlupe starten</button>
+    <input type="range" min="0" max="30" value="0" step="1" id="seek" aria-label="Messzeit">
+    <output id="time" for="seek"></output>
+    <select aria-label="Rad auswählen" id="wheel"></select>
+  </div>
+  <p id="reading"></p>
+  <p class="note">Cannon lässt das Auto auf jeder Fahrbahn eine Viertelsekunde frei rollen. Jeder Balken steht für einen Messzeitpunkt. Ein Kreuz bedeutet, dass der Messstrahl des Rads keine Fahrfläche trifft. Die Messungen stammen aus einer eigenen Testszene. Die Gegenprobe im Spiel steht aus.</p>
+  <details id="bridge">
+    <summary>Mit der eigenen Spielszene vergleichen</summary>
+    <p>Wähle die passende Fahrbahn und lade den Messplan. Prüfe die 124 Strahlen in der geladenen Szene mit dem <a href="https://github.com/Onur160903/WupperMap/blob/main/PHYSIK.md">Adapter</a>. Öffne anschließend die Ergebnisdatei hier. Sie bleibt im Browser.</p>
+    <div class="actions">
+      <button id="before">Plan vorher</button><button id="after">Plan nachher</button>
+      <label>Messung öffnen <input id="file" type="file" accept=".json,application/json"></label>
+    </div>
+    <p id="result" role="status"></p><button id="jump" hidden>Erste Abweichung zeigen</button>
+  </details>
+  <footer>
+    <a href="https://github.com/Onur160903/WupperMap/blob/main/PHYSIK.md">Versuchsaufbau und Grenzen</a>
+    <div><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap-Mitwirkende</a> · <a href="https://github.com/Onur160903/WupperMap/tree/main/city">Geobasis NRW · Daten</a></div>
+  </footer>
+</main>
+</body>
+</html>
