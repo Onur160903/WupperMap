@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Bachstraße · Nahtfahrt · WupperMap</title>
+  <meta name="description" content="Eine Kehre, zwei Fahrbahnen. Vergleiche den Radkontakt, fahre selbst und teste die verbundene Bachstraße als GLB.">
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="nahtfahrt.css">
+  <script type="module" src="nahtfahrt.mjs"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="index.html"><img src="icon.svg" width="32" height="32" alt="">WupperMap</a>
+  <nav><a href="fahrwelt.html">← Fahrwelt</a><a href="#fahrten">Prüfprotokoll</a></nav>
+</header>
+<main>
+  <div class="title">
+    <div><small>Wuppertal &nbsp;/&nbsp; Nahtfahrt</small><h1>Bachstraße</h1></div>
+    <div class="settings">
+      <label>Richtung<select id="direction"><option value="0">Hin</option><option value="1">Zurück</option></select></label>
+      <label>Wetter<select id="weather"><option value="0">Trocken</option><option value="1">Nass</option></select></label>
+      <label>Tempolimit<select id="speed"><option>30 km/h</option><option selected>50 km/h</option><option>70 km/h</option></select></label>
+    </div>
+  </div>
+  <p id="load" role="status">Die Fahrbahnen werden berechnet und der GLB-Export geprüft …</p>
+  <noscript>Für die Messungen im Browser bitte JavaScript einschalten.</noscript>
+  <div hidden id="lab">
+    <section class="bench" aria-label="Fahrvergleich">
+      <div class="film">
+        <div class="screen" id="screen">
+          <canvas id="view" aria-label="Draufsicht der beiden Fahrten mit markierten Radkontakten"></canvas>
+          <div class="legend"><span id="left">A · Original</span><span id="right">B · Verbunden</span></div>
+          <div class="readings"><span id="a-data"></span><span id="b-data"></span></div>
+        </div>
+        <div class="bar">
+          <div class="modes" role="group" aria-label="Ansicht">
+            <button data-mode="split" aria-pressed="true">Vergleich</button>
+            <button data-mode="ghost" aria-pressed="false">Geisterauto</button>
+            <button data-mode="manual" aria-pressed="false">Selbst fahren</button>
+          </div>
+          <label><input id="wire" type="checkbox"> Dreiecke</label>
+        </div>
+        <div id="replay">
+          <div class="timeline">
+            <button id="play" class="primary">Abspielen</button>
+            <input id="clock" type="range" min="0" step=".05" value="0" aria-label="Zeit der Testfahrt in Sekunden">
+            <span id="time"></span>
+          </div>
+          <div class="actions">
+            <button id="reset">Zum Start</button>
+            <button id="bend">Kehre abspielen</button>
+            <button id="fault">Zum Radfehler</button>
+            <label><input id="slow" type="checkbox"> Zeitlupe</label>
+          </div>
+        </div>
+        <div hidden id="manual">
+          <div class="keys">
+            <button data-key="a" aria-label="Nach links lenken">←</button>
+            <button data-key="d" aria-label="Nach rechts lenken">→</button>
+            <button data-key="s">Bremse</button>
+            <button data-key="w" class="primary">Gas</button>
+          </div>
+          <div class="actions"><button id="again">Neustart</button><button id="pause">Pause</button><button id="save">Fahrt sichern</button></div>
+        </div>
+      </div>
+      <aside>
+        <div class="row"><h2 id="stage">Die Kehre</h2><span id="station"></span></div>
+        <canvas id="map" aria-label="Gesamter Streckenverlauf und aktuelle Position"></canvas>
+        <div class="wheels" role="group" aria-label="Rad für die Höhenmessung">
+          <span>Rad prüfen</span>
+          <button data-wheel="0" aria-label="Vorne links">VL</button>
+          <button data-wheel="1" aria-label="Vorne rechts">VR</button>
+          <button data-wheel="2" aria-label="Hinten links">HL</button>
+          <button data-wheel="3" aria-label="Hinten rechts">HR</button>
+        </div>
+        <div id="contacts"></div>
+        <p id="note" role="status"></p>
+        <p id="hint"></p>
+      </aside>
+    </section>
+    <section class="results" id="fahrten">
+      <div>
+        <small>Teststrecke &nbsp;/&nbsp; OSM 477145551</small>
+        <h2>Was hält die Kurve aus?</h2>
+        <p id="finding"></p>
+        <p id="physics" role="status"></p>
+        <div class="exports">
+          <button class="primary" id="glb">Fahrbahn ↓ GLB</button>
+          <button id="json" disabled>Messwerte ↓ JSON</button>
+        </div>
+        <p>Die JSON-Datei enthält das Protokoll und die vier Radspuren der gewählten Testfahrt. Damit kannst du die Treffer auf dem GLB im Spiel nachprüfen.</p>
+        <details><summary>Wie wird gemessen?</summary>
+          <p>Beim alten Vorschlag mit zwei getrennten Streckenteilen blieb außen eine Öffnung von <span id="gap"></span>. Für A fahren wir auf der ursprünglichen, gefalteten Fahrbahn. B ersetzt die Kehre durch zwei Bögen mit gemeinsamer Tangente und schließt die Runde am Start.</p>
+          <p>Die Wiedergabe zeigt den Testfahrer mit 20 Schritten pro Sekunde. Alle vier Räder prüfen die Höhe der Fahrbahn, solange für sie eine Referenz vorliegt. Das Ziel ist erreicht, sobald die Vorderachse bis auf etwa 40 cm ans Ende kommt. Beide Autos starten mit denselben Einstellungen und folgen ihrer eigenen Linie.</p>
+          <p>Der Ring zeigt das gewählte Rad. Soll ist die Höhe der Mittellinie am Bezugspunkt des Rads, Ist die Höhe des getroffenen Dreiecks. Grau bedeutet, dass es an Start oder Ziel keinen Bezugspunkt mehr gibt. Rot zeigt einen fehlenden Treffer, einen Höhensprung oder ein Rad außerhalb der Fahrbahn.</p>
+          <p>Der zweite Test fährt mit Federung und eigenem Fahrer in Cannon bei 120 Hz auf dem neu eingelesenen GLB. Der Test zählt fehlende Kontakte und prüft den Abstand des Unterbodens. Beides sind Modellversuche ohne Messdaten aus einem Spiel.</p>
+        </details>
+      </div>
+      <div>
+        <table>
+          <caption>Wähle die Fahrt über ihr Tempolimit.</caption>
+          <thead><tr><th>Fahrt</th><th>Limit</th><th>A · Fehler</th><th>B · Ziel</th><th>Cannon B</th></tr></thead>
+          <tbody id="matrix"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+<footer><span><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap-Mitwirkende</a> · Geobasis NRW · <a href="https://github.com/Onur160903/WupperMap#sources-and-rights">Daten &amp; Lizenzen</a></span><a href="fahrwelt.html">Zur Fahrwelt</a></footer>
+</body>
+</html>
