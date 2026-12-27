@@ -1,5 +1,13 @@
 # WupperMap validation · 2026-12-27
 
+## Fahrwelt · 27 December 2026
+
+- [3D drive](./FAHRWELT.md) on 1,105 m of Westkotter Straße with seven mapped junction locations. At 70.34 m in the dry test the front right misses. On the closed surface the same pose produces four hits. The 90 Hz test stopped at the same tick with four different display rates. Chrome repeated the switch in WebGL at 1366 and 360 px and in the 2D view at 320 px. A fresh closed run passed 90 m in all three views.
+- [Bachstraße](./NAHTFAHRT.md) passes 12 of 12 drives after the change, up from zero. All 12 additional suspension runs pass. The exported mesh was read back before writing the paired wheel data.
+- [Hipkendahl](./FAHRWERK.md) samples 21 lateral positions for four profiles, 10,416 wheel probes. The full drive is a separate experiment. It does not extrapolate the first 250 ms.
+- [City repair](./STADTWERK.md) tried 1,360 variants across all 340 failing sections, including 273 outside the old catalogue. 42 proposals survived, including two of the first 20 height cases. No proposed change was applied to the city. The ten selected routes recorded 18 clean runs, 18 warnings and 84 failures.
+- Verification with Node 24 and Python 3.12 passed 211 Node tests, 22 Python tests, 251 demo checks and both city reports. See [local checks](./README.md) and the [browser procedure](./FAHRWELT.md). The controlled gap and assisted driving are model tests. Next, record the same start on both Hipkendahl surfaces with the [game vehicle](./SPIELAUTO.md).
+
 ## Wheel recordings, city changes and junctions
 
 - In the [vehicle comparison](./SPIELAUTO.md), local JSON recordings stay separate for the two surfaces. The 60 Hz control differs from the 120 Hz reference on 3 of 64 wheel samples. The exported Hipkendahl package reproduced both 120 Hz series in Chrome with zero disagreements after allowing for machine rounding of the heading. The model hits 67 of 124 wheel samples before and 99 after at the same initial pose.
