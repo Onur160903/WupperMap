@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Freie Fahrt · Wuppertal · WupperMap</title>
-  <meta name="description" content="Wähle deine Straße in Wuppertal und fahr selbst. Mit freier Lenkung, Abzweigen, Gebäuden und modellierten Leitplanken.">
+  <meta name="description" content="Fahr mit dem Coupé durch Wuppertal. Wechsle ins Cockpit, beobachte die vier Räder und probiere nach einem Kontakt aus, ob früheres Bremsen geholfen hätte.">
   <link rel="icon" href="icon.svg">
   <link rel="stylesheet" href="identity.css">
   <link rel="stylesheet" href="freifahrt.css">
@@ -40,7 +40,9 @@
     <button id="locator" aria-label="Standort auf der Karte anzeigen">
       <canvas id="mini"></canvas><i>N</i><b id="street"></b>
     </button>
+    <div id="wheels" hidden></div>
     <section id="dash" aria-label="Tacho">
+      <div id="instruments"><span id="signal" hidden></span><span id="rpm"></span></div>
       <div id="speedline"><span id="gear">N</span><strong id="speed">0</strong><small>km/h</small></div>
       <div id="scale"><div></div></div>
       <div class="readings"><span id="odo">0,00 km</span><span id="hits">0 Kontakte</span></div>
@@ -60,20 +62,28 @@
   <div class="choices" id="collision" hidden><button id="review">Kontakt in Zeitlupe</button><button id="save">Messung als JSON</button></div>
   <div class="choices"><button id="junction">Abbiegen vorführen</button><button id="guard">Leitplanke testen</button></div>
   <div class="choices"><button id="wallDemo">Bremsversuch am Haus</button><button id="railDemo">An der Leitplanke</button></div>
+  <div class="choices"><button id="trafficDemo">Bremsversuch im Gegenverkehr</button></div>
   <details id="share"><summary>Fahrt teilen</summary>
-    <p>Der Link enthält Start, Fahrtrichtung, Ziel und Wetter. Die Messung bleibt bei dir.</p>
+    <p>Der Link enthält Start, Fahrtrichtung, Ziel, Verkehr und Wetter. Die Messung bleibt bei dir.</p>
     <div class="link"><input id="permalink" aria-label="Link zur Fahrt" readonly><button id="copy">Kopieren</button></div>
     <p id="copied" role="status"></p>
   </details>
   <label>Wetter<select id="weather"><option value="3">Tag</option><option value="0">Abend</option><option value="1">Nacht</option><option value="2">Regen</option></select></label>
+  <label><span>Stadtverkehr <small id="fleet"></small></span><input id="traffic" type="checkbox" checked></label>
+  <label>Radlast und Federweg einblenden<input id="telemetry" type="checkbox"></label>
+  <details><summary>Fahrwerk im Standbild</summary>
+    <div id="loads"></div>
+    <p id="slip"></p>
+    <p>Vorne und hinten, jeweils links und rechts. Die Radlast in Newton zeigt, wie stark das Rad auf den Boden drückt. Positive Millimeter bedeuten Einfedern. Bei „frei“ hat der Reifen den Boden verlassen.</p>
+  </details>
   <label>Lautstärke<input id="volume" type="range" min="0" max="100" value="38"></label>
   <label>Kontaktflächen anzeigen<input id="debug" type="checkbox"></label>
   <label>Touch-Steuerung<input id="touch" type="checkbox"></label>
   <details open><summary>Steuerung</summary>
     <p>W gibt Gas, S bremst und fährt zurück. Mit A und D lenkst du. Die Pfeiltasten gehen auch. Leertaste hält die Bremse, R setzt dich auf die Straße.</p>
-    <p>M öffnet die Karte, C wechselt die Kamera. Ziehen dreht den Blick, das Mausrad zoomt. Mit Esc pausierst du.</p>
+    <p>M öffnet die Karte, C wechselt die Kamera. 1 bis 5 wählen Verfolger, Draufsicht, freie Kamera, Motorhaube und Cockpit. Ziehen dreht den Blick, das Mausrad zoomt. Mit Esc pausierst du.</p>
   </details>
-  <p>Testmodell mit vereinfachten Höhen, Straßenbreiten und erzeugten Leitplanken. Brücken und Tunnel liegen auf dem Gelände. Keine Verkehrsregeln oder Straßennavigation.</p>
+  <p>Testmodell mit vereinfachten Höhen und Straßenbreiten. Brücken und Tunnel liegen auf dem Gelände. Verkehr, Ampeln und Leitplanken sind simuliert. Die Kurve und die Versuche an Haus und Leitplanke laufen ohne Verkehr.</p>
   <nav><a href="fahrwelt.html">Fahrversuche</a><a href="atlas.html">Stadtkarte</a><a href="index.html">WupperMap</a></nav>
 </dialog>
 <dialog id="replay" aria-labelledby="replayTitle">
