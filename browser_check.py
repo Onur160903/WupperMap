@@ -674,7 +674,13 @@ def check_repairs(browser,url,width,height):
             el("[data-rm="+action+"]").click()
         el("#matrix button").last.click()
         expect(el("#details")).to_contain_text("Rück · nass · 70")
+        el("#toJoin").click()
+        el("#neighbour").select_option("723123385")
+        el("#compareJoin").click()
+        expect(el("#joinStatus")).to_contain_text("Fahrbahnränder")
+        expect(el("#joinResults")).to_be_hidden()
         el("#variant").select_option("cut")
+        expect(el("#join")).to_be_hidden()
         expect(el("#why")).to_contain_text("Netzknoten")
         expect(el("#shift")).to_have_text("8,11 m")
         expect(el("#pack")).to_be_disabled()
@@ -720,17 +726,178 @@ def check_repairs(browser,url,width,height):
         p.goto(url+"reparatur.html?way=500728235")
         expect(el("#street")).to_have_text("Obere Rutenbeck",timeout=18000)
         expect(el("#score")).to_have_text("6 → 12 / 12")
+        expect(el("#variant")).to_have_value("anchor")
+        expect(el("#compareStep")).to_be_hidden()
+        expect(el("#pack")).to_be_enabled()
+        p.goto(url+"reparatur.html?way=92881194&v=reduce")
+        expect(el("#street")).to_have_text("OSM 92881194",timeout=18000)
+        expect(el("#score")).to_have_text("12 → 12 / 12")
+        expect(el("#faults")).to_have_text("1 → 0")
+        expect(el("#pack")).to_be_enabled()
+        el("#toJoin").click()
+        expect(el("#neighbour")).to_be_focused()
+        el("#neighbour").select_option("220840431")
+        el("#compareJoin").click()
+        expect(el("#joinStatus")).to_contain_text("194,16 m")
+        expect(el("#joinEvent")).to_contain_text("12 von 12 Fahrten mit Kontaktverlust")
+        expect(el("#joinEvent")).to_contain_text("151,49 m")
+        expect(el("#joinEvent")).to_contain_text("Vorderrad links")
+        expect(el("#planKey")).to_contain_text("Kreis")
+        original_plan=el("#joinPlan").evaluate("c=>c.toDataURL()")
+        el("#oneStrip").click()
+        expect(el("#oneStrip")).to_have_attribute("aria-pressed","true")
+        assert original_plan!=el("#joinPlan").evaluate("c=>c.toDataURL()")
+        el("#twoStrips").click()
+        assert original_plan==el("#joinPlan").evaluate("c=>c.toDataURL()")
+        expect(el("#joinIssues")).to_contain_text("Gebäude")
+        expect(el("#joinCounts td")).to_have_text(["0","0","12","3","9","0"])
+        expect(el("#pack")).to_be_enabled()
+        assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        if os.getenv("WUPPER_SHOTS"):
+            el("#join").screenshot(path=str(Path(os.environ["WUPPER_SHOTS"])/f"join-{width}.png"))
+        with p.expect_download() as job:
+            el("#joinReport").click()
+        joined=json.loads(job.value.path().read_bytes())
+        assert joined["modelOnly"] and joined["next"]["way"]==220840431
+        assert len(joined["separate"])==len(joined["continuous"])==12
+        assert all("MISS" in r["codes"] for r in joined["separate"])
+        assert parse_qs(urlsplit(p.url).query)["next"]==["220840431"]
+        p.reload()
+        expect(el("#joinEvent")).to_contain_text("151,49 m",timeout=18000)
+        el("#neighbour").select_option("37795914")
+        expect(el("#joinResults")).to_be_hidden()
+        assert "next" not in parse_qs(urlsplit(p.url).query)
+        el("#compareJoin").click()
+        expect(el("#joinStatus")).to_contain_text("463,28 m")
+        p.goto(url+"reparatur.html?way=154906377&v=anchor")
+        expect(el("#street")).to_have_text("Laaken",timeout=18000)
+        expect(el("#score")).to_have_text("6 → 9 / 12")
+        expect(el("#toJoin")).to_be_hidden()
+        expect(el("#details")).to_contain_text("28,66 m")
+        expect(el("#pack")).to_be_disabled()
+        expect(el("#apply")).to_be_disabled()
+        p.goto(url+"reparatur.html?way=139513886")
+        expect(el("#street")).to_have_text("Uellendahl",timeout=18000)
+        expect(el("#score")).to_have_text("0 → 12 / 12")
         expect(el("#compareStep")).to_contain_text("11/12")
         el("#compareStep").click()
         expect(el("#pack")).to_be_disabled()
-        expect(el("#score")).to_have_text("6 → 11 / 12")
-        expect(el("#details")).to_contain_text("81,76 m")
+        expect(el("#score")).to_have_text("0 → 11 / 12")
+        expect(el("#details")).to_contain_text("91,23 m")
         el("#compareStep").click()
         expect(el("#pack")).to_be_enabled()
-        expect(el("#score")).to_have_text("6 → 12 / 12")
+        expect(el("#score")).to_have_text("0 → 12 / 12")
         assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
         assert not errors,errors
         print("repairs",width,"ok",flush=True)
+    finally:
+        p.close()
+
+
+def check_radcheck(browser,url,width,height):
+    from urllib.parse import parse_qs, urlsplit
+    phone=width<760
+    p=browser.new_page(viewport=dict(width=width,height=height),locale="de-DE",
+                       is_mobile=phone,has_touch=phone)
+    errors=[]
+    p.on("pageerror",lambda e: errors.append(str(e)))
+    p.on("response",lambda r: errors.append((r.status,r.url)) if r.status>=400 else None)
+    el=p.locator
+
+    def press(selector):
+        button=el(selector)
+        button.tap() if phone else button.click()
+
+    def check_frame(side,tick,distance,kind):
+        expect(el("#"+side)).to_have_attribute("aria-pressed","true")
+        expect(el("#seek")).to_have_value(str(tick))
+        expect(el("#distance")).to_have_text(distance)
+        expect(el("#"+side+" small")).to_have_text(distance)
+        expect(el("#wheels")).to_be_visible()
+        expect(el("#tyres button")).to_have_count(4)
+        expect(el("#tyres button[aria-pressed=true]")).to_have_count(1)
+        right=el("#tyres button").nth(1)
+        expect(right).to_have_attribute("aria-pressed","true")
+        expect(right).to_have_attribute("data-kind",kind)
+        assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+    try:
+        p.goto(url+"radcheck.html?way=35111852")
+        expect(el("#option")).to_have_value("opening",timeout=25000)
+        expect(el("#details")).to_be_visible()
+        if os.getenv("WUPPER_REQUIRE_GL"):
+            expect(el("#world")).to_be_visible()
+        if os.getenv("WUPPER_FLAT"):
+            expect(el("#view")).to_be_disabled()
+            expect(el("#wheels")).to_be_visible()
+        # Play through from the start. Fast playback must not skip the first
+        # bad tick or include the other wheel that loses contact later.
+        el("#rate").select_option("16")
+        p.wait_for_function("() => {const t=document.querySelector('#seek').valueAsNumber; return t>0 && t<1107}")
+        expect(el("#diagnosis")).to_have_attribute("data-kind","bad",timeout=20000)
+        expect(el("#tyres button[data-kind=bad]")).to_have_count(1)
+        check_frame("before",1107,"456,96 m","bad")
+        def camera():
+            return el("#wheels").evaluate("c=>[c.width,c.height,c.offsetTop,c.offsetLeft]")
+        original_camera=camera()
+        if os.getenv("WUPPER_SHOTS"):
+            p.screenshot(path=str(Path(os.environ["WUPPER_SHOTS"])/f"radcheck-{width}.png"))
+        press("#after")
+        check_frame("after",1108,"457,04 m","ok")
+        assert camera()==original_camera
+        expect(el("#tyres button[data-kind=ok]")).to_have_count(4)
+        expect(el("#fault")).to_have_text("Zum Ziel")
+        # A clean drive still pauses at the matched sample after replay.
+        press("#replay")
+        expect(el("#rate")).to_have_value("1")
+        expect(el("#rate")).to_be_disabled()
+        expect(el("#rate")).to_be_enabled(timeout=12000)
+        expect(el("#rate")).to_have_value("16")
+        check_frame("after",1108,"457,04 m","ok")
+        press("#before")
+        check_frame("before",1107,"456,96 m","bad")
+        press("#replay")
+        expect(el("#rate")).to_be_disabled()
+        expect(el("#rate")).to_be_enabled(timeout=12000)
+        check_frame("before",1107,"456,96 m","bad")
+        # Also keep a manually chosen wheel in focus across the switch.
+        press("#tyres button:nth-child(3)")
+        press("#after")
+        expect(el("#tyres button").nth(2)).to_have_attribute("aria-pressed","true")
+        el("#limit").select_option("50")
+        expect(el("#diagnosis")).to_have_attribute("data-kind","bad",timeout=20000)
+        check_frame("before",748,"457,10 m","bad")
+        assert parse_qs(urlsplit(p.url).query)["limit"]==["50"]
+
+        # Pick an exact section by name. With no repair available, only
+        # explicitly labelled width experiments should remain selectable.
+        el("#query").fill("1")
+        expect(el("#results button:visible")).to_have_count(41)
+        press("#results button:last-child")
+        expect(el("#results button:visible")).to_have_count(81)
+        el("#query").fill("Westkotter Str.")
+        result=el("#results button").filter(has_text="241095951")
+        result.tap() if phone else result.click()
+        expect(el("#section")).to_contain_text("241095951",timeout=15000)
+        expect(el("#results")).to_be_hidden()
+        expect(el("#details")).to_be_hidden()
+        expect(el("#option option:not([value^=width])")).to_have_count(0)
+        p.wait_for_function("() => document.querySelector('#seek').valueAsNumber>0")
+        el("#option").select_option("width8")
+        expect(el("#after")).to_have_attribute("aria-pressed","true")
+        expect(el("#note")).to_contain_text("Breitenversuch ohne Empfehlung")
+        original=el("#seek").input_value()
+        press("#before")
+        press("#after")
+        expect(el("#after")).to_have_attribute("aria-pressed","true")
+        expect(el("#wheels")).to_be_visible()
+        expect(el("#seek")).to_have_value(original)
+        expect(el("#details")).to_be_hidden()
+        q=parse_qs(urlsplit(p.url).query)
+        assert q["way"]==["241095951"] and q["v"]==["width8"],q
+        assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert not errors,errors
+        print("radcheck",width,"ok",flush=True)
     finally:
         p.close()
 
@@ -918,7 +1085,8 @@ def main():
                      "junction.mjs","junction-view.mjs","junction.css","deck.mjs","deck-view.mjs","deck.css","observe.css",
                      "observe.mjs","observations.mjs","frames.mjs","frames.css","pulse.json","seam.mjs",
                      "bericht.html","bericht.css","bericht.mjs",
-                     "reparatur.html","reparatur.css","reparatur.mjs","repair-core.mjs","repairs.json",
+                     "radcheck.html","radcheck.css","radcheck.mjs","radlauf.mjs","radstrecken.mjs","radkamera.mjs","radbild.mjs",
+                     "reparatur.html","reparatur.css","reparatur.mjs","repair-core.mjs","repairs.json","connection.mjs",
                      "repair-map.mjs","repair-map.css","repair-worker.mjs","guard.mjs","fixes.mjs","refine.mjs",
                      "diorama.mjs","queue.mjs","queue.css","release-core.mjs","handoff.mjs",
                      "relief.json", "scene.mjs", "buildings.mjs", "surface.mjs", "road-check.mjs", "probe.mjs"):
@@ -935,6 +1103,9 @@ def main():
                     if os.getenv("WUPPER_ONLY") and str(w) not in os.getenv("WUPPER_ONLY").split(","):
                         continue
                     url = f"http://127.0.0.1:{server.server_port}/"
+                    if os.getenv("WUPPER_RADCHECK_ONLY"):
+                        check_radcheck(browser,url,w,h)
+                        continue
                     if os.getenv("WUPPER_REPAIR_ONLY"):
                         check_repairs(browser,url,w,h)
                         continue
@@ -955,6 +1126,7 @@ def main():
                             check_review(browser,url,w,h)
                             check_drive(browser, url, w, h)
                             if w in (1440,412):
+                                check_radcheck(browser,url,w,h)
                                 check_repairs(browser,url,w,h)
                                 check_lab(browser,url,w,h)
             finally:

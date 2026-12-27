@@ -530,6 +530,9 @@ export function createScene(canvas, data, relief) {
   }
   render.triangles=count/3
   render.dispose=()=>{
+    // The next sky pass reuses this context with just one vertex attribute.
+    gl.disableVertexAttribArray(pos)
+    gl.disableVertexAttribArray(rgb)
     gl.useProgram(null)
     gl.bindBuffer(gl.ARRAY_BUFFER,null)
     gl.deleteBuffer(buffer)

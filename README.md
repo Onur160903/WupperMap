@@ -2,15 +2,40 @@
 
 **Find a broken road, reproduce the failure and hand the geometry to a game developer.** WupperMap is an independent browser tool for Wuppertal. The demo uses its own road surfaces and vehicle model.
 
+### Catch a wheel losing contact
+
+[**Watch the car stop on Hipkendahl**](https://onur160903.github.io/WupperMap/radcheck.html?way=35111852) · [Run locally](#run-locally)
+
+The car drives itself. Leave **30 km/h** and **Trocken** selected. At 8× playback the first stop takes about seven seconds after loading.
+
+1. Look at the red **Vorne rechts** marker. At 456.96 m the right front wheel has no road beneath it. The left front wheel still has contact.
+2. Select **Nachher** with **Öffnende Kurve**. The nearest drive sample is at 457.04 m. The road now sits 0.6 cm below the expected wheel height. Toggle **Vorher** and **Nachher** to inspect both surfaces in a fixed overhead view. Tap another wheel to inspect it.
+3. Use **3 s Anfahrt** on either side to replay the approach at normal speed. The replay pauses at the selected sample or an earlier failure. **Weiter** resumes the drive. The timeline covers recorded time, which can end before the destination.
+4. Search by street name or OSM way ID. Pick a section using its length and adjoining streets. The snapshot contains 17,442 drivable sections of at least four metres. Try another target speed or a wet surface. If a checked curve is unavailable, you can still experiment with 5, 7 or 8 m widths against the 6 m baseline.
+
+![Radcheck paused on the first front-right miss, with the original surface and proposed curve controls](./radcheck.png)
+
+The pilot measures at 20 Hz. Speeding up playback preserves every check. The comparison pairs samples by distance from the start, so the two clocks can differ. The app warns when the nearest sample is at least a metre away. Steering and grip warnings alone do not stop the car. Without WebGL, the overhead view works throughout. Width experiments leave the original road and exports unchanged.
+
+### Review the proposed curve
+
 [**Compare Hipkendahl**](https://onur160903.github.io/WupperMap/reparatur.html?way=35111852) · [**Download the tested road**](https://onur160903.github.io/WupperMap/hipkendahl.zip) · [**See why the corner cut fails**](https://onur160903.github.io/WupperMap/reparatur.html?way=35111852&v=cut)
 
 **Hipkendahl went from 0 to 12 clean model drives out of 12.** At a target of 30 km/h in dry conditions, the original loses wheel contact at 456.96 m. The proposed curve keeps all six protected points. Its centreline moves by at most 2.97 m. Three slope warnings and four building warnings remain. Check these and the adjoining roads before using the proposal in a game.
 
 [![The original road in red, the proposed curve in mint and all twelve drive results on Hipkendahl](./repair.png)](https://onur160903.github.io/WupperMap/reparatur.html?way=35111852)
 
-The [repair check](./INTEGRATION.md#road-repair-check) covers all **169** critical individual ways in the snapshot. **22** have a proposal ready for review. The other **147** remain open. The original city data stays unchanged. Use **169 Abschnitte** to search the results or rerun the comparison in your browser.
+The [repair check](./INTEGRATION.md#road-repair-check) covers all **169** critical individual ways in the snapshot. **23** have a proposal ready for review. The other **146** remain open. The original city data stays unchanged. Use **169 Abschnitte** to search the results or rerun the comparison in your browser. The [validation notes](./STATUS.md) explain why two previous proposals lost eligibility.
 
-[Obere Rutenbeck](https://onur160903.github.io/WupperMap/reparatur.html?way=500728235) shows what a 10 cm correction can do. The original passes six drives. The first curve passes eleven and loses wheel contact at 81.76 m on the last failing run. Toggle **Vor der Feinkorrektur** to compare that run with the revised curve, which passes all twelve.
+[Uellendahl](https://onur160903.github.io/WupperMap/reparatur.html?way=139513886) shows what a 10 cm correction can do. A curve passes eleven drives and loses wheel contact at 91.23 m on the wet return run with a target of 70 km/h. Moving one point west clears all twelve. Choose **Vor der Feinkorrektur** to inspect the earlier curve.
+
+### Can the car reach the next road?
+
+Way 92881194 passes all twelve drives in isolation after repair. Continue onto way 220840431 and **all twelve drives lose contact** on the two separate surfaces. At 30 km/h in the dry, the left front wheel misses the road while the car's centre is still 77 cm short of the junction.
+
+![Junction comparison showing the missed wheel between two road surfaces, three clean drives and nine grip warnings on a continuous surface](./connection.png)
+
+[Run locally](#run-locally) and [open the junction](http://127.0.0.1:8080/reparatur.html?way=92881194&v=reduce&next=220840431). Switch between **Getrennt** and **Durchgehend** to check the same wheel position. The continuous surface restores contact, with three clean drives and nine grip warnings. The route also intersects a building footprint. The [junction check](./INTEGRATION.md#compare-an-end-connection) is a diagnostic. The ZIP still contains the individual road only.
 
 ### Connected roads
 
@@ -217,6 +242,10 @@ Run the offline checks with Python and Node.js 20 or later.
 ```sh
 python -B -m unittest -v
 node --test
+node demo-check.mjs
+node repair-batch.mjs --check
+node pulse.mjs --check
+node repair-batch.mjs --way 92881194 --connect 220840431
 ```
 
 Optional browser checks use Playwright in a Python virtual environment. They exercise touch controls, profile playback, graph changes and keyboard access at five viewport sizes from 320 to 1440 pixels wide. Workshop tests at 320, 412 and 1440 pixels cover drawing, undo, import, all four exports, mesh comparison and jumping from a report to the 3D camera. The drive checks include keyboard and simultaneous touch inputs, recording import, replay, the injected gap and applying a bend variant.
@@ -225,6 +254,19 @@ Optional browser checks use Playwright in a Python virtual environment. They exe
 python -m pip install playwright
 python -m playwright install chromium
 python browser_check.py
+```
+
+To test just the automatic wheel check in PowerShell, run the following in the same environment. The second pass disables WebGL.
+
+```powershell
+$env:WUPPER_RADCHECK_ONLY = '1'
+$env:WUPPER_ONLY = '320,412,1440'
+$env:WUPPER_REQUIRE_GL = '1'
+python -B -X utf8 browser_check.py
+Remove-Item Env:WUPPER_REQUIRE_GL
+$env:WUPPER_FLAT = '1'
+python -B -X utf8 browser_check.py
+Remove-Item Env:WUPPER_RADCHECK_ONLY, Env:WUPPER_ONLY, Env:WUPPER_FLAT
 ```
 
 ### Data contract

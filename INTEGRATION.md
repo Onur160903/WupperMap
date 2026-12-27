@@ -25,7 +25,22 @@ For a deliberate baseline update, run `node repair-batch.mjs --write`, inspect t
 
 When no proposal passes and one candidate has a single failed drive with a lost wheel contact, search within 7 m of that event. Reverse runs use the complementary station. Move one free point by 10 cm along either axis, evaluating at most 32 variants for one qualifying parent per way. Every change goes through the full pipeline. The parent stays available through `refinedFrom` in the review and the comparison button in the browser.
 
-The snapshot contains 1,376 alternatives including 56 fine adjustments and the diagnostic cuts. 306 reached the driving check. The 169 original surfaces plus 306 candidate surfaces account for 5,700 drives and 6,691,613 wheel checks. Four of the five near misses now pass, bringing the proposal count to 22. Way 92881194 still fails and stays blocked. The original city, the 400-way pilot run and the connected reference routes keep their independent results.
+The snapshot contains 1,344 alternatives including 24 fine adjustments and the diagnostic cuts. The driver tested 276 candidate surfaces and 169 originals in 5,340 drives with 6,417,378 wheel checks. Of the 23 eligible proposals, two needed a 10 cm refinement. See the [recheck of the previous proposals](./STATUS.md) for the changes.
+
+The pilot casts wheel rays from its recorded vehicle centre and yaw, before evaluating the finish condition. Station and lateral offset are useful for progress and the reference height. Reconstructing the vehicle centre from them can shift a wheel across the mesh boundary because the smoothed tangent can differ from the projected segment. The existing 1 cm reference domain allowance remains in effect. A missing reference height outside that domain is no evidence of a drivable continuation.
+
+### Compare an end connection
+
+Select an eligible proposal in **Straßenreparatur** and choose **Anschluss testen**. The selector lists roads that start or end at the original way's final network node. The driver reverses the neighbour when needed. A shared node is required even if two roads look adjacent. The comparison uses the proposal width for both roads and leaves the saved geometry untouched.
+
+```sh
+node repair-batch.mjs --way 92881194 --connect 220840431
+node --test connection.test.mjs
+```
+
+The browser and CLI produce the same `wuppermap/connection/1` report. The route and driver are identical for both sets of twelve drives. Only the decoded GLB triangles change. The first set uses two independently exported strips. The second uses one strip spanning the junction. The car crosses without a reset in both directions. Each run's first `miss`, when present, records the wheel, distance from the start in that direction and local wheel coordinates. The plan includes triangles near the junction. Add `origin` to local east and north for EPSG:25832 coordinates in metres.
+
+For 92881194 → 220840431 the forward junction is at 152.2561 m along the 194.1626 m route. At a dry target of 30 km/h the first miss is at 151.4853 m. The left front wheel is at (12300.31268, 15567.89881) in local metres. The continuous strip supplies a height of 248.3167 m there. Test this coordinate against the actual collision surface. Another arm could cover the hole or change the height. The diagnostic excludes other arms, records route findings separately and never grants export eligibility. Missing terrain or invalid strip boundaries leave the comparison unresolved.
 
 ### Test a candidate in a host engine
 

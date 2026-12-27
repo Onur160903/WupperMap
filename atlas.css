@@ -2,7 +2,11 @@ body{background:#091421}
 #atlas{touch-action:none;cursor:grab;background:radial-gradient(ellipse at 50% 50%,#172b41,#091523 76%)}
 #atlas:active{cursor:grabbing}
 #home{font-size:23px;font-weight:650;letter-spacing:-.9px;display:flex;align-items:center;gap:10px;text-decoration:none}
-#flag{margin-left:auto}
+/* Keep the two review controls together, clear of the street search. */
+@media(min-width:841px) and (max-width:1100px){
+ body.atlas-view #headQA span{display:none}
+ body.atlas-view #headQA{width:44px;padding:0;flex:none}
+}
 #spots{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #spots button{position:absolute;transform:translate(-50%,-50%);padding:0;pointer-events:auto;border:2px solid #fb997e;background:#481e22;color:white;font-size:12px;width:26px;height:26px;min-height:26px;box-shadow:0 0 0 6px #ff72504d,0 1px 14px #081727}
 #spots .bend{border-color:#ffbf69;background:#4f351e;box-shadow:0 0 0 4px #ffb75a44,0 1px 12px #081727}
@@ -54,8 +58,9 @@ footer{display:flex;gap:4px;justify-content:center;align-items:end}
 #choice:has(#actions[hidden]) #summary{max-width:36ch}
 @media(max-width:430px){footer{font-size:9px;white-space:nowrap}#scale{max-width:52px}}
 @media(max-height:700px){#choice{padding:10px 14px}#import{margin-top:8px}#choice h1{font-size:20px}}
-#build{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;color:#78e6d3;text-decoration:none;font-size:14px;font-weight:600;min-height:37px}
-#build:hover{text-decoration:underline}
+.tools{display:flex;align-items:center;justify-content:space-evenly;gap:16px;margin-top:8px}
+.tools a{display:flex;align-items:center;gap:8px;color:#78e6d3;text-decoration:none;font-size:14px;font-weight:600;min-height:44px}
+.tools a:hover{text-decoration:underline}
 #build svg{width:17px}
 #stats h3{margin:18px 0 8px;font-size:16px}
 #stats details{margin:17px 0}
@@ -65,4 +70,4 @@ footer{display:flex;gap:4px;justify-content:center;align-items:end}
 #review a:hover,#foldList a:hover{background:#2b3f58}
 #foldList{max-height:34vh;overflow:auto}
 #foldSearch{width:100%;border:1px solid #536379;border-radius:10px;padding:12px;background:#101d31;color:white;font-size:16px}
-@media(max-height:700px){#build{margin-top:2px;min-height:32px}}
+@media(max-height:700px){.tools{margin-top:2px}}

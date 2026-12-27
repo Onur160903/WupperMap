@@ -18,12 +18,12 @@
   },
   "repairs": {
     "sections": 169,
-    "candidates": 1376,
-    "roadTests": 306,
-    "drives": 5700,
-    "wheelChecks": 6691613,
-    "recommended": 22,
-    "review": 147
+    "candidates": 1344,
+    "roadTests": 276,
+    "drives": 5340,
+    "wheelChecks": 6417378,
+    "recommended": 23,
+    "review": 146
   },
   "pilot": {
     "ways": 400,
@@ -50,7 +50,7 @@
         "name": "Hipkendahl",
         "finished": false,
         "code": "MISS",
-        "s": 456.9957
+        "s": 457.0954
       },
       {
         "way": 29480426,
@@ -99,7 +99,7 @@
   "splitTrial": {
     "cases": 75,
     "needsJoin": 75,
-    "originalFails": 42,
+    "originalFails": 43,
     "bothClean": 53,
     "bothFinished": 75,
     "checks": 174429,

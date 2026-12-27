@@ -58,16 +58,18 @@ export function crossesBorder(edges){
   return false
 }
 
-export function drives(a,triangles=null){
+export function drives(a,triangles=null,{recordMiss=false}={}){
   const result=[]
   const forward=course(a.route,a.plan.width,false,triangles)
   for(const reverse of [false,true]){
     const track=reverse?course([...a.route].reverse().map(([x,y,z,s])=>[x,y,z,a.length-s]),
       a.plan.width,false,forward.triangles):forward
     for(const wet of [false,true])for(const limit of [30,50,70]){
-      const r=pilot(track,{limit,wet})
+      let miss=null
+      const onMiss=recordMiss?probe=>{miss??=probe}:undefined
+      const r=pilot(track,{limit,wet,onMiss})
       const bad=r.events.find(e=>e.wheels.length)||r.events[0]
-      result.push({reverse,wet,limit,status:r.status,finished:r.finished,checks:r.checks,
+      result.push({reverse,wet,limit,status:r.status,finished:r.finished,checks:r.checks,...(recordMiss?{miss}:{}),
         first:bad?{code:bad.code,s:bad.s}:null,codes:[...new Set(r.events.map(e=>e.code))],maxOffset:r.maxOffset})
     }
   }
@@ -167,7 +169,7 @@ export function repairEngine(net){
     const shown=winner??[...results].sort((a,b)=>bySeverity[a.stage]-bySeverity[b.stage]||(b.clean??0)-(a.clean??0))[0]??null
     return {way:row.way,name:base.name,s,base,locked,original,baseline,results,winner,shown}
   }
-  return {inspect}
+  return {inspect,context}
 }
 
 export function brief(item){
