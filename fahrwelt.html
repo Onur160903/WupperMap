@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Westkotter Straße · Fahrwelt · WupperMap</title>
+  <meta name="description" content="Fahr durch Wuppertal, blende die Kollisionsfläche ein und halte beim ersten fehlenden Radkontakt an. Sechs Fahrversuche im Browser.">
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="fahrwelt.css">
+  <script type="module" src="fahrwelt.mjs"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="index.html"><img src="icon.svg" width="34" height="34" alt="">WupperMap</a>
+  <nav><a href="#versuche">Versuche</a><a href="atlas.html">Stadtkarte</a><a href="https://github.com/Onur160903/WupperMap">GitHub ↗</a></nav>
+</header>
+<main>
+  <div class="title">
+    <div><small>Wuppertal &nbsp;/&nbsp; Barmen</small><h1>Westkotter Straße</h1></div>
+    <div class="settings">
+      <label>Licht &amp; Wetter<select id="weather"><option value="0">Abend</option><option value="3">Tag</option><option value="1">Nacht</option><option value="2">Regen</option></select></label>
+      <label>Kamera<select id="camera"><option value="orbit">Rundblick</option><option value="follow">Verfolgung</option><option value="top">Von oben</option><option value="free">Frei bewegen</option></select></label>
+    </div>
+  </div>
+  <section class="bench" aria-label="Fahrversuch">
+    <div class="scene">
+      <div id="view">
+        <canvas id="world" aria-hidden="true"></canvas>
+        <canvas id="hud" tabindex="0" aria-label="3D-Strecke. Ziehen zum Drehen, im freien Modus mit Umschalttaste verschieben."></canvas>
+        <span id="load" role="status">Stadtmodell wird geladen …</span>
+        <div class="meter"><strong id="speed">0</strong><span>km/h</span></div>
+        <div class="distance"><span id="metres">0</span> / 1.105 m</div>
+        <div id="touch" hidden>
+          <button data-key="a" aria-label="Links">←</button><button data-key="d" aria-label="Rechts">→</button>
+          <button data-key="s">Bremse</button><button data-key="w">Gas</button>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button id="go" class="primary" disabled>Fahrt starten</button>
+        <button id="reset" title="Zurück zum Start" aria-label="Zurück zum Start"><svg viewBox="0 0 24 24"><path d="M4 3v6h6M4 9a9 9 0 1 1 0 7"/></svg></button>
+        <label><input id="auto" type="checkbox" checked>Autopilot</label>
+        <label><input id="wire" type="checkbox">Radkontakt</label>
+      </div>
+      <div id="ab" hidden>
+        <div role="group" aria-label="Fahrbahn am Fehlerstopp">
+          <button id="before" aria-pressed="true">Vorher</button>
+          <button id="after" aria-pressed="false">Nachher</button>
+        </div>
+        <output id="result"></output>
+      </div>
+      <p class="hint" id="hint">Zieh am Bild, um das Auto zu drehen. Beim Start folgt die Kamera dem Wagen.</p>
+    </div>
+    <aside>
+      <div class="sub"><h2>Strecke</h2><span id="perf">3D</span></div>
+      <canvas id="plan" aria-label="Strecke von Süden nach Norden und aktuelle Position"></canvas>
+      <label for="jump">Position anfahren</label>
+      <select id="jump" disabled><option value="0">Start am Mühlenweg</option></select>
+      <div class="sub"><h2>Räder</h2><span id="score"></span></div>
+      <div id="wheels"></div>
+      <p id="status" role="status"></p>
+      <button id="hole" disabled>Testlücke einbauen</button>
+    </aside>
+  </section>
+  <details><summary>Steuerung, Messwerte und Grenzen</summary>
+    <p>Schalte den Autopiloten aus. Mit W oder ↑ gibst du Gas, mit S oder ↓ bremst du. A und D oder ← und → versetzen das Auto seitlich. Die Lenkhilfe führt es zurück zur Mitte. Leertaste pausiert. Am Handy gibt es Tasten im Bild.</p>
+    <p>Für die freie Kamera ziehst du am Bild. Halte dabei die Umschalttaste zum Verschieben. Das Mausrad zoomt. Mit I, J, K und L verschiebst du die Kamera, U und O ändern die Höhe. „Rundblick“ holt das Auto zurück.</p>
+    <p>„Radkontakt“ zeigt die Dreiecke und vier senkrechte Radproben. Angezeigt wird der Höhenunterschied zur Mittellinie in Millimetern. Am Streckenrand kann die Referenz fehlen. Die Testlücke entfernt rechts ein Stück Fahrbahn. Beim ersten Fehler hält die Uhr an. Wetterwechsel und Testlücke starten den Versuch neu.</p>
+    <p>Die Strecke folgt Kartendaten und Geländehöhen. Die Einmündungen dienen zur Orientierung. Bordsteine, Ampeln, Leitplanken und Gebäude sind Kulisse. Das vereinfachte Fahrzeug hat keine Kollision mit ihnen. Die Federung kannst du im <a href="fahrwerk.html">Fahrwerkversuch</a> prüfen.</p>
+    <p id="stats"></p>
+  </details>
+  <section id="versuche">
+    <small>WupperMap &nbsp;/&nbsp; Versuche</small>
+    <h2>Was hält die Straße aus?</h2>
+    <div class="experiments">
+      <a href="nahtfahrt.html"><em>01</em><b>Bachstraße</b><span>Beide Richtungen fahren und am Geisterauto sehen, wo der Übergang vorher abriss.</span></a>
+      <a href="fahrwerk.html?vehicle=sport&amp;dx=60&amp;xray=1"><em>02</em><b>Spur wählen</b><span>Den Start um Zentimeter versetzen und die Kontaktkarte für vier Räder lesen.</span></a>
+      <a href="stadtwerk.html?way=83196141"><em>03</em><b>Schmitteborn</b><span>Eine Höhenkorrektur vor und nach dem Export prüfen. Welche Hinweise bleiben?</span></a>
+      <a href="fahrwerk.html?mode=drive&amp;xray=1"><em>04</em><b>Federweg</b><span>Eine ganze Fahrt verfolgen und das Rad mit dem kleinsten Spielraum finden.</span></a>
+      <a href="stadtwerk.html?modus=route"><em>05</em><b>Zehn Strecken</b><span>Gleiche Prüfbedingungen für verschiedene Straßen. Ergebnisse als Bericht mitnehmen.</span></a>
+      <a href="fahrwelt.html?gap=1"><em>06</em><b>Rad verliert Kontakt</b><span>Die Westkotter Straße mit einer absichtlichen Lücke fahren. Beim ersten Fehler stoppt das Auto.</span></a>
+    </div>
+    <section id="numbers" hidden aria-labelledby="sample">
+      <h2 id="sample">Was zeigen die Messfahrten?</h2>
+      <div class="summary">
+        <a href="stadtwerk.html?way=83196141"><b id="found"></b>Abschnitte mit einem geprüften Vorschlag</a>
+        <a href="stadtwerk.html"><b id="subset"></b>in der ersten Gruppe mit Höhensprung</a>
+        <a href="stadtwerk.html?modus=route"><b id="runs"></b>Fahrten auf zehn Strecken</a>
+        <a href="stadtwerk.html?modus=route"><b id="fails"></b>Fahrten mit Fehler</a>
+      </div>
+      <div id="bar"></div>
+      <p id="distribution"></p>
+      <p>Alle Daten stammen aus Modellfahrten. Die Strecken verwenden die ursprünglichen Straßen. <a href="stadtwerk.json" download>Messbericht als JSON</a></p>
+    </section>
+    <div class="handoff"><h2>Euer eigenes Auto</h2><p>Für die erste Messung im Spiel braucht ihr nur eine Kurve. Exportiert den Fahrplan und die Fahrbahn für Hipkendahl. Ladet die vier Radkontakte eures Autos anschließend lokal zum Vergleich.</p><a href="spieltest.html?way=35111852&amp;v=opening&amp;same=1&amp;limit=30&amp;weather=dry">Spieltest öffnen →</a></div>
+  </section>
+</main>
+<footer><span><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap-Mitwirkende</a> · Geobasis NRW · <a href="https://github.com/Onur160903/WupperMap#sources-and-rights">Daten &amp; Lizenzen</a></span><a href="https://onur160903.github.io/">Onur ↗</a></footer>
+</body>
+</html>
