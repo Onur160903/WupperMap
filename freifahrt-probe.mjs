@@ -1,4 +1,5 @@
 import {corners,stepCar} from './freifahrt-physik.mjs'
+import {trafficWorld} from './freifahrt-verkehr.mjs'
 
 // Real control inputs, with the same 90 Hz steps and grip as the manual drive.
 // The last phase holds the brake. The car can be taken over at any tick.
@@ -32,7 +33,7 @@ export function packet(clip,city){
   return {
     schema:'wuppermap.free-drive.contact.v1',hz:90,
     frame:'Local WupperMap metres, east/north, ground height, clockwise radians from north',
-    model:'Planar vehicle, OSM footprints, generated rails, terrain draped on DGM20',
+    model:'Four wheel contacts, planar collisions, OSM footprints, generated rails and traffic, terrain draped on DGM20',
     way:loc?.road.way??null,street:loc?.road.name||null,
     obstacle:car.hit,footprint:corners(car),samples:clip
   }
@@ -49,7 +50,10 @@ export function brakeTrial(clip,city,ticks){
   for(let i=start+1;i<=start+900;i++){
     const ref=clip[Math.min(i,clip.length-1)]
     const input={...ref.input,gas:false,brake:false,handbrake:true}
-    stepCar(car,input,city)
+    // Replay the measured trajectory of other vehicles. After the last
+    // sample their positions stay fixed. Do not invent a driver response.
+    car.traffic=ref.car.traffic
+    stepCar(car,input,trafficWorld(city,car.traffic))
     frames.push({car:{...car},input,weather:ref.weather})
     if(car.hit||car.v===0)break
   }
