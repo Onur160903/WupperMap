@@ -1,0 +1,37 @@
+.choices{display:grid;gap:8px;max-width:100%;min-width:0}
+nav{font-size:13px;color:var(--soft);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.choices select{max-width:100%;min-width:0;padding:0 12px;width:100%}
+.layers{display:flex;position:absolute;top:12px;left:12px;padding:3px;background:#071422ec;border-radius:12px}
+.layers button{font-size:12px;min-height:36px;border:0;background:transparent;color:var(--soft)}
+.layers button[aria-pressed=true]{color:#08271f;background:var(--pass)}
+#seam{position:absolute;top:12px;right:12px;color:#e3c9ff;background:#0a1324ed;border-left:3px solid #d5a5ff;padding:6px 10px;font-weight:800;font-size:12px;max-width:45%}
+#seam small{margin:0;color:#e3c9ff;font-size:11px}
+.viewer,.queue,#comparison{border-radius:8px}
+.layers,.layers button{border-radius:5px}
+canvas{cursor:default}
+.map{min-height:clamp(380px,49vh,540px)}
+.scrub,#comparison{display:flex;align-items:center;gap:14px;padding:10px 20px;border-top:1px solid var(--line)}
+.scrub label{font-size:13px;min-width:55px;font-weight:700;font-variant-numeric:tabular-nums}
+.scrub input{flex:1;min-width:0;accent-color:var(--pass);cursor:pointer}
+.scrub button,#download{font-size:13px}
+.selection{display:block;padding:14px 20px}
+.selection h2{font-size:21px}
+#limitations{color:var(--warn)}
+.hint{padding:6px 18px 16px}
+#rows button strong{color:var(--tone);font-size:16px;flex:none}
+#rows button span{font-size:13px}
+#rows small{font-size:12px;color:var(--tone)}
+#comparison{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 20px}
+#run{flex:none}
+#status{white-space:pre-line}
+@media(max-width:780px){
+  .map{min-height:clamp(350px,44vh,440px)}
+  .layers{left:6px;top:6px}
+  .layers button{padding:0 7px;font-size:11px}
+  #seam{right:6px;top:6px;font-size:11px;padding:4px 6px}
+  .scrub{padding:8px 12px;gap:6px}
+  .selection{padding:12px}
+  #comparison{align-items:stretch;flex-direction:column}
+  .queuehead h2{font-size:21px}
+  #download{padding:0 4px}
+}
