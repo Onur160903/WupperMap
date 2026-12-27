@@ -8,9 +8,17 @@
 
 [![The original road in red, the proposed curve in mint and all twelve drive results on Hipkendahl](./repair.png)](https://onur160903.github.io/WupperMap/reparatur.html?way=35111852)
 
-The [repair check](./INTEGRATION.md#road-repair-check) covers all **169** critical individual ways in the snapshot. **22** have a proposal ready for review. The other **147** remain open. The original city data stays unchanged. Use **169 Abschnitte** to search the results or rerun the comparison in your browser.
+The [repair check](./INTEGRATION.md#road-repair-check) covers all **169** critical individual ways in the snapshot. **23** have a proposal ready for review. The other **146** remain open. The original city data stays unchanged. Use **169 Abschnitte** to search the results or rerun the comparison in your browser. The [validation notes](./STATUS.md) explain why two previous proposals lost eligibility.
 
-[Obere Rutenbeck](https://onur160903.github.io/WupperMap/reparatur.html?way=500728235) shows what a 10 cm correction can do. The original passes six drives. The first curve passes eleven and loses wheel contact at 81.76 m on the last failing run. Toggle **Vor der Feinkorrektur** to compare that run with the revised curve, which passes all twelve.
+[Uellendahl](https://onur160903.github.io/WupperMap/reparatur.html?way=139513886) shows what a 10 cm correction can do. A curve passes eleven drives and loses wheel contact at 91.23 m on the wet return run with a target of 70 km/h. Moving one point west clears all twelve. Choose **Vor der Feinkorrektur** to inspect the earlier curve.
+
+### Can the car reach the next road?
+
+Way 92881194 passes all twelve drives in isolation after repair. Continue onto way 220840431 and **all twelve drives lose contact** on the two separate surfaces. At 30 km/h in the dry, the left front wheel misses the road while the car's centre is still 77 cm short of the junction.
+
+![Junction comparison showing the missed wheel between two road surfaces, three clean drives and nine grip warnings on a continuous surface](./connection.png)
+
+[Run locally](#run-locally) and [open the junction](http://127.0.0.1:8080/reparatur.html?way=92881194&v=reduce&next=220840431). Switch between **Getrennt** and **Durchgehend** to check the same wheel position. The continuous surface restores contact, with three clean drives and nine grip warnings. The route also intersects a building footprint. The [junction check](./INTEGRATION.md#compare-an-end-connection) is a diagnostic. The ZIP still contains the individual road only.
 
 ### Connected roads
 
@@ -217,6 +225,10 @@ Run the offline checks with Python and Node.js 20 or later.
 ```sh
 python -B -m unittest -v
 node --test
+node demo-check.mjs
+node repair-batch.mjs --check
+node pulse.mjs --check
+node repair-batch.mjs --way 92881194 --connect 220840431
 ```
 
 Optional browser checks use Playwright in a Python virtual environment. They exercise touch controls, profile playback, graph changes and keyboard access at five viewport sizes from 320 to 1440 pixels wide. Workshop tests at 320, 412 and 1440 pixels cover drawing, undo, import, all four exports, mesh comparison and jumping from a report to the 3D camera. The drive checks include keyboard and simultaneous touch inputs, recording import, replay, the injected gap and applying a bend variant.
