@@ -69,20 +69,25 @@ export function course(route,width=6,gap=false,surface=null){
   const cast=rayIndex(triangles)
   // The driving scene is defined in road coordinates. The autonomous pilot
   // supplies its measured world pose directly, without a lossy round trip.
-  function contact(car,{x,y,yaw}=pose(route,car),onMiss){
+  function contact(car,{x,y,yaw}=pose(route,car),onMiss,withPoints=false){
     const sin=Math.sin(yaw),cos=Math.cos(yaw)
     return wheels.map((_,i)=>{
       const ax=i%2?.8:-.8,ay=i<2?1.32:-1.32
       const step=ay*Math.cos(car.angle)-ax*Math.sin(car.angle)
-      // Outside the longitudinal extent there is no reference surface.
-      if(car.s+step<.01||car.s+step>length-.01)return {code:null,hit:null,reference:null}
       const u=x+cos*ax+sin*ay,v=y-sin*ax+cos*ay
+      const reading={code:null,hit:null,reference:null}
+      if(withPoints){reading.x=u;reading.y=v}
+      // Outside the longitudinal extent there is no reference surface.
+      if(car.s+step<.01||car.s+step>length-.01)return reading
       const reference=routeAt(route,car.s+step)[2]
       const hit=cast(u,v)
       const outside=Math.abs(car.offset+ax*Math.cos(car.angle)+ay*Math.sin(car.angle))>width/2
       const code=hit===null?(outside?'OUT':'MISS'):Math.abs(hit-reference)>.35?'STEP':null
       if(code==='MISS'&&onMiss)onMiss({wheel:wheels[i],s:round(car.s),x:u,y:v,reference})
-      return {code,hit:hit===null?null:round(hit),reference:round(reference)}
+      reading.code=code
+      reading.hit=hit===null?null:round(hit)
+      reading.reference=round(reference)
+      return reading
     })
   }
   // Estimate the path curvature in 2 m bins and propagate braking distance backwards.

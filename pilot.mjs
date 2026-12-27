@@ -29,7 +29,7 @@ function project(route,x,y,prior){
 // Pure pursuit at the rear axle, rate-limited bicycle steering and bounded grip.
 // The car evolves freely in XY. Use the projection for steering and reference
 // stations only. A smoothed road normal cannot reconstruct the driven centre.
-export function pilot(track,{wet=false,limit=50,onMiss}={}){
+export function pilot(track,{wet=false,limit=50,onMiss,onTick}={}){
   const {route,length,width}=track
   if(length<4)throw Error('Für den Testfahrer mindestens 4 m wählen.')
   if(!Number.isFinite(limit)||limit<10||limit>100)throw Error('Tempo zwischen 10 und 100 km/h wählen.')
@@ -48,7 +48,7 @@ export function pilot(track,{wet=false,limit=50,onMiss}={}){
     const body={x:x+base*sin/2,y:y+base*cos/2,yaw}
     center=project(route,body.x,body.y,center)
     const car={s:center.s,offset:center.offset,angle:angle(yaw-center.yaw)}
-    const hits=track.contact(car,body,onMiss)
+    const hits=track.contact(car,body,onMiss,!!onTick)
     checks+=hits.filter(h=>h.reference!==null).length
     const missing=hits.map((h,i)=>h.code?wheels[i]:null).filter(Boolean)
     if(missing.length)badTicks++
@@ -83,6 +83,9 @@ export function pilot(track,{wet=false,limit=50,onMiss}={}){
     }
     if(tick%2===0||changed||finished||stop)samples.push([time,center.s,body.x,body.y,
       yaw,v*3.6,desired*3.6,steer*180/Math.PI,center.offset,brake,missing.length].map(round))
+    // The compact public samples skip ticks and round poses. A wheel replay
+    // needs the four actual probes, including the final tick, before moving.
+    onTick?.({time,s:center.s,...body,kmh:v*3.6,steer:steer*180/Math.PI,brake,hits,codes:[...flags]})
     if(finished||stop)break
     steer+=clamp(clamp(demand,-steerLimit,steerLimit)-steer,-1.7*dt,1.7*dt)
     const k=clamp(Math.tan(steer)/base,-grip/Math.max(.1,v*v),grip/Math.max(.1,v*v))
