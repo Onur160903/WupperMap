@@ -1,16 +1,22 @@
 # WupperMap
 
-[**Drive through Wuppertal**](https://onur160903.github.io/WupperMap/freifahrt.html) · [Watch the left turn](https://onur160903.github.io/WupperMap/freifahrt.html?demo=abbiegen) · [Anleitung auf Deutsch](./FREIFAHRT.md)
+[**Drive through Wuppertal**](https://onur160903.github.io/WupperMap/freifahrt.html) · [Cockpit at dusk](https://onur160903.github.io/WupperMap/freifahrt.html?kamera=cockpit&wetter=abend) · [Brake in traffic](https://onur160903.github.io/WupperMap/freifahrt.html?demo=verkehr) · [Anleitung auf Deutsch](./FREIFAHRT.md)
 
-[![The orange test car approaching the left exit into Wuppermannstraße, 32 m ahead](./freifahrt.jpg)](https://onur160903.github.io/WupperMap/freifahrt.html)
+[![The orange WM 26 coupé on wet asphalt in Westkotter Straße](./freifahrt.jpg)](https://onur160903.github.io/WupperMap/freifahrt.html?kamera=auto&wetter=regen)
 
-Drive with **W A S D** or the arrow keys. Press **M**, search for a street, then choose **Hier starten** to start there or **Als Ziel** to get directions. The car can turn freely, reverse, leave the road and collide with building footprints and generated guardrails. **R** brings you back to a clear stretch of road.
+Drive with **W A S D** or the arrow keys. Press **M**, search for a street, then choose **Hier starten** to start there or **Als Ziel** to get directions. **1–5** switch cameras. **R** brings you back to a clear stretch of road. You can also [watch a left turn](https://onur160903.github.io/WupperMap/freifahrt.html?demo=abbiegen) and take over with a driving key.
+
+Open the [live suspension view](https://onur160903.github.io/WupperMap/freifahrt.html?fahrwerk=an). Brake and watch the load shift onto the front tyres. Each wheel has its own spring, damper, contact state and speed. Press **Esc → Fahrwerk im Standbild** to read the values at your own pace.
+
+In the [traffic experiment](https://onur160903.github.io/WupperMap/freifahrt.html?demo=verkehr), the test car crosses into the path of an oncoming vehicle. Select **0,5 s vorher bremsen** and then **1 s vorher bremsen**. The first run still ends in contact. The second stops in 8.66 m. Both replay the recorded traffic. Vehicle contacts affect the test car only.
 
 **Would earlier braking have helped?** Open the [wall test](https://onur160903.github.io/WupperMap/freifahrt.html?demo=haus) or [guardrail test](https://onur160903.github.io/WupperMap/freifahrt.html?demo=leitplanke). At impact choose **0,5 s vorher bremsen**. The orange car now stops short. The dashed outline marks its original pose. Change to **0,2 s vorher bremsen** and both examples still hit. These are measurements of the test model.
 
-Try a [manual guardrail impact](https://onur160903.github.io/WupperMap/freifahrt.html?way=241095951). Hold **W + A** together until contact. Press **Esc → Kontakt in Zeitlupe** to inspect up to four seconds of driving. **Fahrt teilen** links the starting pose, destination and weather. Use **Messung als JSON** for the separate local recording.
+Try a [manual guardrail impact](https://onur160903.github.io/WupperMap/freifahrt.html?way=241095951&verkehr=aus). Hold **W + A** together until contact. Press **Esc → Kontakt in Zeitlupe** to inspect up to four seconds of driving. **Fahrt teilen** links the starting pose, destination, traffic setting and weather. Use **Messung als JSON** for the separate local recording.
 
-The bundled city has **2,038 searchable street names**. Streets and building footprints come from OpenStreetMap. Road widths and barriers are estimates for testing. Bridges and tunnels follow the same terrain. Directions ignore traffic rules. [Data and licences](#sources-and-rights).
+The bundled city has **2,038 searchable street names**. Streets and building footprints come from OpenStreetMap. Traffic, signals and storefronts are generated. Road widths and barriers are estimates for testing. Bridges and tunnels follow the same terrain. Directions ignore traffic rules. [Data and licences](#sources-and-rights).
+
+Run locally with `python -m http.server 8080 --bind 127.0.0.1` and open [free drive](http://127.0.0.1:8080/freifahrt.html). Run `node --test` and, with Playwright installed, `node freifahrt-browser.cjs http://127.0.0.1:8080/`. [Setup and test guide](./FREIFAHRT.md#lokal-prüfen).
 
 ### Repeat the wheel experiment
 
