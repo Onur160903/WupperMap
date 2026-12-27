@@ -30,11 +30,12 @@ void main(){
   float d = dot(v,forward);
   gl_Position = vec4(dot(v,right)*lens.x,dot(v,up)*lens.y,d*1.001-3.0015,d);
   bool dusk=mode<.5;
-  bool rain=mode>1.5;
+  bool day=mode>2.5;
+  bool rain=mode>1.5 && !day;
   float haze = smoothstep(35.,rain?860.:1680.,d);
-  vec3 fog=dusk?vec3(.315,.305,.485):rain?vec3(.135,.255,.34):vec3(.098,.164,.292);
+  vec3 fog=day?vec3(.76,.85,.92):dusk?vec3(.315,.305,.485):rain?vec3(.135,.255,.34):vec3(.098,.164,.292);
   float edge=smoothstep(.70,1.,max(abs(p.x)/1200.,abs(p.y)/1060.));
-  vec3 tint=dusk?vec3(1.07,.94,1.14):rain?vec3(.66,.88,.97):vec3(.65,.82,1.03);
+  vec3 tint=day?vec3(1.48,1.56,1.46):dusk?vec3(1.07,.94,1.14):rain?vec3(.66,.88,.97):vec3(.65,.82,1.03);
   vec3 base=rgb.xyz;
   if(rgb.a<.9)base*=tint;
   surface=vec4(0.);
@@ -107,6 +108,13 @@ void main(){
       // Avoid drawing foreground facades across the chase camera.
       if(along<.2 && length(xyz-eye)<length(pilot.xy-eye.xy)+2.4 && across<5.)discard;
     }
+    // Hide roadside fixtures between the lens and the centre of the car
+    // when orbiting. Preserve the road, tyres and vehicle lights.
+    if(abs(material-.745)<.008 || material>.995){
+      vec2 look=pilot.xy-eye.xy;
+      float t=dot(xyz.xy-eye.xy,look)/max(.01,dot(look,look));
+      if(t>0. && t<.76 && distance(xyz.xy,eye.xy+t*look)<1.9)discard;
+    }
     if(abs(material-.878)<.008){
       float sheen=smoothstep(.57,1.08,abs(across));
       float sunset=1.-step(.5,mode);
@@ -123,7 +131,7 @@ void main(){
       gl_FragColor=vec4(tint,1.);
     }
     if(abs(material-.329)<.01){
-      float wet=step(1.5,mode);
+      float wet=step(1.5,mode)-step(2.5,mode);
       float detail=1.-smoothstep(8.,70.,abs(along));
       float track=surface.x*2.-1.;
       float pool=surface.y;
@@ -137,13 +145,13 @@ void main(){
       // Signed road coordinates stay fixed on curves and through braking.
       vec3 street=mix(vec3(.33,.68,.92),vec3(1.,.61,.26),smoothstep(-.55,.55,track));
       float spill=.06+.115*smoothstep(.08,.85,abs(track));
-      tint+=street*pool*spill*(.8+.48*wet);
+      tint+=(1.-step(2.5,mode))*street*pool*spill*(.8+.48*wet);
       tint*=1.-.19*smoothstep(.92,1.,abs(track));
       float wheelPath=1.-smoothstep(.025,.16,abs(abs(track)-.32));
       tint*=1.-.076*wheelPath*detail;
       float beam=smoothstep(.6,3.,along)*(1.-smoothstep(6.,34.,along));
       beam*=1.-smoothstep(1.,2.+.17*max(0.,along),across);
-      tint+=vec3(.29,.40,.52)*beam*(.31+.17*min(mode,1.)+wet*.14);
+      tint+=(1.-step(2.5,mode))*vec3(.29,.40,.52)*beam*(.31+.17*min(mode,1.)+wet*.14);
       float glow=exp(-abs(across-.65)*2.5)*smoothstep(1.6,2.4,-along)*exp(-max(0.,-along-2.)*(.92-wet*.55));
       tint+=vec3(.97,.062,.032)*glow*(.32+braking*.6+wet*.29)*(.64+seam*.6);
       float contact=length(vec2(across,along*.445));
@@ -513,7 +521,7 @@ export function createScene(canvas, data, relief) {
     gl.depthMask(false)
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.ONE,gl.ONE)
-    gl.drawArrays(gl.POINTS,count,lampCount)
+    if(data.mode!==3)gl.drawArrays(gl.POINTS,count,lampCount)
     gl.disable(gl.BLEND)
     gl.depthMask(true)
     if(car&&vehicle){

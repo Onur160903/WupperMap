@@ -4,7 +4,7 @@ const mint='#5ff0cf',coral='#ff796d',white='#eaf4fc'
 const names=['Vorne links','Vorne rechts','Hinten links','Hinten rechts']
 export {names}
 
-function car(c,scale,steer){
+export function car(c,scale,steer){
   c.save()
   c.scale(scale,scale)
   const shape=(d,fill,stroke,width=.022)=>{
@@ -31,10 +31,14 @@ function car(c,scale,steer){
     shape('M.31 2.04 L.86 1.92 L.81 2.1 L.31 2.17Z','#ff3834','#671829',.04)
     for(const y of [-1.32,1.32]){
       c.save();c.translate(.8,y)
-      if(y<0)c.rotate(steer*Math.PI/180)
-      c.beginPath();c.roundRect(-.145,-.345,.29,.69,.07)
+      // Undo the mirrored drawing coordinate system for steering only.
+      if(y<0)c.rotate(sign*steer*Math.PI/180)
+      c.beginPath();c.roundRect(-.164,-.353,.328,.706,.056)
       c.fillStyle='#061320';c.fill()
       c.strokeStyle='#ffcb81';c.lineWidth=.024;c.stroke()
+      c.fillStyle='#8495a5';c.fillRect(.105,-.23,.035,.46)
+      c.fillStyle='#34495c'
+      for(const row of [-.27,-.21,.19,.25])c.fillRect(-.12,row,.195,.024)
       c.restore()
     }
     c.restore()
@@ -91,7 +95,7 @@ export function inspectWheels(canvas,track,pair,side,focus){
   const points=f.hits.map(project)
   for(const [i,p] of f.hits.entries()){
     const [x,y]=points[i],color=p.code?coral:p.hit===null?'#b4c3cd':mint
-    const radius=Math.min(10,Math.max(6,scale*.16))
+    const radius=Math.min(9,Math.max(5.5,scale*.137))
     c.lineWidth=2;c.strokeStyle='#07151e';c.fillStyle=color
     c.beginPath();c.arc(x,y,radius,0,Math.PI*2);c.fill();c.stroke()
     c.beginPath()
@@ -109,9 +113,17 @@ export function inspectWheels(canvas,track,pair,side,focus){
     c.font='800 '+(w<360?11:13)+'px Archivo, sans-serif'
     const size=Math.ceil(Math.max(c.measureText(label).width,c.measureText(result).width))+2*pad
     const left=right?w-size-pad:pad
-    const top=Math.max(56,Math.min(h-101,y+(y>h*.55?-68:18)))
+    const tight=Math.min(x,w-x)<size+pad+20
+    const top=tight?(y<h*.53?5:h-53):Math.max(7,Math.min(h-55,y+(y>h*.55?-68:18)))
     const end=left+(right?0:size),mid=top+24
-    c.beginPath();c.moveTo(x+dir*(radius+6),y);c.lineTo(x+dir*27,y);c.lineTo(end,mid);c.stroke()
+    c.beginPath()
+    if(tight){
+      const sign=y<h*.53?-1:1
+      c.moveTo(x,y+sign*(radius+6));c.lineTo(Math.max(left+8,Math.min(x,left+size-8)),top+(sign<0?48:0))
+    }else{
+      c.moveTo(x+dir*(radius+6),y);c.lineTo(x+dir*27,y);c.lineTo(end,mid)
+    }
+    c.stroke()
     c.beginPath();c.roundRect(left,top,size,48,9);c.fillStyle='#091624f5';c.fill();c.lineWidth=1.4;c.stroke()
     c.fillStyle=white;c.fillText(label,left+pad,top+19)
     c.fillStyle=color;c.fillText(result,left+pad,top+36)
