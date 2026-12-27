@@ -9,6 +9,9 @@ function render(data){
   $('cityFail').textContent=fmt(city.fail)
   $('batchFail').textContent=fmt(p.fail)
   $('openJoins').textContent=fmt(t.needsJoin)
+  const r=data.repairs
+  if(r&&r.sections===city.fail&&r.review+r.recommended===r.sections)
+    $('fixLink').textContent=fmt(r.recommended)+' Reparaturvorschläge · '+fmt(r.review)+' offen ↗'
   $('conditions').textContent=fmt(p.ways)+' Abschnitte · '+(p.wet?'Nässe':'Trocken')+' · Ziel '+p.limitKmh+' km/h'
   for(const [color,n,name] of [['mint',p.pass,'ohne Befund'],['orange',p.warn,'Hinweise'],['red',p.fail,'Fehler']]){
     const bar=document.createElement('span'),label=document.createElement('span')

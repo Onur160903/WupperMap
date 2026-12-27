@@ -192,6 +192,8 @@ function change(use,initial=false){
 }
 function load(row,ref,variant=false,distance){
   stop()
+  $('repairLink').hidden=!!ref||row.status!=='fail'
+  $('repairLink').href='reparatur.html?way='+row.way
   item=inspectCase(net,row,ref,context)
   $('street').textContent=item.name
   $('street').classList.toggle('long',item.name.length>18)

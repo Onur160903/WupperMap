@@ -47,6 +47,7 @@ const cases=batch.rows.filter(r=>r.status==='fail').map(({way,name,finished})=>{
 const report={schema:'wuppermap/pulse/1',credit:city.credit,scope:'model-only',city:city.summary,
   network:{junctions:junctions(net).length,bridges:structures.filter(w=>w.kind==='bridge').length,
     tunnels:structures.filter(w=>w.kind==='tunnel').length},
+  repairs:json('repairs.json').totals,
   pilot:{...batch.summary,wet:batch.wet,limitKmh:batch.limit,cases},
   splitTrial:{...totals,...differences(city,trial).counts.repaired,seamDriven:false},example}
 if(process.argv.includes('--check')){

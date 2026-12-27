@@ -53,7 +53,7 @@ function crc32(data){
 }
 
 // Small, uncompressed UTF-8 ZIP. Names are internal constants, timestamps fixed.
-function zip(files){
+export function zip(files){
   const chunks=[],directory=[],encoder=new TextEncoder()
   let offset=0,central=0
   for(const [file,value] of files){
